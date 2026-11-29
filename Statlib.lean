@@ -146,6 +146,8 @@ import Statlib.Invariance.LocationScale
 import Statlib.Invariance.LocationScale_Examples
 import Statlib.Invariance.MaximalInvariants
 import Statlib.Invariance.MaximalInvariants_Examples
+import Statlib.Invariance.MinimumRiskEquivariant
+import Statlib.Invariance.MinimumRiskEquivariant_Examples
 import Statlib.Invariance.RelativeInvariance
 import Statlib.Invariance.RelativeInvariance_Examples
 import Statlib.Invariance.TransformationFamilies

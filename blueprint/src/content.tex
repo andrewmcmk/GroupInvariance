@@ -998,3 +998,173 @@ Lean file:
   The normal likelihood $\mu \mapsto \varphi_\mu(x)$ has the unique maximizer $\mu = x$,
   so Theorem~\ref{thm:mle-equivariant} recovers the equivariance of the MLE.
 \end{example}
+
+\chapter{Minimum risk equivariant estimators are generalized Bayes}
+
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak MinimumRiskEquivariant.lean}.
+
+\begin{remark}[Setting and design]
+  \label{rem:mre-design}
+  By Lemma~\ref{lem:lift} we may take the parameter space to be the group $G$ itself.
+  The sample space carries a free action with a global cross-section
+  $x = \gamma(x)\, s(\beta(x))$, the model is $P_\theta = $ law of $\theta X$ with
+  $X \sim f\mu$, and $\mu$ integrates along orbits with a left Haar measure $\rho$ and
+  weight $\chi$ (Definition~\ref{def:orbit-integral}). The action space $\mathcal{Y}$ is an
+  arbitrary $G$-space, so that, for example, $\mu$ can be estimated alone in a
+  location--scale model. The existence of a measurable minimizer of the conditional risk
+  is assumed, as in Lehmann--Casella: in general it needs a measurable selection theorem.
+
+  Sources: Lehmann and Casella, \emph{Theory of Point Estimation}, \S\S 3.1, 3.3;
+  Eaton, \emph{Group Invariance Applications in Statistics}, Ch.~6;
+  Berger, \emph{Statistical Decision Theory and Bayesian Analysis}, \S 6.6.
+\end{remark}
+
+\begin{definition}[Conditional risk]
+  \label{def:cond-risk}
+  \lean{ProbabilityTheory.condRisk}
+  \leanok
+  \uses{def:orbit-integral}
+  The conditional risk of the action $b$ given that the maximal invariant equals $y$ is
+  $r(y, b) = \int_G \ell(g^{-1}, b)\, f(g\,s(y))\, \chi(g)\, d\rho(g)$.
+\end{definition}
+
+\begin{theorem}[The risk of an equivariant rule]
+  \label{thm:risk-cond-risk}
+  \lean{ProbabilityTheory.risk_eq_lintegral_condRisk}
+  \leanok
+  \uses{def:cond-risk, thm:constant-risk, thm:cross-equivariant}
+  For a measurable equivariant rule $d$ and every $\theta$,
+  $R(\theta, d) = \int_Y r(y, d(s(y)))\, d\tau(y)$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  The risk is constant (Theorem~\ref{thm:constant-risk}), so take $\theta = 1$. Apply the
+  orbit integral formula to $f(x)\,\ell(1, d(x))$ and use
+  $d(g\,s(y)) = g\, d(s(y))$ and $\ell(1, gb) = \ell(g^{-1}, b)$.
+\end{proof}
+
+\begin{theorem}[Minimizing the conditional risk]
+  \label{thm:mre-cond-risk}
+  \lean{ProbabilityTheory.isMRE_of_ae_condRisk_le}
+  \leanok
+  \uses{thm:risk-cond-risk, def:mre}
+  If $d$ is measurable and equivariant and $d(s(y))$ minimizes $r(y, \cdot)$ for
+  $\tau$-almost every $y$, then $d$ is MRE.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  For any measurable equivariant $d'$, integrate
+  $r(y, d(s(y))) \le r(y, d'(s(y)))$ against $\tau$ and use
+  Theorem~\ref{thm:risk-cond-risk}.
+\end{proof}
+
+\begin{lemma}[Densities of the family]
+  \label{lem:mre-densities}
+  \lean{ProbabilityTheory.map_smul_withDensity_eq, MeasureTheory.Measure.HasOrbitIntegral.isRelInvariant,
+    MeasureTheory.Measure.IsRelInvariant.map_smul_withDensity}
+  \leanok
+  \uses{def:orbit-integral, thm:eaton-density}
+  If $\rho$ is left invariant and $\chi$ is multiplicative, then $\mu$ is relatively
+  invariant with multiplier $\chi$, and $P_\theta$ has density
+  $p_\theta(x) = \chi(\theta^{-1}) f(\theta^{-1}x)$ with respect to $\mu$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Relative invariance follows from the orbit integral formula and left invariance of
+  $\rho$; the density formula is the change of variables of
+  Lemma~\ref{lem:relinv-cov}.
+\end{proof}
+
+\begin{definition}[Generalized posterior risk; generalized Bayes rule]
+  \label{def:gen-bayes}
+  \lean{ProbabilityTheory.genPosteriorRisk, ProbabilityTheory.IsGeneralizedBayes}
+  \leanok
+  \uses{lem:mre-densities}
+  The generalized posterior risk of $b$ at $x$ for the right Haar prior $\rho^{-1}$ is
+  $\int_G \ell(\theta, b)\, p_\theta(x)\, d\rho^{-1}(\theta)$. A rule is
+  \emph{generalized Bayes} if $d(x)$ minimizes it at every $x$.
+\end{definition}
+
+\begin{theorem}[The key identity]
+  \label{thm:key-identity}
+  \lean{ProbabilityTheory.genPosteriorRisk_eq}
+  \leanok
+  \uses{def:gen-bayes, def:cond-risk, thm:unimodular}
+  For $\rho$ a left Haar measure and $\chi$ multiplicative and finite,
+  \[
+    \int_G \ell(\theta, b)\, p_\theta(x)\, d\rho^{-1}(\theta)
+      = \Delta(\gamma(x))\, \chi(\gamma(x)^{-1})\,
+        r\bigl(\beta(x), \gamma(x)^{-1} b\bigr),
+  \]
+  where $\Delta$ is Mathlib's modular function.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Write $\theta = h^{-1}$, so the integral is
+  $\int \ell(h^{-1}, b)\,\chi(h)\, f(h\gamma\, s(y))\, d\rho(h)$. Right translation by
+  $\gamma = \gamma(x)$ multiplies $\rho$ by $\Delta(\gamma)$, so substituting
+  $h = k\gamma^{-1}$ gives
+  $\Delta(\gamma)\int \ell(\gamma k^{-1}, b)\,\chi(k\gamma^{-1})\, f(k\, s(y))\, d\rho(k)$.
+  Finally $\ell(\gamma k^{-1}, b) = \ell(k^{-1}, \gamma^{-1}b)$ by invariance and
+  $\chi(k\gamma^{-1}) = \chi(k)\chi(\gamma^{-1})$.
+\end{proof}
+
+\begin{theorem}[Generalized Bayes rules for the right Haar prior are MRE]
+  \label{thm:gen-bayes-mre}
+  \lean{ProbabilityTheory.isMRE_of_ae_isGeneralizedBayes, ProbabilityTheory.IsGeneralizedBayes.isMRE}
+  \leanok
+  \uses{thm:key-identity, thm:mre-cond-risk}
+  A measurable equivariant rule that is generalized Bayes for the right Haar prior (at the
+  points of the cross-section, for $\tau$-almost every point) is MRE.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  At $x = s(y)$ the key identity reads (posterior risk) $= \chi(1)\, r(y, b)$ with
+  $0 < \chi(1) < \infty$, so a generalized Bayes action minimizes the conditional risk;
+  apply Theorem~\ref{thm:mre-cond-risk}.
+\end{proof}
+
+\begin{theorem}[The generalized Bayes rule can be chosen equivariant]
+  \label{thm:gen-bayes-equivariant}
+  \lean{ProbabilityTheory.isGeneralizedBayes_groupPart_smul}
+  \leanok
+  \uses{thm:key-identity}
+  If $a(y)$ minimizes $r(y, \cdot)$ for every $y$, the equivariant rule
+  $x \mapsto \gamma(x)\, a(\beta(x))$ is generalized Bayes at every $x$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  By the key identity, its posterior risk at $x$ is
+  $c(x)\, r(\beta(x), a(\beta(x)))$, while that of any $b$ is
+  $c(x)\, r(\beta(x), \gamma(x)^{-1}b)$, with the same factor $c(x)$.
+\end{proof}
+
+\begin{remark}[Why the right Haar measure]
+  \label{rem:why-right-haar}
+  With a left Haar prior the factor $\Delta$ would sit inside the integral defining the
+  conditional risk, weighting it by $\Delta(k)^{-1}$, and the generalized Bayes rule would
+  minimize a different function. For unimodular groups (location, scale, compact groups)
+  the two priors agree.
+\end{remark}
+
+\section{Example}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak MinimumRiskEquivariant\_Examples.lean}.
+
+\begin{example}[One observation from a location family]
+  \label{ex:mre-location-one}
+  \lean{ProbabilityTheory.MinimumRiskEquivariantExamples.isAddMRE_add_const,
+    ProbabilityTheory.MinimumRiskEquivariantExamples.addCondRisk_eq}
+  \leanok
+  \uses{thm:mre-cond-risk, thm:key-identity}
+  For one observation with density $f(x - \theta)$ and loss $L(a - \theta)$, the
+  conditional risk of $b$ is $\int L(b + g) f(g)\,dg$, so if $a$ minimizes it then
+  $X + a$ is MRE (Lehmann--Casella, \S 3.1). For squared error, $a = -E_0 X$.
+\end{example}

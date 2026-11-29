@@ -112,6 +112,43 @@ theorem IsRelInvariant.lintegral_comp_smul [MeasurableConstSMul G X] (hμ : IsRe
   rw [← lintegral_map hf (measurable_const_smul g), hμ.map_smul, lintegral_smul_measure,
     smul_eq_mul]
 
+/-- Conversely, a measure whose images under `x ↦ g • x` are the multiples `χ g⁻¹ • μ` is
+relatively invariant with multiplier `χ`. -/
+@[to_additive isAddRelInvariant_of_map_vadd
+/-- A measure whose translates are the multiples `χ (-g) • μ` is relatively invariant. -/]
+theorem isRelInvariant_of_map_smul [MeasurableConstSMul G X]
+    (h : ∀ g : G, μ.map (fun x ↦ g • x) = χ g⁻¹ • μ) : IsRelInvariant μ χ := fun g s ↦ by
+  have h' := congrArg (fun ν : Measure X ↦ ν s) (h g⁻¹)
+  simp only [inv_inv, smul_apply, smul_eq_mul] at h'
+  rw [← h', (measurableEmbedding_const_smul g⁻¹).map_apply, Set.preimage_smul_inv]
+
+/-- **Densities of transformed measures.** If `μ` is relatively invariant with multiplier `χ`,
+then the image of `μ.withDensity f` under `x ↦ g • x` has density `z ↦ χ g⁻¹ * f (g⁻¹ • z)`. -/
+@[to_additive /-- Densities of translated measures. -/]
+theorem IsRelInvariant.map_smul_withDensity [MeasurableConstSMul G X] (hμ : IsRelInvariant μ χ)
+    {f : X → ℝ≥0∞} (hf : Measurable f) (g : G) :
+    (μ.withDensity f).map (fun x ↦ g • x) = μ.withDensity fun z ↦ χ g⁻¹ * f (g⁻¹ • z) := by
+  ext A hA
+  have hF : Measurable fun z ↦ A.indicator 1 z * f (g⁻¹ • z) :=
+    (measurable_one.indicator hA).mul (hf.comp (measurable_const_smul g⁻¹))
+  rw [map_apply (measurable_const_smul g) hA, withDensity_apply _ (measurable_const_smul g hA),
+    withDensity_apply _ hA, ← lintegral_indicator (measurable_const_smul g hA),
+    ← lintegral_indicator hA]
+  have key : ((fun x ↦ g • x) ⁻¹' A).indicator f =
+      fun x ↦ (fun z ↦ A.indicator 1 z * f (g⁻¹ • z)) (g • x) := by
+    funext x
+    dsimp only
+    by_cases hx : g • x ∈ A
+    · rw [Set.indicator_of_mem (show x ∈ (fun x ↦ g • x) ⁻¹' A from hx),
+        Set.indicator_of_mem hx, Pi.one_apply, one_mul, inv_smul_smul]
+    · rw [Set.indicator_of_notMem (show x ∉ (fun x ↦ g • x) ⁻¹' A from hx),
+        Set.indicator_of_notMem hx, zero_mul]
+  rw [key, hμ.lintegral_comp_smul g hF, ← lintegral_const_mul _ hF]
+  refine lintegral_congr fun z ↦ ?_
+  by_cases hz : z ∈ A
+  · rw [Set.indicator_of_mem hz, Set.indicator_of_mem hz, Pi.one_apply, one_mul]
+  · rw [Set.indicator_of_notMem hz, Set.indicator_of_notMem hz, zero_mul, mul_zero]
+
 /-- For a non-degenerate relatively invariant measure, `χ g * χ g⁻¹ = 1`. In particular every
 `χ g` is positive and finite. -/
 @[to_additive IsAddRelInvariant.mul_neg_eq_one
@@ -300,6 +337,36 @@ theorem map_withDensity (h : HasOrbitIntegral ρ χ μ τ s T) {p : Ω → ℝ�
     refine (lintegral_congr fun g ↦ ?_).trans lintegral_zero
     have : g • s y ∉ T ⁻¹' A := by simp [Set.mem_preimage, h.base_smul, h.base_section, hy]
     simp [Set.indicator_of_notMem this]
+
+/-- **A measure that integrates along orbits is relatively invariant.** If the group measure `ρ`
+is left invariant and the weight `χ` is multiplicative (and finite), then `μ` is relatively
+invariant with multiplier `χ`. -/
+@[to_additive HasAddOrbitIntegral.isAddRelInvariant
+/-- A measure that integrates along the orbits of an additive action is relatively invariant. -/]
+theorem isRelInvariant [MeasurableMul G] [IsMulLeftInvariant ρ] [MeasurableConstSMul G Ω]
+    (h : HasOrbitIntegral ρ χ μ τ s T) (hχ : ∀ g k, χ (g * k) = χ g * χ k)
+    (hχtop : ∀ g, χ g ≠ ∞) : IsRelInvariant μ χ := by
+  refine isRelInvariant_of_map_smul fun g ↦ ?_
+  ext A hA
+  have hgA : MeasurableSet ((fun x ↦ g • x) ⁻¹' A) := measurable_const_smul g hA
+  rw [map_apply (measurable_const_smul g) hA, smul_apply, smul_eq_mul,
+    ← lintegral_indicator_one hgA, ← lintegral_indicator_one hA,
+    h.lintegral_eq _ (measurable_one.indicator hgA), h.lintegral_eq _ (measurable_one.indicator hA),
+    ← lintegral_const_mul' _ _ (hχtop _)]
+  refine lintegral_congr fun y ↦ ?_
+  have hχh : ∀ k : G, χ k = χ g⁻¹ * χ (g * k) := fun k ↦ by rw [← hχ, inv_mul_cancel_left]
+  calc ∫⁻ k, ((fun x ↦ g • x) ⁻¹' A).indicator 1 (k • s y) * χ k ∂ρ
+      = ∫⁻ k, χ g⁻¹ * (A.indicator 1 ((g * k) • s y) * χ (g * k)) ∂ρ := by
+        refine lintegral_congr fun k ↦ ?_
+        rw [hχh k, mul_smul]
+        by_cases hk : g • k • s y ∈ A
+        · rw [Set.indicator_of_mem (show k • s y ∈ (fun x ↦ g • x) ⁻¹' A from hk),
+            Set.indicator_of_mem hk, Pi.one_apply, Pi.one_apply, one_mul, one_mul]
+        · rw [Set.indicator_of_notMem (show k • s y ∉ (fun x ↦ g • x) ⁻¹' A from hk),
+            Set.indicator_of_notMem hk, zero_mul, zero_mul, mul_zero]
+    _ = χ g⁻¹ * ∫⁻ k, A.indicator 1 (k • s y) * χ k ∂ρ := by
+        rw [lintegral_const_mul' _ _ (hχtop _),
+          lintegral_mul_left_eq_self (fun k ↦ A.indicator 1 (k • s y) * χ k) g]
 
 end HasOrbitIntegral
 
