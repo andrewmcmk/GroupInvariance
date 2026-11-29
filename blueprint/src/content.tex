@@ -839,6 +839,143 @@ Lean file:
   doubles its left Haar measure.
 \end{example}
 
+\chapter{Orbit decomposition under a compact group}
+
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak OrbitDecomposition.lean}.
+
+\begin{remark}[Setting and design]
+  \label{rem:orbit-design}
+  $G$ is a compact topological group with its Borel $\sigma$-algebra, acting jointly
+  measurably on $X$. The uniform distribution on an orbit is defined with the Haar
+  probability measure (Definition~\ref{def:haar-prob}) and packaged as a Markov kernel.
+  Everything follows from one averaging identity. No measurable choice of group elements
+  and no homogeneous-space structure on orbits is needed.
+
+  This chapter is the compact case of ``uniform within orbits''. In the free case
+  (Chapter on cross-sections) the measure along an orbit is $\chi$-weighted Haar measure
+  instead.
+
+  Sources: Eaton, \emph{Group Invariance Applications in Statistics}, Ch.~4; Eaton,
+  \emph{Multivariate Statistics: A Vector Space Approach}, Ch.~6--7.
+\end{remark}
+
+\begin{definition}[Uniform distribution on an orbit]
+  \label{def:orbit-kernel}
+  \lean{ProbabilityTheory.orbitKernel, ProbabilityTheory.orbitKernel_smul,
+    ProbabilityTheory.smulInvariantMeasure_orbitKernel}
+  \leanok
+  \uses{def:haar-prob, thm:compact-unimodular}
+  The uniform distribution on the orbit of $x$ is $U_x = $ law of $gx$, $g \sim$ Haar
+  probability. It depends only on the orbit: $U_{hx} = U_x$, by right invariance of Haar
+  measure. It is invariant, by left invariance.
+\end{definition}
+
+\begin{theorem}[Invariant distributions average to themselves along orbits]
+  \label{thm:orbit-key}
+  \lean{ProbabilityTheory.comp_orbitKernel,
+    ProbabilityTheory.smulInvariantMeasure_iff_comp_orbitKernel,
+    ProbabilityTheory.lintegral_eq_lintegral_orbitKernel}
+  \leanok
+  \uses{def:orbit-kernel}
+  A (s-finite) measure $P$ is invariant if and only if $\int U_x\, dP(x) = P$, that is,
+  $\int f\, dP = \int\!\int f(gx)\, dg\, dP(x)$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  By Tonelli, $\int\!\int f(gx)\, dg\, dP(x) = \int\!\int f(gx)\, dP(x)\, dg$, and the
+  inner integral is $\int f\, dP$ by invariance. The converse holds because each $U_x$ is
+  invariant.
+\end{proof}
+
+\begin{theorem}[Orbit factorization]
+  \label{thm:orbit-factorization}
+  \lean{ProbabilityTheory.orbitSpaceKernel, ProbabilityTheory.map_orbitMk_prod_eq_compProd,
+    ProbabilityTheory.condDistrib_ae_eq_orbitSpaceKernel}
+  \leanok
+  \uses{thm:orbit-key, thm:orbit-map}
+  For invariant $P$, the joint law of the orbit $[X]$ and $X$ is the law of $[X]$ composed
+  with the uniform distribution on the orbit. In a standard Borel space, therefore, the
+  conditional distribution of $X$ given its orbit is uniform on the orbit, almost surely.
+  The distribution across orbits is the arbitrary law of the maximal invariant $[X]$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Apply Theorem~\ref{thm:orbit-key} to $x \mapsto F([x], x)$ and use $[gx] = [x]$. The
+  conditional distribution follows from uniqueness of disintegrations.
+\end{proof}
+
+\begin{theorem}[Section form]
+  \label{thm:orbit-section}
+  \lean{ProbabilityTheory.lintegral_eq_lintegral_map_section,
+    ProbabilityTheory.eq_map_prod_haarProb, ProbabilityTheory.hasOrbitIntegral_of_compact}
+  \leanok
+  \uses{thm:orbit-key, def:orbit-integral}
+  Let $s(T(x))$ lie in the orbit of $x$ for every $x$. Then an invariant $P$ satisfies
+  $X \overset{d}{=} U\, s(T(X))$, with $U$ Haar distributed and independent of $T(X)$. If moreover
+  $T$ is invariant and $T \circ s = \mathrm{id}$, then $P$ integrates along orbits with the
+  Haar probability and base measure the law of $T$. So all results stated for orbit integrals
+  apply to compact groups.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  $U_x = U_{s(T(x))}$ pointwise, so the key identity becomes an integral against the law of
+  $T$.
+\end{proof}
+
+\begin{theorem}[Uniform laws and independence for equivariant maps]
+  \label{thm:orbit-equivariant}
+  \lean{ProbabilityTheory.map_eq_orbitKernel_of_ae_mem_orbit,
+    ProbabilityTheory.eq_orbitKernel_of_isPretransitive,
+    ProbabilityTheory.map_prod_eq_of_ae_mem_orbit, ProbabilityTheory.smulInvariantMeasure_map}
+  \leanok
+  \uses{thm:orbit-key, def:equivariant-map}
+  Let $P$ be an invariant probability and $h$ a measurable equivariant map with $h(X)$ almost
+  surely in the orbit of $z_0$. Then:
+  \begin{itemize}
+    \item $h(X)$ is uniformly distributed on that orbit;
+    \item it is independent of every measurable invariant statistic $T(X)$.
+  \end{itemize}
+  In particular, a transitive compact action has exactly one invariant probability.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  By the key identity, $E F(h(X), T(X)) = E\int F(g\, h(X), T(X))\, dg$, and the inner
+  integral is $\int F(z, T(X))\, dU_{z_0}(z)$ because $U_{h(X)} = U_{z_0}$ almost surely.
+\end{proof}
+
+\section{Examples}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak OrbitDecomposition\_Examples.lean}.
+
+\begin{example}[Symmetric distributions]
+  \label{ex:symmetric}
+  \lean{ProbabilityTheory.OrbitDecompositionExamples.eq_map_smul_abs,
+    ProbabilityTheory.OrbitDecompositionExamples.haarProb_units_int_one,
+    ProbabilityTheory.OrbitDecompositionExamples.orbitKernel_units_int_one,
+    ProbabilityTheory.OrbitDecompositionExamples.map_sign_prod_abs}
+  \leanok
+  \uses{thm:orbit-section, thm:orbit-equivariant}
+  If $X$ is symmetric about $0$, then $X \overset{d}{=} \varepsilon |X|$ with $\varepsilon$
+  uniform on $\{\pm 1\}$ and independent of $|X|$. If $P\{0\} = 0$, then
+  $\operatorname{sign}(X)$ is uniform on $\{\pm 1\}$ and independent of $|X|$.
+\end{example}
+
+\begin{example}[Rotation-invariant distributions in the plane]
+  \label{ex:rotation-plane}
+  \lean{ProbabilityTheory.OrbitDecompositionExamples.map_direction_prod_norm}
+  \leanok
+  \uses{thm:orbit-equivariant}
+  If $Z \in \mathbb{C}$ is rotation invariant with $P\{0\} = 0$, then $Z/|Z|$ is uniformly
+  distributed on the unit circle and independent of $|Z|$. The map $z \mapsto z/|z|$
+  (with $0 \mapsto 0$) is equivariant and lands in the orbit of $1$ almost surely. This is
+  the two-dimensional instance of the argument for spheres and Stiefel manifolds.
+\end{example}
+
 \chapter{Free actions with a global cross-section}
 
 Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak CrossSection.lean}.
