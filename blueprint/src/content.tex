@@ -422,6 +422,220 @@ Lean file:
   mean, so the law of $|X|$ under $N(\mu, v)$ depends on $\mu$ only through $|\mu|$.
 \end{example}
 
+\chapter{Relatively invariant measures and Haar measure}
+
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak RelativeInvariance.lean}.
+From this chapter on, $G$ is a locally compact topological group whenever Haar
+measure is involved; the relative invariance results themselves need no topology.
+
+\begin{remark}[Conventions and design]
+  \label{rem:relinv-design}
+  \emph{Multipliers.} Following Eaton, a measure is relatively invariant if
+  $\mu(gA) = \chi(g)\mu(A)$. The multiplier $\chi$ is recorded as an arbitrary function
+  $G \to [0,\infty]$; that it is a homomorphism into $(0,\infty)$ is a theorem
+  (Lemma~\ref{lem:multiplier-hom}) rather than part of the definition. This keeps the
+  definition simple and compatible with the additive (location) versions.
+
+  \emph{The modular function.} Mathlib's modular function $\Delta$ is defined by
+  $\mu(A g^{-1}) = \Delta(g)\mu(A)$ for a left Haar measure $\mu$. This is the
+  \emph{inverse} of the modular function $\Delta_F$ used by Folland, Eaton and Wijsman,
+  defined by $\mu(Ag) = \Delta_F(g)\mu(A)$. All statements in this blueprint use
+  Mathlib's convention.
+
+  Sources: Eaton, \emph{Group Invariance Applications in Statistics}, Ch.~1--3;
+  Wijsman, \emph{Invariant Measures on Groups and Their Use in Statistics};
+  Folland, \emph{A Course in Abstract Harmonic Analysis}, \S 2.4.
+\end{remark}
+
+\section{Relatively invariant measures}
+
+\begin{definition}[Relatively invariant measure]
+  \label{def:rel-invariant}
+  \lean{MeasureTheory.Measure.IsRelInvariant, MeasureTheory.Measure.IsAddRelInvariant}
+  \leanok
+  A measure $\mu$ on a $G$-space $\Omega$ is \emph{relatively invariant} with
+  \emph{multiplier} $\chi : G \to [0, \infty]$ if $\mu(gA) = \chi(g)\mu(A)$ for all
+  $g \in G$ and all $A \subseteq \Omega$.
+\end{definition}
+
+\begin{lemma}[Multiplier one means invariant]
+  \label{lem:relinv-one}
+  \lean{MeasureTheory.Measure.isRelInvariant_one_iff}
+  \leanok
+  \uses{def:rel-invariant}
+  $\mu$ is relatively invariant with multiplier $1$ if and only if it is invariant.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  One of Mathlib's characterizations of invariant measures.
+\end{proof}
+
+\begin{lemma}[Change of variables]
+  \label{lem:relinv-cov}
+  \lean{MeasureTheory.Measure.IsRelInvariant.map_smul,
+    MeasureTheory.Measure.IsRelInvariant.lintegral_comp_smul}
+  \leanok
+  \uses{def:rel-invariant}
+  If $\mu$ has multiplier $\chi$, then $g_*\mu = \chi(g^{-1})\mu$, and
+  $\int f(gx)\,d\mu(x) = \chi(g^{-1}) \int f\,d\mu$ for measurable $f \ge 0$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  $(g_*\mu)(A) = \mu(g^{-1}A) = \chi(g^{-1})\mu(A)$; integrate.
+\end{proof}
+
+\begin{lemma}[Multipliers are homomorphisms]
+  \label{lem:multiplier-hom}
+  \lean{MeasureTheory.Measure.IsRelInvariant.map_mul,
+    MeasureTheory.Measure.IsRelInvariant.mul_inv_eq_one}
+  \leanok
+  \uses{def:rel-invariant}
+  If $0 < \mu(A) < \infty$ for some $A$, then $\chi(gh) = \chi(g)\chi(h)$ and
+  $\chi(g)\chi(g^{-1}) = 1$; in particular $0 < \chi(g) < \infty$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  $\chi(gh)\mu(A) = \mu(ghA) = \chi(g)\chi(h)\mu(A)$, and cancel $\mu(A)$. Similarly
+  $\mu(A) = \mu(g g^{-1} A) = \chi(g)\chi(g^{-1})\mu(A)$.
+\end{proof}
+
+\begin{theorem}[Eaton's density rule]
+  \label{thm:eaton-density}
+  \lean{MeasureTheory.Measure.IsRelInvariant.isEquivariantFamily_withDensity}
+  \leanok
+  \uses{def:rel-invariant, def:equivariant-family, lem:relinv-cov}
+  Let $\mu$ have multiplier $\chi$ with $\chi(g)\chi(g^{-1}) = 1$, and let $p_\theta$ be
+  densities with respect to $\mu$ such that
+  $p_{g\theta}(gx)\,\chi(g) = p_\theta(x)$. Then $\theta \mapsto p_\theta\,\mu$ is a group
+  transformation family.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  For measurable $A$, using Lemma~\ref{lem:relinv-cov},
+  \begin{align*}
+    (g_*(p_\theta\mu))(A) &= \int 1_A(gx)\, p_\theta(x)\,d\mu(x)
+      = \chi(g) \int (1_A p_{g\theta})(gx)\,d\mu(x) \
+    &= \chi(g)\chi(g^{-1}) \int_A p_{g\theta}\,d\mu = (p_{g\theta}\mu)(A).
+  \end{align*}
+\end{proof}
+
+\section{Haar measure}
+
+\begin{theorem}[Unimodular groups]
+  \label{thm:unimodular}
+  \lean{MeasureTheory.Measure.modularCharacterFun_eq_one_of_isMulRightInvariant,
+    MeasureTheory.Measure.modularCharacterFun_eq_one_of_commGroup}
+  \leanok
+  If some Haar measure on $G$ is right invariant, then $\Delta \equiv 1$. In particular
+  abelian groups are unimodular, so for the location and scale groups left and right
+  Haar measures coincide.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  $\Delta(g)$ is the scalar relating $\mu(\cdot\, g)$ to $\mu$, which is $1$ for a right
+  invariant $\mu$; it does not depend on the choice of Haar measure.
+\end{proof}
+
+\begin{definition}[Haar probability of a compact group]
+  \label{def:haar-prob}
+  \lean{MeasureTheory.Measure.haarProb}
+  \leanok
+  For compact $G$, $\mathrm{haarProb}_G$ is the Haar measure normalized to total mass
+  one.
+\end{definition}
+
+\begin{theorem}[Compact groups]
+  \label{thm:compact-unimodular}
+  \lean{MeasureTheory.Measure.isMulRightInvariant_haarProb,
+    MeasureTheory.Measure.modularCharacterFun_eq_one_of_compactSpace,
+    MeasureTheory.Measure.eq_haarProb}
+  \leanok
+  \uses{def:haar-prob, thm:unimodular}
+  The Haar probability of a compact group is right invariant, so compact groups are
+  unimodular; and every Haar probability measure equals $\mathrm{haarProb}_G$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  $\mu(\cdot\, g)$ is again a left invariant Haar probability measure, and Haar
+  probability measures are unique.
+\end{proof}
+
+\section{Integration along orbits}
+
+\begin{definition}[Orbit integral]
+  \label{def:orbit-integral}
+  \lean{MeasureTheory.Measure.HasOrbitIntegral, MeasureTheory.Measure.HasAddOrbitIntegral}
+  \leanok
+  Let $s : Y \to \Omega$ be a section and $T : \Omega \to Y$ an invariant map with
+  $T \circ s = \mathrm{id}$. The measure $\mu$ \emph{integrates along orbits} with
+  group measure $\rho$, weight $\chi$ and base measure $\tau$ if
+  \[ \int f\,d\mu = \int_Y \int_G f(g\,s(y))\,\chi(g)\,d\rho(g)\,d\tau(y) \]
+  for every measurable $f \ge 0$.
+\end{definition}
+
+\begin{remark}[Role of the orbit integral]
+  \label{rem:orbit-integral}
+  This is the common interface between the orbit decompositions (compact groups with
+  $\rho = \mathrm{haarProb}$, $\chi = 1$; free actions with a cross-section and
+  $\rho$ a Haar measure) and their two uses: the minimum risk equivariant estimator as
+  a generalized Bayes rule, and Wijsman's representation of the density of a maximal
+  invariant. There is no surjectivity requirement, since the formula ignores null sets.
+\end{remark}
+
+\begin{theorem}[The law of the base point]
+  \label{thm:orbit-law}
+  \lean{MeasureTheory.Measure.HasOrbitIntegral.map_withDensity}
+  \leanok
+  \uses{def:orbit-integral}
+  If $\mu$ integrates along orbits, then under the density $p$ the base point $T(x)$
+  has density $y \mapsto \int_G p(g\,s(y))\,\chi(g)\,d\rho(g)$ with respect to $\tau$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Apply the orbit integral formula to $1_A(T(x))\,p(x)$ and use
+  $T(g\,s(y)) = y$.
+\end{proof}
+
+\section{Examples}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak RelativeInvariance\_Examples.lean}.
+
+\begin{example}[Lebesgue measure under scaling]
+  \label{ex:lebesgue-scaling}
+  \lean{ProbabilityTheory.RelativeInvarianceExamples.isRelInvariant_addHaar_units}
+  \leanok
+  \uses{def:rel-invariant}
+  Lebesgue (indeed any additive Haar) measure on $\mathbb{R}^n$ is relatively invariant
+  under $x \mapsto cx$, $c \ne 0$, with multiplier $|c|^n$.
+\end{example}
+
+\begin{example}[The normal location family from Eaton's rule]
+  \label{ex:eaton-normal}
+  \lean{ProbabilityTheory.RelativeInvarianceExamples.gaussianPDF_add_add}
+  \leanok
+  \uses{thm:eaton-density, lem:relinv-one}
+  Lebesgue measure on $\mathbb{R}$ is translation invariant and the normal densities
+  satisfy $\varphi_{\mu+g}(x+g) = \varphi_\mu(x)$, so Theorem~\ref{thm:eaton-density}
+  shows again that $\mu \mapsto N(\mu, v)$ is a location family.
+\end{example}
+
+\begin{example}[An orbit integral]
+  \label{ex:orbit-integral-real}
+  \lean{ProbabilityTheory.RelativeInvarianceExamples.hasAddOrbitIntegral_volume_real}
+  \leanok
+  \uses{def:orbit-integral, thm:orbit-law}
+  Lebesgue measure on $\mathbb{R}$ integrates along the single orbit of the translation
+  action through the section $0$.
+\end{example}
+
 \chapter{Equivariant estimation}
 
 \begin{definition}[Invariant loss]

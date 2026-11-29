@@ -140,6 +140,8 @@ import Statlib.Inference.Inference
 import Statlib.Inference.QMD
 import Statlib.Invariance.MaximalInvariants
 import Statlib.Invariance.MaximalInvariants_Examples
+import Statlib.Invariance.RelativeInvariance
+import Statlib.Invariance.RelativeInvariance_Examples
 import Statlib.Invariance.TransformationFamilies
 import Statlib.Invariance.TransformationFamilies_Examples
 import Statlib.Testing.Binary
