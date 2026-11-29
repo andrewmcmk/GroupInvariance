@@ -25,6 +25,9 @@ Main results formalized so far:
 * **Minimum risk equivariant (MRE) estimation.**
   * MRE estimators are generalized Bayes for the right Haar prior.
   * The Pitman estimator of a location parameter is MRE.
+  * With an unknown scale, the location–scale Pitman estimator is MRE, and it is generalized Bayes
+    for the right Haar prior dμ dσ/σ, not for the left Haar prior.
+  * For compact groups, the equivariant Bayes rule is minimax.
   * The MRE estimator ‖x‖²/(n+2) of a normal variance strictly dominates the maximum likelihood
     estimator.
 * **Multivariate examples.**
