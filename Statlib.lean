@@ -143,6 +143,8 @@ import Statlib.Invariance.CrossSection_Examples
 import Statlib.Invariance.EquivariantEstimation
 import Statlib.Invariance.EquivariantEstimation_Examples
 import Statlib.Invariance.LocationScale
+import Statlib.Invariance.LocationScaleHaar
+import Statlib.Invariance.LocationScaleHaar_Examples
 import Statlib.Invariance.LocationScale_Examples
 import Statlib.Invariance.MaximalInvariants
 import Statlib.Invariance.MaximalInvariants_Examples

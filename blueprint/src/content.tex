@@ -650,7 +650,7 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak LocationScale.lean
   setting of minimum risk equivariant estimation. Only the scalings $b > 0$ are included
   (no reflections), matching the statistician's parametrization by $\sigma > 0$. The
   topology and Haar measures of the group, needed for Pitman estimators in
-  location--scale models, are added later.
+  location--scale models, are in the last section of this chapter.
 
   Source: Lehmann and Casella, \emph{Theory of Point Estimation}, \S 3.3.
 \end{remark}
@@ -681,8 +681,8 @@ Lean file:
 
 \begin{example}[The normal distribution is a location--scale family]
   \label{ex:normal-locscale}
-  \lean{ProbabilityTheory.LocationScaleExamples.isEquivariantFamily_normalLS,
-    ProbabilityTheory.LocationScaleExamples.isEquivariantFamily_normalLS_pi}
+  \lean{ProbabilityTheory.LocationScaleExamples.isEquivariantFamily_gaussianLocScale,
+    ProbabilityTheory.LocationScaleExamples.isEquivariantFamily_gaussianLocScale_pi}
   \leanok
   \uses{def:locscale, def:equivariant-family, lem:pi}
   $(\mu, \sigma) \mapsto N(\mu, \sigma^2)$ is a group transformation family for the
@@ -719,6 +719,124 @@ Lean file:
   The standardized residuals $(x_i - \bar x)/s$ are invariant under the whole
   location--scale group, which acts transitively on $(\mu, \sigma)$, so their law does
   not depend on $(\mu, \sigma)$.
+\end{example}
+
+\section{Topology and Haar measures}
+
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak LocationScaleHaar.lean}.
+
+\begin{remark}[Method]
+  \label{rem:locscale-haar-method}
+  Everything is done in logarithmic coordinates $g \mapsto (a, u) = (g_{\mathrm{loc}},
+  \log g_{\mathrm{scale}})$, a bijection of the group with $\mathbb{R}^2$ that is declared
+  to be a homeomorphism (this is also the topology of $\mathbb{R} \times (0, \infty)$).
+  Right multiplication by $g = (c, e^v)$ becomes the shear
+  $(a, u) \mapsto (a + e^u c,\ u + v)$, which preserves Lebesgue measure by Fubini:
+  translate the inner variable, then the outer one. So the right Haar measure is
+  Lebesgue measure in these coordinates, with no Jacobian to compute. The left Haar
+  measure is its image under inversion, and one-dimensional changes of variables give
+  the textbook forms $da\,db/b$ and $da\,db/b^2$.
+
+  Sources: Lehmann and Casella, \emph{Theory of Point Estimation}, \S 3.3 and
+  Example 4.4.9; Eaton, \emph{Group Invariance Applications in Statistics}, Example~1.6.
+\end{remark}
+
+\begin{definition}[Topology of the location--scale group]
+  \label{def:locscale-topology}
+  \lean{ProbabilityTheory.LocScale.logCoords, ProbabilityTheory.LocScale.logCoordsHomeomorph,
+    ProbabilityTheory.LocScale.instIsTopologicalGroup}
+  \leanok
+  \uses{def:locscale}
+  The location--scale group carries the topology for which
+  $(a, b) \mapsto (a, \log b)$ is a homeomorphism onto $\mathbb{R}^2$, and its Borel
+  $\sigma$-algebra. It is a Hausdorff, locally compact, second countable topological group,
+  and its action on $\mathbb{R}$ is jointly continuous.
+\end{definition}
+
+\begin{theorem}[Right Haar measure]
+  \label{thm:locscale-right-haar}
+  \lean{ProbabilityTheory.LocScale.rightHaar, ProbabilityTheory.LocScale.lintegral_rightHaar_eq}
+  \leanok
+  \uses{def:locscale-topology}
+  The measure $da\,db/b$ on $\{(a, b) : b > 0\}$ is right invariant:
+  \[
+    \int F(g)\, d\rho_R(g) = \int_0^\infty \int_{\mathbb{R}} F(a, b)\, da\, \frac{db}{b}.
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  In logarithmic coordinates $\rho_R$ is Lebesgue measure, which the shear preserves. The
+  displayed formula is the change of variables $b = e^u$, $db = e^u\, du$.
+\end{proof}
+
+\begin{theorem}[Left Haar measure]
+  \label{thm:locscale-left-haar}
+  \lean{ProbabilityTheory.LocScale.leftHaar, ProbabilityTheory.LocScale.lintegral_leftHaar,
+    ProbabilityTheory.LocScale.lintegral_leftHaar_eq}
+  \leanok
+  \uses{thm:locscale-right-haar}
+  The image $\rho_L$ of $\rho_R$ under $g \mapsto g^{-1}$ is a left Haar measure, and
+  \[
+    \int F(g)\, d\rho_L(g) = \int_0^\infty \int_{\mathbb{R}} F(a, b)\, da\, \frac{db}{b^2}.
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Inversion is $(a, u) \mapsto (-e^{-u} a, -u)$ in logarithmic coordinates. Substituting
+  in the inner integral contributes a factor $e^u$, and then $u \mapsto -u$ turns it into
+  the density $e^{-u}$. Finally $b = e^u$ turns $e^{-u}\,da\,du$ into $da\,db/b^2$.
+\end{proof}
+
+\begin{theorem}[The modular function]
+  \label{thm:locscale-modular}
+  \lean{ProbabilityTheory.LocScale.map_mul_right_leftHaar,
+    ProbabilityTheory.LocScale.modularCharacterFun_eq}
+  \leanok
+  \uses{thm:locscale-left-haar, rem:relinv-design}
+  Right translation by $g = (a, b)$ multiplies $\rho_L$ by $b$. Hence Mathlib's modular
+  function is $\Delta(a, b) = b$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  In logarithmic coordinates right translation is the shear, and the density satisfies
+  $e^{-u} = e^{v} e^{-(u + v)}$ with $e^v = b$. Hence
+  $\int F(kg)\, d\rho_L(k) = b \int F\, d\rho_L$.
+\end{proof}
+
+\begin{corollary}[The location--scale group is not unimodular]
+  \label{cor:locscale-not-unimodular}
+  \lean{ProbabilityTheory.LocScale.not_isMulRightInvariant_leftHaar,
+    ProbabilityTheory.LocScale.leftHaar_ne_rightHaar}
+  \leanok
+  \uses{thm:locscale-modular, thm:unimodular}
+  The left Haar measure is not right invariant, and $\rho_L \ne \rho_R$. As a prior on
+  $(\mu, \sigma)$, $\rho_R$ is $d\mu\,d\sigma/\sigma$ and $\rho_L$ is
+  $d\mu\,d\sigma/\sigma^2$. By Remark~\ref{rem:why-right-haar}, the right one is the prior
+  whose generalized Bayes rule is minimum risk equivariant.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  $\Delta(0, 2) = 2 \ne 1$, contradicting Theorem~\ref{thm:unimodular}.
+\end{proof}
+
+\subsection{Examples}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak LocationScaleHaar\_Examples.lean}.
+
+\begin{example}[Haar measure of a box]
+  \label{ex:locscale-haar-box}
+  \lean{ProbabilityTheory.LocationScaleHaarExamples.rightHaar_box,
+    ProbabilityTheory.LocationScaleHaarExamples.leftHaar_preimage_mul_ofScale}
+  \leanok
+  \uses{thm:locscale-right-haar, thm:locscale-modular}
+  The box $\{0 \le a \le 1,\ 1 \le b \le 2\}$ has right Haar measure
+  $\int_1^2 db/b = \log 2$. Right translating any set by the scaling $x \mapsto 2x$
+  doubles its left Haar measure.
 \end{example}
 
 \chapter{Free actions with a global cross-section}

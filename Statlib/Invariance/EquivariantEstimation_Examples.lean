@@ -63,7 +63,8 @@ open LocScale LocationScaleExamples
 def standardizedSqLoss (θ : LocScale) (a : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal ((a - θ.loc) ^ 2 / θ.scale ^ 2)
 
-theorem isInvariantLoss_stdSqLoss : IsInvariantLoss LocScale standardizedSqLoss := fun g θ a ↦ by
+theorem isInvariantLoss_standardizedSqLoss :
+    IsInvariantLoss LocScale standardizedSqLoss := fun g θ a ↦ by
   have hb := g.scale_pos.ne'
   have hs := θ.scale_pos.ne'
   simp only [standardizedSqLoss, smul_def, smul_eq_mul, mul_loc, mul_scale]
@@ -77,7 +78,7 @@ theorem isInvariantDecisionProblem_locScale (n : ℕ) :
     IsInvariantDecisionProblem LocScale
       (fun θ ↦ Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ)
       standardizedSqLoss :=
-  ⟨isEquivariantFamily_normalLS_pi (n + 1), isInvariantLoss_stdSqLoss⟩
+  ⟨isEquivariantFamily_gaussianLocScale_pi (n + 1), isInvariantLoss_standardizedSqLoss⟩
 
 /-- The sample mean is equivariant for the location–scale group. -/
 theorem isEquivariantMap_sampleMean (n : ℕ) :

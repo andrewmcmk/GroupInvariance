@@ -44,7 +44,8 @@ instance (θ : LocScale) : IsProbabilityMeasure (gaussianLocScale θ) :=
 
 /-- **The normal distribution is a location–scale family**: if `X ∼ N(μ, σ²)` then
 `a + b X ∼ N(a + b μ, (b σ)²)`. -/
-theorem isEquivariantFamily_normalLS : IsEquivariantFamily LocScale gaussianLocScale := fun g θ ↦ by
+theorem isEquivariantFamily_gaussianLocScale :
+    IsEquivariantFamily LocScale gaussianLocScale := fun g θ ↦ by
   have hmap : (fun x : ℝ ↦ g • x) = (fun x ↦ g.loc + x) ∘ (fun x ↦ g.scale * x) := by
     funext x; rfl
   simp only [gaussianLocScale]
@@ -58,9 +59,9 @@ theorem isEquivariantFamily_normalLS : IsEquivariantFamily LocScale gaussianLocS
     ring
 
 /-- An i.i.d. normal sample is a location–scale family on `ℝⁿ`. -/
-theorem isEquivariantFamily_normalLS_pi (n : ℕ) :
+theorem isEquivariantFamily_gaussianLocScale_pi (n : ℕ) :
     IsEquivariantFamily LocScale (fun θ ↦ Measure.pi fun _ : Fin n ↦ gaussianLocScale θ) :=
-  isEquivariantFamily_normalLS.pi
+  isEquivariantFamily_gaussianLocScale.pi
 
 /-! ### Sample mean, standard deviation and the t-statistic -/
 
@@ -165,7 +166,7 @@ theorem isMaximalInvariant_loc_div_scale :
 theorem map_tStat_eq {θ θ' : LocScale} (h : θ.loc / θ.scale = θ'.loc / θ'.scale) :
     (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ).map tStat =
       (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ').map tStat :=
-  ((isEquivariantFamily_normalLS_pi (n + 1)).subgroup
+  ((isEquivariantFamily_gaussianLocScale_pi (n + 1)).subgroup
     scaleSubgroup).map_invariant_eq_of_isMaximalInvariant isInvariantStatistic_tStat
       measurable_tStat isMaximalInvariant_loc_div_scale h
 
@@ -180,7 +181,7 @@ example (σ σ' : LocScale) (h : σ.loc = 0) (h' : σ'.loc = 0) :
 example (θ θ' : LocScale) :
     (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ).map stdResiduals =
       (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ').map stdResiduals :=
-  (isEquivariantFamily_normalLS_pi (n + 1)).map_invariant_eq_of_isPretransitive
+  (isEquivariantFamily_gaussianLocScale_pi (n + 1)).map_invariant_eq_of_isPretransitive
     isInvariantStatistic_stdResiduals measurable_stdResiduals θ θ'
 
 end ProbabilityTheory.LocationScaleExamples
