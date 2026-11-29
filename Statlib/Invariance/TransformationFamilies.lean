@@ -125,8 +125,9 @@ theorem IsInvariantStatistic.comp_left {𝓤 : Type*} {T : X → 𝓣} (hT : IsI
   simp only [Function.comp_apply, hT g x]
 
 /-- An invariant statistic composed with an equivariant map is invariant. -/
-@[to_additive /-- An invariant statistic composed with an equivariant map is invariant. -/]
-theorem IsInvariantStatistic.comp_equivariant {T : Y → 𝓣} (hT : IsInvariantStatistic G T)
+@[to_additive IsAddInvariantStatistic.comp_isAddEquivariantMap
+/-- An invariant statistic composed with an equivariant map is invariant. -/]
+theorem IsInvariantStatistic.comp_isEquivariantMap {T : Y → 𝓣} (hT : IsInvariantStatistic G T)
     {f : X → Y} (hf : IsEquivariantMap G f) : IsInvariantStatistic G (T ∘ f) := fun g x ↦ by
   simp only [Function.comp_apply, hf g x, hT g (f x)]
 

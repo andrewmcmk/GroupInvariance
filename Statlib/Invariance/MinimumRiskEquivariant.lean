@@ -12,7 +12,7 @@ public import Statlib.Invariance.EquivariantEstimation
 # Minimum risk equivariant estimators are generalized Bayes for right Haar measure
 
 Consider an invariant estimation problem whose parameter space is the group `G` itself (any
-transitive parameter space reduces to this case, `isMRE_lift_iff`):
+transitive parameter space reduces to this case, `isMRE_comp_smul_const_iff`):
 * the data `X` take values in a space `Ω` on which `G` acts freely with a global cross-section
   `e : G × Y ≃ᵐ Ω`, so that `x = γ(x) • s(β(x))` with group part `γ` and base part `β` (a
   maximal invariant);

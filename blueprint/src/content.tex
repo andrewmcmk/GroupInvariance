@@ -318,7 +318,7 @@ measurability of each map $x \mapsto gx$.
 \begin{theorem}[The orbit map]
   \label{thm:orbit-map}
   \lean{ProbabilityTheory.isMaximalInvariant_quotientMk,
-    ProbabilityTheory.measurable_invariant_iff_exists_quotient}
+    ProbabilityTheory.measurable_and_isInvariantStatistic_iff}
   \leanok
   \uses{def:maximal-invariant}
   The projection $\pi : \Omega \to \Omega/G$ onto the orbit space is a maximal
@@ -357,7 +357,7 @@ measurability of each map $x \mapsto gx$.
 \begin{theorem}[The law of an invariant statistic depends only on a maximal invariant
   of the parameter]
   \label{thm:law-maximal-parameter}
-  \lean{ProbabilityTheory.IsEquivariantFamily.map_invariant_eq_of_maximalInvariant,
+  \lean{ProbabilityTheory.IsEquivariantFamily.map_invariant_eq_of_isMaximalInvariant,
     ProbabilityTheory.IsEquivariantFamily.exists_map_invariant_eq_comp}
   \leanok
   \uses{lem:invariant-law, def:maximal-invariant}
@@ -815,8 +815,8 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak CrossSection.lean}
 
 \begin{theorem}[Restriction to an invariant set]
   \label{thm:restrict-invariant}
-  \lean{ProbabilityTheory.IsEquivariantFamily.comap_subtype,
-    ProbabilityTheory.lintegral_comap_subtype, ProbabilityTheory.map_comap_subtype}
+  \lean{ProbabilityTheory.IsEquivariantFamily.comap_subtypeVal,
+    ProbabilityTheory.lintegral_eq_lintegral_subtype_comap_of_ae_mem, ProbabilityTheory.map_comap_subtypeVal_of_ae_mem}
   \leanok
   \uses{def:equivariant-family}
   A group transformation family restricts to a group transformation family on any
@@ -837,8 +837,8 @@ Lean file:
 
 \begin{example}[Location: equivariant estimators]
   \label{ex:location-cross-section}
-  \lean{ProbabilityTheory.CrossSectionExamples.locCrossSection,
-    ProbabilityTheory.CrossSectionExamples.eq_of_isAddEquivariantMap}
+  \lean{ProbabilityTheory.CrossSectionExamples.translationCrossSection,
+    ProbabilityTheory.CrossSectionExamples.eq_add_apply_sub_of_isAddEquivariantMap}
   \leanok
   \uses{thm:cross-equivariant, thm:base-maximal}
   Translation of $\mathbb{R}^{n+1}$ has the global cross-section $\{x : x_0 = 0\}$.
@@ -922,7 +922,7 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak EquivariantEstimat
 
 \begin{lemma}[Lifting a transitive problem to the group]
   \label{lem:lift}
-  \lean{ProbabilityTheory.IsInvariantDecisionProblem.lift, ProbabilityTheory.isMRE_lift_iff}
+  \lean{ProbabilityTheory.IsInvariantDecisionProblem.comp_smul_const, ProbabilityTheory.isMRE_comp_smul_const_iff}
   \leanok
   \uses{def:invariant-loss, def:mre}
   Fix $\theta_0 \in \Theta$. Then $g \mapsto P_{g\theta_0}$ with loss

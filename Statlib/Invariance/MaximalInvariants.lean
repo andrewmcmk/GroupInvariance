@@ -24,14 +24,14 @@ invariance reduces the data in testing and estimation problems.
 * `IsMaximalInvariant.factorsThrough`, `IsMaximalInvariant.exists_eq_comp`: every invariant
   statistic is a function of a maximal invariant.
 * `isMaximalInvariant_quotientMk`: the projection onto the orbit space is a maximal invariant.
-* `IsInvariantStatistic.measurable_quotientLift`, `measurable_invariant_iff_exists_quotient`:
+* `IsInvariantStatistic.measurable_quotientLift`, `measurable_and_isInvariantStatistic_iff`:
   the measurable invariant statistics are exactly the measurable functions of the orbit.
 * `IsMaximalInvariant.eq_comp_section`: given a section of a maximal invariant, every invariant
   statistic `S` equals `(S ∘ s) ∘ T`, with `S ∘ s` measurable when `S` and `s` are.
 * `IsMaximalInvariant.comp_of_isEquivariantMap` (invariance by stages, Lehmann–Romano Thm 6.2.2):
   a maximal invariant for an induced action, composed with a maximal invariant for a subgroup,
   is a maximal invariant for the whole group.
-* `IsEquivariantFamily.map_invariant_eq_of_maximalInvariant` (Lehmann–Romano, Section 6.3): in a
+* `IsEquivariantFamily.map_invariant_eq_of_isMaximalInvariant` (Lehmann–Romano, Section 6.3): in a
   group transformation family, the law of an invariant statistic depends on the parameter only
   through a maximal invariant of the action on the parameter space.
 
@@ -165,10 +165,10 @@ theorem IsInvariantStatistic.measurable_quotientLift {S : X → 𝓤}
   measurable_from_quotient.2 hSm
 
 /-- The measurable invariant statistics are exactly the measurable functions of the orbit. -/
-@[to_additive measurable_addInvariant_iff_exists_quotient
+@[to_additive measurable_and_isAddInvariantStatistic_iff
 /-- The measurable invariant statistics are exactly the measurable functions of the
 orbit. -/]
-theorem measurable_invariant_iff_exists_quotient {S : X → 𝓤} :
+theorem measurable_and_isInvariantStatistic_iff {S : X → 𝓤} :
     (Measurable S ∧ IsInvariantStatistic G S) ↔
       ∃ h : MulAction.orbitRel.Quotient G X → 𝓤, Measurable h ∧ S = h ∘ Quotient.mk'' := by
   refine ⟨fun ⟨hSm, hS⟩ ↦ ⟨hS.quotientLift, hS.measurable_quotientLift hSm, rfl⟩, ?_⟩
@@ -199,13 +199,14 @@ theorem IsMaximalInvariant.apply_smul_eq_of_normal {H : Subgroup G} [H.Normal] {
 /-- **Invariance by stages (Lehmann–Romano, Theorem 6.2.2).** Let `T` be a maximal invariant for a
 subgroup `H ≤ G`, and suppose `G` acts on the values of `T` so that `T` is equivariant. If `V` is
 a maximal invariant for that action, then `V ∘ T` is a maximal invariant for `G`. -/
-@[to_additive /-- **Invariance by stages.** Let `T` be an additive maximal invariant for a subgroup
+@[to_additive IsAddMaximalInvariant.comp_of_isAddEquivariantMap
+/-- **Invariance by stages.** Let `T` be an additive maximal invariant for a subgroup
 `H ≤ G`, and suppose `G` acts on the values of `T` so that `T` is equivariant. If `V` is a maximal
 invariant for that action, then `V ∘ T` is a maximal invariant for `G`. -/]
 theorem IsMaximalInvariant.comp_of_isEquivariantMap [MulAction G 𝓣] {H : Subgroup G}
     {T : X → 𝓣} (hT : IsMaximalInvariant H T) (hTe : IsEquivariantMap G T) {V : 𝓣 → 𝓤}
     (hV : IsMaximalInvariant G V) : IsMaximalInvariant G (V ∘ T) where
-  invariant := hV.invariant.comp_equivariant hTe
+  invariant := hV.invariant.comp_isEquivariantMap hTe
   exists_smul_eq x y hxy := by
     obtain ⟨g, hg⟩ := hV.exists_smul_eq (T x) (T y) hxy
     rw [← hTe g x] at hg
@@ -224,10 +225,11 @@ variable {Ω Θ 𝓥 : Type*} [MeasurableSpace Ω] [MulAction G Ω] [MeasurableC
 /-- **Lehmann–Romano, Section 6.3.** In a group transformation family, the law of a measurable
 invariant statistic depends on the parameter only through a maximal invariant `v` of the action
 on the parameter space. -/
-@[to_additive /-- In an additive group transformation family, the law of a measurable invariant
+@[to_additive IsAddEquivariantFamily.map_invariant_eq_of_isAddMaximalInvariant
+/-- In an additive group transformation family, the law of a measurable invariant
 statistic depends on the parameter only through an additive maximal invariant of the action on
 the parameter space. -/]
-theorem IsEquivariantFamily.map_invariant_eq_of_maximalInvariant (hP : IsEquivariantFamily G P)
+theorem IsEquivariantFamily.map_invariant_eq_of_isMaximalInvariant (hP : IsEquivariantFamily G P)
     {T : Ω → 𝓣} (hT : IsInvariantStatistic G T) (hTm : Measurable T) {v : Θ → 𝓥}
     (hv : IsMaximalInvariant G v) {θ θ' : Θ} (h : v θ = v θ') :
     (P θ).map T = (P θ').map T := by
@@ -243,7 +245,7 @@ theorem IsEquivariantFamily.exists_map_invariant_eq_comp (hP : IsEquivariantFami
     (hv : IsMaximalInvariant G v) : ∃ h : 𝓥 → Measure 𝓣, ∀ θ, (P θ).map T = h (v θ) := by
   classical
   have hf : (fun θ ↦ (P θ).map T).FactorsThrough v := fun θ θ' h ↦
-    hP.map_invariant_eq_of_maximalInvariant hT hTm hv h
+    hP.map_invariant_eq_of_isMaximalInvariant hT hTm hv h
   exact ⟨Function.extend v (fun θ ↦ (P θ).map T) (fun _ ↦ 0),
     fun θ ↦ (hf.extend_apply _ θ).symm⟩
 

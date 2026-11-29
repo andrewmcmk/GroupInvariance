@@ -60,12 +60,13 @@ example (v : ℝ≥0) (μ μ' : ℝ) :
 open LocScale LocationScaleExamples
 
 /-- The standardized squared error `(a - μ)² / σ²` for estimating `μ` with `θ = (μ, σ)`. -/
-def stdSqLoss (θ : LocScale) (a : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((a - θ.loc) ^ 2 / θ.scale ^ 2)
+def standardizedSqLoss (θ : LocScale) (a : ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal ((a - θ.loc) ^ 2 / θ.scale ^ 2)
 
-theorem isInvariantLoss_stdSqLoss : IsInvariantLoss LocScale stdSqLoss := fun g θ a ↦ by
+theorem isInvariantLoss_stdSqLoss : IsInvariantLoss LocScale standardizedSqLoss := fun g θ a ↦ by
   have hb := g.scale_pos.ne'
   have hs := θ.scale_pos.ne'
-  simp only [stdSqLoss, smul_def, smul_eq_mul, mul_loc, mul_scale]
+  simp only [standardizedSqLoss, smul_def, smul_eq_mul, mul_loc, mul_scale]
   congr 1
   field_simp
   ring
@@ -73,8 +74,9 @@ theorem isInvariantLoss_stdSqLoss : IsInvariantLoss LocScale stdSqLoss := fun g 
 /-- Estimating `μ` from an i.i.d. normal sample under standardized squared error is an invariant
 decision problem for the location–scale group. -/
 theorem isInvariantDecisionProblem_locScale (n : ℕ) :
-    IsInvariantDecisionProblem LocScale (fun θ ↦ Measure.pi fun _ : Fin (n + 1) ↦ normalLS θ)
-      stdSqLoss :=
+    IsInvariantDecisionProblem LocScale
+      (fun θ ↦ Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ)
+      standardizedSqLoss :=
   ⟨isEquivariantFamily_normalLS_pi (n + 1), isInvariantLoss_stdSqLoss⟩
 
 /-- The sample mean is equivariant for the location–scale group. -/
@@ -84,8 +86,10 @@ theorem isEquivariantMap_sampleMean (n : ℕ) :
 
 /-- **The risk of the sample mean is constant** in `(μ, σ)` under standardized squared error. -/
 example (n : ℕ) (θ θ' : LocScale) :
-    risk stdSqLoss (fun θ ↦ Measure.pi fun _ : Fin (n + 1) ↦ normalLS θ) sampleMean θ =
-      risk stdSqLoss (fun θ ↦ Measure.pi fun _ : Fin (n + 1) ↦ normalLS θ) sampleMean θ' :=
+    risk standardizedSqLoss (fun θ ↦ Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ)
+        sampleMean θ =
+      risk standardizedSqLoss (fun θ ↦ Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ)
+        sampleMean θ' :=
   (isInvariantDecisionProblem_locScale n).risk_eq_of_isPretransitive
     (isEquivariantMap_sampleMean n) θ θ'
 
@@ -125,6 +129,6 @@ by Eaton's rule with multiplier `1`, and `μ = x` is its unique maximizer. -/
 example {v : ℝ≥0} (hv : v ≠ 0) : IsAddEquivariantMap ℝ (id : ℝ → ℝ) :=
   isAddEquivariantMap_of_isMLE (p := fun μ x ↦ gaussianPDF μ v x) (χ := fun _ ↦ 1)
     (fun _ ↦ one_ne_zero) (fun _ ↦ ENNReal.one_ne_top) (gaussianPDF_vadd_vadd v)
-    (fun x μ ↦ gaussianPDF_le_self v μ x) (fun x _ hμ ↦ eq_of_gaussianPDF_le hv (hμ x))
+    fun x ↦ ⟨fun μ ↦ gaussianPDF_le_self v μ x, fun _ hμ ↦ eq_of_gaussianPDF_le hv (hμ x)⟩
 
 end ProbabilityTheory.EquivariantEstimationExamples

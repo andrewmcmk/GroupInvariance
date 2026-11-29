@@ -44,7 +44,8 @@ subsets.
   equivariant maps are exactly `x ↦ groupPart x • a (basePart x)`.
 * `CrossSectionEquiv.hasOrbitIntegral`: the image of `ρ.withDensity χ ⊗ τ` integrates along
   orbits.
-* `IsEquivariantFamily.comap_subtype`, `lintegral_comap_subtype`: restriction of a group
+* `IsEquivariantFamily.comap_subtypeVal`, `lintegral_eq_lintegral_subtype_comap_of_ae_mem`:
+  restriction of a group
   transformation family to an invariant conull set.
 
 ## References
@@ -69,7 +70,7 @@ structure AddCrossSectionEquiv (G Y Ω : Type*) [AddGroup G] [AddAction G Ω] [M
   /-- The underlying measurable equivalence. -/
   equiv : G × Y ≃ᵐ Ω
   /-- Compatibility with the action. -/
-  map_add : ∀ (g h : G) (y : Y), equiv (g + h, y) = g +ᵥ equiv (h, y)
+  equiv_add : ∀ (g h : G) (y : Y), equiv (g + h, y) = g +ᵥ equiv (h, y)
 
 /-- A *global cross-section* for a free action: a measurable equivalence `e : G × Y ≃ᵐ Ω` with
 `e (g * h, y) = g • e (h, y)`. Every point is `x = g • e (1, y)` for a unique `(g, y)`. -/
@@ -79,7 +80,7 @@ structure CrossSectionEquiv (G Y Ω : Type*) [Group G] [MulAction G Ω] [Measura
   /-- The underlying measurable equivalence. -/
   equiv : G × Y ≃ᵐ Ω
   /-- Compatibility with the action. -/
-  map_mul : ∀ (g h : G) (y : Y), equiv (g * h, y) = g • equiv (h, y)
+  equiv_mul : ∀ (g h : G) (y : Y), equiv (g * h, y) = g • equiv (h, y)
 
 namespace CrossSectionEquiv
 
@@ -100,7 +101,7 @@ def sec (y : Y) : Ω := e.equiv (1, y)
 
 @[to_additive]
 theorem equiv_apply (g : G) (y : Y) : e.equiv (g, y) = g • e.sec y := by
-  rw [sec, ← e.map_mul, mul_one]
+  rw [sec, ← e.equiv_mul, mul_one]
 
 /-- Every point is its group coordinate applied to its point on the cross-section. -/
 @[to_additive groupPart_vadd_sec /-- Every point is its group coordinate applied to its point on the
@@ -109,7 +110,7 @@ theorem groupPart_smul_sec (x : Ω) : e.groupPart x • e.sec (e.basePart x) = x
   rw [← equiv_apply, groupPart, basePart, Prod.mk.eta, MeasurableEquiv.apply_symm_apply]
 
 @[to_additive]
-theorem symm_smul (g : G) (x : Ω) :
+theorem equiv_symm_smul (g : G) (x : Ω) :
     e.equiv.symm (g • x) = (g * e.groupPart x, e.basePart x) := by
   conv_lhs => rw [← e.groupPart_smul_sec x]
   rw [smul_smul, ← equiv_apply, MeasurableEquiv.symm_apply_apply]
@@ -117,12 +118,12 @@ theorem symm_smul (g : G) (x : Ω) :
 /-- The base coordinate is invariant. -/
 @[to_additive /-- The base coordinate is invariant. -/]
 theorem basePart_smul (g : G) (x : Ω) : e.basePart (g • x) = e.basePart x := by
-  rw [basePart, symm_smul]
+  rw [basePart, equiv_symm_smul]
 
 /-- The group coordinate is equivariant for left multiplication. -/
 @[to_additive groupPart_vadd /-- The group coordinate is equivariant for left addition. -/]
 theorem groupPart_smul (g : G) (x : Ω) : e.groupPart (g • x) = g * e.groupPart x := by
-  rw [groupPart, symm_smul]
+  rw [groupPart, equiv_symm_smul]
 
 @[to_additive (attr := simp)]
 theorem basePart_sec (y : Y) : e.basePart (e.sec y) = y := by
@@ -242,7 +243,7 @@ theorem image_val_preimage_smul (g : G) (A : Set S) :
 transformation family on any measurable invariant set. -/
 @[to_additive /-- An additive group transformation family restricts to any measurable invariant
 set. -/]
-theorem IsEquivariantFamily.comap_subtype [MeasurableConstSMul G Ω] {Θ : Type*} [MulAction G Θ]
+theorem IsEquivariantFamily.comap_subtypeVal [MeasurableConstSMul G Ω] {Θ : Type*} [MulAction G Θ]
     {P : Θ → Measure Ω} (hP : IsEquivariantFamily G P) (hS : MeasurableSet (S : Set Ω)) :
     IsEquivariantFamily G (fun θ ↦ (P θ).comap (Subtype.val : S → Ω)) := fun g θ ↦ by
   have he : MeasurableEmbedding (Subtype.val : S → Ω) := MeasurableEmbedding.subtypeVal hS
@@ -253,13 +254,14 @@ theorem IsEquivariantFamily.comap_subtype [MeasurableConstSMul G Ω] {Θ : Type*
     image_val_preimage_smul]
 
 /-- Integrals against a measure carried by a measurable set can be computed on that set. -/
-theorem lintegral_comap_subtype {Ω₀ : Set Ω} (hΩ₀ : MeasurableSet Ω₀) {μ : Measure Ω}
+theorem lintegral_eq_lintegral_subtype_comap_of_ae_mem {Ω₀ : Set Ω} (hΩ₀ : MeasurableSet Ω₀)
+    {μ : Measure Ω}
     (hμ : ∀ᵐ x ∂μ, x ∈ Ω₀) (f : Ω → ℝ≥0∞) :
     ∫⁻ x, f x ∂μ = ∫⁻ x : Ω₀, f x ∂(μ.comap Subtype.val) := by
   rw [lintegral_subtype_comap hΩ₀, restrict_eq_self_of_ae_mem hμ]
 
 /-- A measure carried by a measurable set is the image of its restriction to that set. -/
-theorem map_comap_subtype {Ω₀ : Set Ω} (hΩ₀ : MeasurableSet Ω₀) {μ : Measure Ω}
+theorem map_comap_subtypeVal_of_ae_mem {Ω₀ : Set Ω} (hΩ₀ : MeasurableSet Ω₀) {μ : Measure Ω}
     (hμ : ∀ᵐ x ∂μ, x ∈ Ω₀) : (μ.comap (Subtype.val : Ω₀ → Ω)).map Subtype.val = μ := by
   rw [map_comap_subtypeVal hΩ₀, restrict_eq_self_of_ae_mem hμ]
 

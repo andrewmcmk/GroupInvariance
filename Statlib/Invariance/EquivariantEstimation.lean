@@ -36,11 +36,12 @@ be compared by a single number, and a *minimum risk equivariant* (MRE) rule is o
 * `IsInvariantDecisionProblem.risk_smul`, `IsInvariantDecisionProblem.risk_eq_of_isPretransitive`:
   the risk of an equivariant rule is constant on orbits, and constant under a transitive action.
 * `IsInvariantDecisionProblem.kernelRisk_smul`: the same for randomized equivariant rules.
-* `IsInvariantDecisionProblem.lift`, `isMRE_lift_iff`: a problem with a transitive parameter space
+* `IsInvariantDecisionProblem.comp_smul_const`, `isMRE_comp_smul_const_iff`: a problem with a
+  transitive parameter space
   can be lifted to one whose parameter space is the group itself, without changing risks or MRE
   rules.
-* `IsEquivariantFamily.isEquivariantMap_of_isMLE`: under Eaton's density rule, a unique maximum
-  likelihood estimator is equivariant.
+* `isEquivariantMap_of_isMLE`: under Eaton's density rule, a unique maximum likelihood estimator
+  is equivariant.
 
 ## Implementation notes
 
@@ -206,7 +207,8 @@ variable [MulAction G 𝓨] {P : Θ → Measure Ω} {ℓ : Θ → 𝓨 → ℝ�
 itself by left multiplication), family `g ↦ P (g • θ₀)` and loss `(g, a) ↦ ℓ (g • θ₀) a` is again
 an invariant decision problem. -/
 @[to_additive /-- **Lifting to the group**, additive version. -/]
-theorem IsInvariantDecisionProblem.lift (hD : IsInvariantDecisionProblem G P ℓ) (θ₀ : Θ) :
+theorem IsInvariantDecisionProblem.comp_smul_const (hD : IsInvariantDecisionProblem G P ℓ)
+    (θ₀ : Θ) :
     IsInvariantDecisionProblem G (fun g : G ↦ P (g • θ₀)) (fun g a ↦ ℓ (g • θ₀) a) where
   family g h := by simp only [smul_eq_mul, mul_smul, hD.family g (h • θ₀)]
   loss g h a := by
@@ -215,15 +217,15 @@ theorem IsInvariantDecisionProblem.lift (hD : IsInvariantDecisionProblem G P ℓ
 
 omit [MulAction G Ω] [MulAction G 𝓨] in
 /-- The lifted problem has the same risks: the risk at `g` is the risk at `g • θ₀`. -/
-@[to_additive risk_addLift /-- The lifted problem has the same risks. -/]
-theorem risk_lift (θ₀ : Θ) (d : Ω → 𝓨) (g : G) :
+@[to_additive /-- The lifted problem has the same risks. -/]
+theorem risk_comp_smul_const (θ₀ : Θ) (d : Ω → 𝓨) (g : G) :
     risk (fun g a ↦ ℓ (g • θ₀) a) (fun g : G ↦ P (g • θ₀)) d g = risk ℓ P d (g • θ₀) := rfl
 
 /-- If the group acts transitively on the parameter space, a rule is MRE for the original problem
 exactly when it is MRE for the problem lifted to the group. -/
-@[to_additive isAddMRE_lift_iff
+@[to_additive isAddMRE_comp_vadd_const_iff
 /-- A rule is MRE exactly when it is MRE for the problem lifted to the group. -/]
-theorem isMRE_lift_iff [MeasurableSpace 𝓨] [MulAction.IsPretransitive G Θ] (θ₀ : Θ)
+theorem isMRE_comp_smul_const_iff [MeasurableSpace 𝓨] [MulAction.IsPretransitive G Θ] (θ₀ : Θ)
     {d : Ω → 𝓨} :
     IsMRE G (fun g a ↦ ℓ (g • θ₀) a) (fun g : G ↦ P (g • θ₀)) d ↔ IsMRE G ℓ P d := by
   constructor
@@ -240,6 +242,11 @@ end Lift
 
 section MLE
 
+/-- `θhat` is the *(unique) maximum likelihood estimator* for the densities `p`: for every
+observation `x`, `θhat x` maximizes the likelihood `θ ↦ p θ x`, and it is the only maximizer. -/
+def IsMLE (p : Θ → Ω → ℝ≥0∞) (θhat : Ω → Θ) : Prop :=
+  ∀ x, (∀ θ, p θ x ≤ p (θhat x) x) ∧ ∀ θ, (∀ θ', p θ' x ≤ p θ x) → θ = θhat x
+
 omit [MeasurableSpace Ω] in
 /-- **The maximum likelihood estimator is equivariant.** Suppose the densities `p θ` transform by a
 multiplier `χ` with `χ g ≠ 0` and `χ g ≠ ∞` (Eaton's density rule: `p (g • θ) (g • x) * χ g =
@@ -250,12 +257,10 @@ p θ x`). If `θ̂ x` is the unique maximizer of the likelihood `θ ↦ p θ x` 
 theorem isEquivariantMap_of_isMLE {p : Θ → Ω → ℝ≥0∞} {χ : G → ℝ≥0∞}
     (hχ₀ : ∀ g, χ g ≠ 0) (hχ : ∀ g, χ g ≠ ∞)
     (hp : ∀ (g : G) (θ : Θ) (x : Ω), p (g • θ) (g • x) * χ g = p θ x) {θhat : Ω → Θ}
-    (hmax : ∀ x θ, p θ x ≤ p (θhat x) x)
-    (huniq : ∀ x θ, (∀ θ', p θ' x ≤ p θ x) → θ = θhat x) :
-    IsEquivariantMap G θhat := fun g x ↦ by
-  refine (huniq (g • x) (g • θhat x) fun θ' ↦ ?_).symm
+    (hθhat : IsMLE p θhat) : IsEquivariantMap G θhat := fun g x ↦ by
+  refine ((hθhat (g • x)).2 (g • θhat x) fun θ' ↦ ?_).symm
   rw [← ENNReal.mul_le_mul_iff_left (hχ₀ g) (hχ g), hp, ← smul_inv_smul g θ', hp]
-  exact hmax x _
+  exact (hθhat x).1 _
 
 end MLE
 

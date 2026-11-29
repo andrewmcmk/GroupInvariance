@@ -32,22 +32,22 @@ open LocScale
 /-! ### The normal location–scale family -/
 
 /-- The square of a real number, as a nonnegative real (a variance). -/
-def sqNN (x : ℝ) : ℝ≥0 := ⟨x ^ 2, sq_nonneg x⟩
+def nnsq (x : ℝ) : ℝ≥0 := ⟨x ^ 2, sq_nonneg x⟩
 
-@[simp] theorem coe_sqNN (x : ℝ) : (sqNN x : ℝ) = x ^ 2 := rfl
+@[simp] theorem coe_nnsq (x : ℝ) : (nnsq x : ℝ) = x ^ 2 := rfl
 
 /-- The normal distribution `N(μ, σ²)` with parameter `θ = (μ, σ)`. -/
-def normalLS (θ : LocScale) : Measure ℝ := gaussianReal θ.loc (sqNN θ.scale)
+def gaussianLocScale (θ : LocScale) : Measure ℝ := gaussianReal θ.loc (nnsq θ.scale)
 
-instance (θ : LocScale) : IsProbabilityMeasure (normalLS θ) :=
+instance (θ : LocScale) : IsProbabilityMeasure (gaussianLocScale θ) :=
   instIsProbabilityMeasureGaussianReal _ _
 
 /-- **The normal distribution is a location–scale family**: if `X ∼ N(μ, σ²)` then
 `a + b X ∼ N(a + b μ, (b σ)²)`. -/
-theorem isEquivariantFamily_normalLS : IsEquivariantFamily LocScale normalLS := fun g θ ↦ by
+theorem isEquivariantFamily_normalLS : IsEquivariantFamily LocScale gaussianLocScale := fun g θ ↦ by
   have hmap : (fun x : ℝ ↦ g • x) = (fun x ↦ g.loc + x) ∘ (fun x ↦ g.scale * x) := by
     funext x; rfl
-  simp only [normalLS]
+  simp only [gaussianLocScale]
   rw [hmap, ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
     gaussianReal_map_const_add]
   congr 1
@@ -59,7 +59,7 @@ theorem isEquivariantFamily_normalLS : IsEquivariantFamily LocScale normalLS := 
 
 /-- An i.i.d. normal sample is a location–scale family on `ℝⁿ`. -/
 theorem isEquivariantFamily_normalLS_pi (n : ℕ) :
-    IsEquivariantFamily LocScale (fun θ ↦ Measure.pi fun _ : Fin n ↦ normalLS θ) :=
+    IsEquivariantFamily LocScale (fun θ ↦ Measure.pi fun _ : Fin n ↦ gaussianLocScale θ) :=
   isEquivariantFamily_normalLS.pi
 
 /-! ### Sample mean, standard deviation and the t-statistic -/
@@ -163,23 +163,23 @@ theorem isMaximalInvariant_loc_div_scale :
 /-- **The law of the t-statistic depends on `(μ, σ)` only through `μ / σ`.** If
 `μ / σ = μ' / σ'`, then `t` has the same law under `N(μ, σ²)^⊗(n+1)` and `N(μ', σ'²)^⊗(n+1)`. -/
 theorem map_tStat_eq {θ θ' : LocScale} (h : θ.loc / θ.scale = θ'.loc / θ'.scale) :
-    (Measure.pi fun _ : Fin (n + 1) ↦ normalLS θ).map tStat =
-      (Measure.pi fun _ : Fin (n + 1) ↦ normalLS θ').map tStat :=
+    (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ).map tStat =
+      (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ').map tStat :=
   ((isEquivariantFamily_normalLS_pi (n + 1)).subgroup
-    scaleSubgroup).map_invariant_eq_of_maximalInvariant isInvariantStatistic_tStat
+    scaleSubgroup).map_invariant_eq_of_isMaximalInvariant isInvariantStatistic_tStat
       measurable_tStat isMaximalInvariant_loc_div_scale h
 
 /-- Under `μ = 0` the law of the t-statistic does not depend on `σ`: it is the (central)
 t-distribution, whatever the variance. -/
 example (σ σ' : LocScale) (h : σ.loc = 0) (h' : σ'.loc = 0) :
-    (Measure.pi fun _ : Fin (n + 1) ↦ normalLS σ).map tStat =
-      (Measure.pi fun _ : Fin (n + 1) ↦ normalLS σ').map tStat :=
+    (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale σ).map tStat =
+      (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale σ').map tStat :=
   map_tStat_eq (by simp [h, h'])
 
 /-- **The standardized residuals are ancillary**: their law does not depend on `(μ, σ)`. -/
 example (θ θ' : LocScale) :
-    (Measure.pi fun _ : Fin (n + 1) ↦ normalLS θ).map stdResiduals =
-      (Measure.pi fun _ : Fin (n + 1) ↦ normalLS θ').map stdResiduals :=
+    (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ).map stdResiduals =
+      (Measure.pi fun _ : Fin (n + 1) ↦ gaussianLocScale θ').map stdResiduals :=
   (isEquivariantFamily_normalLS_pi (n + 1)).map_invariant_eq_of_isPretransitive
     isInvariantStatistic_stdResiduals measurable_stdResiduals θ θ'
 

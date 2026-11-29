@@ -142,7 +142,7 @@ under sign flips, and `|μ|` is a maximal invariant of the sign group acting on 
 law of `|X|` under `N(μ, v)` and `N(μ', v)` agree whenever `|μ| = |μ'|`. -/
 example (v : ℝ≥0) {μ μ' : ℝ} (h : |μ| = |μ'|) :
     (gaussianReal μ v).map (fun x ↦ |x|) = (gaussianReal μ' v).map (fun x ↦ |x|) :=
-  (isEquivariantFamily_gaussianReal_units v).map_invariant_eq_of_maximalInvariant
+  (isEquivariantFamily_gaussianReal_units v).map_invariant_eq_of_isMaximalInvariant
     isMaximalInvariant_abs.invariant (by fun_prop) isMaximalInvariant_abs h
 
 end ProbabilityTheory.MaximalInvariantsExamples

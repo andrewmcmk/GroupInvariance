@@ -35,7 +35,7 @@ namespace ProbabilityTheory.MinimumRiskEquivariantExamples
 /-- The trivial cross-section of `ℝ` acting on itself by translation: `(g, ()) ↦ g`. -/
 def realCrossSection : AddCrossSectionEquiv ℝ Unit ℝ where
   equiv := MeasurableEquiv.prodPUnit
-  map_add _ _ _ := rfl
+  equiv_add _ _ _ := rfl
 
 @[simp] theorem realCrossSection_sec (y : Unit) : realCrossSection.sec y = 0 := rfl
 
