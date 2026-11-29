@@ -850,29 +850,151 @@ Lean file:
 
 \chapter{Equivariant estimation}
 
-\begin{definition}[Invariant loss]
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak EquivariantEstimation.lean}.
+
+\begin{remark}[Design]
+  \label{rem:equivest-design}
+  Losses take values in $[0, \infty]$, as in Mathlib's decision theory
+  (\texttt{avgRisk}). The constant-risk theorem needs no measurability of the loss or the
+  rule: the change of variables is along the measurable bijection $x \mapsto gx$.
+  Non-randomized rules are the main object (minimum risk equivariant estimation in
+  Lehmann--Casella is about non-randomized estimators); randomized rules are Markov
+  kernels, and the constant-risk theorem holds for them too, which is what the testing
+  chapter needs.
+
+  Sources: Lehmann and Casella, \emph{Theory of Point Estimation}, \S\S 3.1--3.2;
+  Eaton, \emph{Group Invariance Applications in Statistics}, Ch.~6.
+\end{remark}
+
+\begin{definition}[Invariant decision problem]
   \label{def:invariant-loss}
-  A loss function $L : \Theta \times \mathcal{Y} \to [0, \infty]$ is
-  \emph{invariant} if $L(g\theta, ga) = L(\theta, a)$ for all $g$, $\theta$ and $a$.
+  \lean{ProbabilityTheory.IsInvariantLoss, ProbabilityTheory.IsInvariantDecisionProblem}
+  \leanok
+  \uses{def:equivariant-family}
+  A loss $\ell : \Theta \times \mathcal{Y} \to [0, \infty]$ is \emph{invariant} if
+  $\ell(g\theta, ga) = \ell(\theta, a)$. An \emph{invariant decision problem} is a group
+  transformation family together with an invariant loss.
+\end{definition}
+
+\begin{definition}[Risk]
+  \label{def:risk}
+  \lean{ProbabilityTheory.risk, ProbabilityTheory.kernelRisk,
+    ProbabilityTheory.kernelRisk_deterministic}
+  \leanok
+  The risk of a rule $d$ is $R(\theta, d) = \int \ell(\theta, d(x))\,dP_\theta(x)$; for a
+  randomized rule $\kappa$ it is $\int \ell(\theta, a)\,d(\kappa \circ P_\theta)(a)$. The
+  two agree for deterministic kernels.
 \end{definition}
 
 \begin{theorem}[Risk of equivariant estimators]
   \label{thm:constant-risk}
-  \uses{def:equivariant-family, def:equivariant-map, def:invariant-loss}
-  Let $(P_\theta)$ be a group transformation family, $L$ an invariant loss and $\delta$
-  a measurable equivariant estimator. Then the risk
-  $R(\theta, \delta) = \int L(\theta, \delta(x))\, dP_\theta(x)$ satisfies
-  $R(g\theta, \delta) = R(\theta, \delta)$ for all $g$ and $\theta$. In particular, if
-  $G$ acts transitively on $\Theta$, the risk of $\delta$ is constant.
+  \lean{ProbabilityTheory.IsInvariantDecisionProblem.risk_smul,
+    ProbabilityTheory.IsInvariantDecisionProblem.risk_eq_of_isPretransitive,
+    ProbabilityTheory.IsInvariantDecisionProblem.kernelRisk_smul}
+  \leanok
+  \uses{def:invariant-loss, def:risk, def:equivariant-map}
+  In an invariant decision problem, the risk of an equivariant rule satisfies
+  $R(g\theta, d) = R(\theta, d)$. In particular, if $G$ acts transitively on $\Theta$, the
+  risk of every equivariant rule is constant. The same holds for randomized equivariant
+  rules.
 \end{theorem}
 
 \begin{proof}
-  By the change of variables formula for pushforward measures,
+  \leanok
   \begin{align*}
-    R(g\theta, \delta)
-      &= \int L(g\theta, \delta(x))\, d(g_* P_\theta)(x)
-       = \int L(g\theta, \delta(gx))\, dP_\theta(x) \\
-      &= \int L(g\theta, g\,\delta(x))\, dP_\theta(x)
-       = \int L(\theta, \delta(x))\, dP_\theta(x). \qedhere
+    R(g\theta, d)
+      &= \int \ell(g\theta, d(x))\, d(g_* P_\theta)(x)
+       = \int \ell(g\theta, d(gx))\, dP_\theta(x) \\
+      &= \int \ell(g\theta, g\,d(x))\, dP_\theta(x)
+       = \int \ell(\theta, d(x))\, dP_\theta(x). \qedhere
   \end{align*}
 \end{proof}
+
+\begin{definition}[Minimum risk equivariant rule]
+  \label{def:mre}
+  \lean{ProbabilityTheory.IsMRE}
+  \leanok
+  \uses{def:risk, def:equivariant-map}
+  A measurable equivariant rule $d$ is \emph{minimum risk equivariant} (MRE) if
+  $R(\theta, d) \le R(\theta, d')$ for every $\theta$ and every measurable equivariant
+  rule $d'$.
+\end{definition}
+
+\begin{lemma}[Lifting a transitive problem to the group]
+  \label{lem:lift}
+  \lean{ProbabilityTheory.IsInvariantDecisionProblem.lift, ProbabilityTheory.isMRE_lift_iff}
+  \leanok
+  \uses{def:invariant-loss, def:mre}
+  Fix $\theta_0 \in \Theta$. Then $g \mapsto P_{g\theta_0}$ with loss
+  $(g, a) \mapsto \ell(g\theta_0, a)$ is an invariant decision problem with parameter
+  space $G$, with the same risks. If $G$ acts transitively on $\Theta$, a rule is MRE for
+  one problem if and only if it is MRE for the other. Hence it suffices to study MRE
+  rules when the parameter space is the group itself, even when the action on $\Theta$
+  has nontrivial stabilizers.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  The risk of the lifted problem at $g$ is the risk of the original one at $g\theta_0$, and
+  transitivity makes $g \mapsto g\theta_0$ onto.
+\end{proof}
+
+\begin{theorem}[The maximum likelihood estimator is equivariant]
+  \label{thm:mle-equivariant}
+  \lean{ProbabilityTheory.isEquivariantMap_of_isMLE}
+  \leanok
+  \uses{thm:eaton-density}
+  Suppose the densities transform by a multiplier, $p_{g\theta}(gx)\chi(g) = p_\theta(x)$
+  with $0 < \chi(g) < \infty$. If $\hat\theta(x)$ is the unique maximizer of
+  $\theta \mapsto p_\theta(x)$, then $\hat\theta(gx) = g\hat\theta(x)$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  For every $\theta'$,
+  $p_{\theta'}(gx)\chi(g) = p_{g^{-1}\theta'}(x) \le p_{\hat\theta(x)}(x)
+  = p_{g\hat\theta(x)}(gx)\chi(g)$, so $g\hat\theta(x)$ maximizes the likelihood at $gx$;
+  by uniqueness it is $\hat\theta(gx)$.
+\end{proof}
+
+\begin{remark}[Two meanings of ``invariance of the MLE'']
+  \label{rem:mle-invariance}
+  Theorem~\ref{thm:mle-equivariant} is the group-theoretic invariance of the MLE.
+  The different classical fact that the MLE of $\tau(\theta)$ is $\tau(\hat\theta)$
+  (Zehna's functional invariance) is not used here.
+\end{remark}
+
+\section{Examples}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak EquivariantEstimation\_Examples.lean}.
+
+\begin{example}[Normal mean under squared error]
+  \label{ex:normal-mean-risk}
+  \lean{ProbabilityTheory.EquivariantEstimationExamples.isAddInvariantDecisionProblem_normalMean}
+  \leanok
+  \uses{thm:constant-risk}
+  Estimating $\mu$ from $X \sim N(\mu, v)$ under $(a - \mu)^2$ is translation invariant,
+  so the risk of $X$ does not depend on $\mu$.
+\end{example}
+
+\begin{example}[Location--scale under standardized squared error]
+  \label{ex:locscale-risk}
+  \lean{ProbabilityTheory.EquivariantEstimationExamples.isInvariantDecisionProblem_locScale,
+    ProbabilityTheory.EquivariantEstimationExamples.isEquivariantMap_sampleMean}
+  \leanok
+  \uses{thm:constant-risk, ex:normal-locscale}
+  Estimating $\mu$ from an i.i.d.\ $N(\mu, \sigma^2)$ sample under
+  $(a - \mu)^2/\sigma^2$ is invariant under the location--scale group, and $\bar X$ is
+  equivariant, so its risk does not depend on $(\mu, \sigma)$.
+\end{example}
+
+\begin{example}[The MLE of a normal mean]
+  \label{ex:mle-normal}
+  \lean{ProbabilityTheory.EquivariantEstimationExamples.gaussianPDF_le_self,
+    ProbabilityTheory.EquivariantEstimationExamples.eq_of_gaussianPDF_le}
+  \leanok
+  \uses{thm:mle-equivariant}
+  The normal likelihood $\mu \mapsto \varphi_\mu(x)$ has the unique maximizer $\mu = x$,
+  so Theorem~\ref{thm:mle-equivariant} recovers the equivariance of the MLE.
+\end{example}
