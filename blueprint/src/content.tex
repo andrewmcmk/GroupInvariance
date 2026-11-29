@@ -636,6 +636,91 @@ Lean file:
   action through the section $0$.
 \end{example}
 
+\chapter{The location--scale group}
+
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak LocationScale.lean}.
+
+\begin{remark}[Design]
+  \label{rem:locscale-design}
+  The location--scale group is realized as the group of increasing affine maps
+  $x \mapsto a + bx$ ($b > 0$) under composition, so that
+  $(a, b)(a', b') = (a + ba', bb')$. The parameter $\theta = (\mu, \sigma)$ of a
+  location--scale family is itself an element of this group, acting on the parameter
+  space by left multiplication: this action is free and transitive, which is exactly the
+  setting of minimum risk equivariant estimation. Only the scalings $b > 0$ are included
+  (no reflections), matching the statistician's parametrization by $\sigma > 0$. The
+  topology and Haar measures of the group, needed for Pitman estimators in
+  location--scale models, are added later.
+
+  Source: Lehmann and Casella, \emph{Theory of Point Estimation}, \S 3.3.
+\end{remark}
+
+\begin{definition}[The location--scale group]
+  \label{def:locscale}
+  \lean{ProbabilityTheory.LocScale}
+  \leanok
+  The location--scale group is $\{(a, b) : a \in \mathbb{R},\ b > 0\}$ with
+  $(a, b)(a', b') = (a + ba', bb')$, identity $(0, 1)$ and inverse
+  $(a, b)^{-1} = (-a/b, 1/b)$. It acts on $\mathbb{R}$ by $(a, b)x = a + bx$, on
+  $\mathbb{R}^n$ coordinatewise, and on itself by left multiplication.
+\end{definition}
+
+\begin{definition}[Scalings and translations]
+  \label{def:locscale-subgroups}
+  \lean{ProbabilityTheory.LocScale.scaleSubgroup, ProbabilityTheory.LocScale.locSubgroup}
+  \leanok
+  \uses{def:locscale}
+  The scalings $\{(0, b)\}$ and the translations $\{(a, 1)\}$ are subgroups; the
+  translations form a normal subgroup.
+\end{definition}
+
+\section{Examples}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak LocationScale\_Examples.lean}.
+
+\begin{example}[The normal distribution is a location--scale family]
+  \label{ex:normal-locscale}
+  \lean{ProbabilityTheory.LocationScaleExamples.isEquivariantFamily_normalLS,
+    ProbabilityTheory.LocationScaleExamples.isEquivariantFamily_normalLS_pi}
+  \leanok
+  \uses{def:locscale, def:equivariant-family, lem:pi}
+  $(\mu, \sigma) \mapsto N(\mu, \sigma^2)$ is a group transformation family for the
+  location--scale group: if $X \sim N(\mu, \sigma^2)$ then
+  $a + bX \sim N(a + b\mu, b^2\sigma^2)$. Hence so is the law of an i.i.d.\ sample.
+\end{example}
+
+\begin{example}[The law of the $t$-statistic depends only on $\mu/\sigma$]
+  \label{ex:t-statistic}
+  \lean{ProbabilityTheory.LocationScaleExamples.isInvariantStatistic_tStat,
+    ProbabilityTheory.LocationScaleExamples.isMaximalInvariant_loc_div_scale,
+    ProbabilityTheory.LocationScaleExamples.map_tStat_eq}
+  \leanok
+  \uses{ex:normal-locscale, def:locscale-subgroups, thm:law-maximal-parameter, lem:subgroup}
+  The $t$-statistic $t(x) = \sqrt{n}\,\bar x / s$ is invariant under the scalings
+  $x \mapsto bx$, $b > 0$, and $\mu/\sigma$ is a maximal invariant of the scalings acting
+  on $(\mu, \sigma)$. By Theorem~\ref{thm:law-maximal-parameter} the law of $t$ under
+  $N(\mu, \sigma^2)^{\otimes n}$ depends on $(\mu, \sigma)$ only through $\mu/\sigma$; in
+  particular, for $\mu = 0$ it does not depend on $\sigma$.
+\end{example}
+
+\begin{proof}
+  \leanok
+  $\bar x$ and $s$ both scale by $b$, so $t(bx) = t(x)$. If
+  $\mu/\sigma = \mu'/\sigma'$, the scaling by $b = \sigma'/\sigma$ maps
+  $(\mu, \sigma)$ to $(\mu', \sigma')$.
+\end{proof}
+
+\begin{example}[Standardized residuals are ancillary]
+  \label{ex:std-residuals}
+  \lean{ProbabilityTheory.LocationScaleExamples.isInvariantStatistic_stdResiduals}
+  \leanok
+  \uses{ex:normal-locscale, cor:ancillary}
+  The standardized residuals $(x_i - \bar x)/s$ are invariant under the whole
+  location--scale group, which acts transitively on $(\mu, \sigma)$, so their law does
+  not depend on $(\mu, \sigma)$.
+\end{example}
+
 \chapter{Equivariant estimation}
 
 \begin{definition}[Invariant loss]

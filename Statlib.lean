@@ -138,6 +138,8 @@ import Statlib.ForMathlib.Probability.StrongLaw
 import Statlib.ForMathlib.Topology.Order.MonotoneConvergence
 import Statlib.Inference.Inference
 import Statlib.Inference.QMD
+import Statlib.Invariance.LocationScale
+import Statlib.Invariance.LocationScale_Examples
 import Statlib.Invariance.MaximalInvariants
 import Statlib.Invariance.MaximalInvariants_Examples
 import Statlib.Invariance.RelativeInvariance
