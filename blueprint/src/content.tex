@@ -1821,3 +1821,105 @@ Lean files: \texttt{Statlib/\allowbreak Invariance/\allowbreak Matrix/\allowbrea
   uniform on the orbit. By the spectral theorem, $\Lambda$ lies in the orbit of $S$, so the
   uniform distribution on the orbit of $S$ is that of $U \Lambda U^T$.
 \end{proof}
+
+\section{Minimum risk equivariant estimation of a covariance matrix}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak Matrix/\allowbreak CovarianceEstimation.lean}.
+
+\begin{remark}[Setting]
+  \label{rem:cov-setting}
+  The data are $n \ge p$ independent $N(0, \Sigma)$ vectors, the rows of $X = Z A^T$ with $Z$
+  Gaussian and $\Sigma = AA^T$. The parameter is $A \in GL(p)$; estimates of $\Sigma$ are
+  compared with the invariant loss $\|A^{-1} M A^{-T} - I\|^2$, which for symmetric $M$ equals
+  $\operatorname{tr}((M\Sigma^{-1} - I)^2)$. The group $O(n) \times GL(p)$ acts by:
+  \begin{itemize}
+    \item $X \mapsto QXB^T$ on data;
+    \item $A \mapsto BA$ on the parameter;
+    \item $M \mapsto BMB^T$ on estimates.
+  \end{itemize}
+  The action on the parameter is transitive, so equivariant estimators have constant risk. It
+  is not free (the stabilizer of $\Sigma$ is a copy of $O(p)$), so the
+  generalized Bayes theorem (Theorem~\ref{thm:gen-bayes-mre}) is not used. Instead, equivariant
+  estimators are determined explicitly, following Eaton.
+\end{remark}
+
+\begin{lemma}[Gaussian moments]
+  \label{lem:gaussian-moments}
+  \lean{ProbabilityTheory.OrthogonalGroup.integral_pow_four_gaussianReal,
+    ProbabilityTheory.OrthogonalGroup.integral_inner_sq_stdGaussian,
+    ProbabilityTheory.OrthogonalGroup.integral_norm_sq_stdGaussian,
+    ProbabilityTheory.OrthogonalGroup.integral_norm_pow_four_stdGaussian,
+    ProbabilityTheory.OrthogonalGroup.integral_gram_sq_gaussianFrame,
+    ProbabilityTheory.OrthogonalGroup.integral_gram_diag_gaussianFrame}
+  \leanok
+  \uses{ex:normal-variance-mre}
+  For $Y \sim N(0, 1)$, $E Y^4 = 3$. For $X \sim N(0, I_n)$:
+  \[
+    E\langle X, u\rangle^2 = \|u\|^2, \qquad E\|X\|^2 = n, \qquad E\|X\|^4 = n(n+2).
+  \]
+  Hence, for $S = Z^TZ$ with $Z$ an $n \times p$ Gaussian matrix, $E S_{ii} = n$, and
+  $E S_{ij}^2 = n(n+2)$ if $i = j$, $n$ otherwise.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  $E Y^4$ comes from the radial moment recurrence and the symmetry of the density. The vector
+  moments come from the independent coordinates of the standard Gaussian. The matrix moments
+  use the independence of distinct columns.
+\end{proof}
+
+\begin{lemma}[A matrix commuting with $O(p)$ is scalar]
+  \label{lem:commutant}
+  \lean{ProbabilityTheory.OrthogonalGroup.eq_smul_one_of_forall_conj}
+  \leanok
+  If $RMR^T = M$ for every $R \in O(p)$, then $M = cI$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Sign changes of single coordinates kill the off-diagonal entries; transpositions equalize the
+  diagonal entries.
+\end{proof}
+
+\begin{theorem}[Equivariant estimators are multiples of $X^TX$]
+  \label{thm:cov-equivariant}
+  \lean{ProbabilityTheory.OrthogonalGroup.exists_smul_stdFrame_eq,
+    ProbabilityTheory.OrthogonalGroup.eq_smul_gram_of_isEquivariantMap}
+  \leanok
+  \uses{lem:commutant, lem:orthogonal-group, ex:stiefel-uniform}
+  If $\delta$ is equivariant, then $\delta(X) = c\, X^TX$ for every $X$ of full column rank, where
+  $c$ is the diagonal entry of $\delta$ at the standard frame $E_0$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  \begin{itemize}
+    \item For $R \in O(p)$ there is $Q \in O(n)$ with $Q E_0 R^T = E_0$, so $\delta(E_0)$
+      commutes with $O(p)$ and is $cI$ (Lemma~\ref{lem:commutant}).
+    \item A full-rank $X$ equals $Q E_0 S^{1/2}$, with $S = X^TX$ and $Q$ from the polar factor.
+    \item Hence $\delta(X) = S^{1/2}(cI)S^{1/2} = cS$.
+  \end{itemize}
+\end{proof}
+
+\begin{theorem}[The minimum risk equivariant covariance estimator]
+  \label{thm:cov-mre}
+  \lean{ProbabilityTheory.OrthogonalGroup.risk_scaledGram,
+    ProbabilityTheory.OrthogonalGroup.isMRE_scaledGram,
+    ProbabilityTheory.OrthogonalGroup.risk_scaledGram_mre,
+    ProbabilityTheory.OrthogonalGroup.risk_scaledGram_div,
+    ProbabilityTheory.OrthogonalGroup.risk_mre_lt_risk_div}
+  \leanok
+  \uses{thm:cov-equivariant, lem:gaussian-moments, lem:gaussian-columns, thm:constant-risk}
+  The risk of $cS$ is $c^2 np(n+p+1) - 2cnp + p$. Hence $S/(n+p+1)$ is minimum risk
+  equivariant, with risk $p(p+1)/(n+p+1)$. This is strictly smaller than the risk $p(p+1)/n$ of
+  the usual (maximum likelihood) estimator $S/n$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Risks are constant, so evaluate at $A = I$. An equivariant estimator agrees almost surely with
+  some $cS$ (Theorem~\ref{thm:cov-equivariant} and Lemma~\ref{lem:gaussian-columns}), and
+  $\|cS - I\|^2 = c^2\sum S_{ij}^2 - 2c\operatorname{tr}S + p$. Take expectations
+  (Lemma~\ref{lem:gaussian-moments}) and minimize the quadratic in $c$.
+\end{proof}
