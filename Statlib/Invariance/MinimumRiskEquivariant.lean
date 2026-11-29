@@ -55,6 +55,10 @@ the factor `Δ` would not cancel in this way, which is why the right Haar measur
   right Haar prior are MRE.
 * `isGeneralizedBayes_groupPart_smul`: an equivariant generalized Bayes rule exists as soon as
   the conditional risks have measurable minimizers.
+* `lintegral_risk_eq_lintegral_genPosteriorRisk`: the Bayes risk for the right Haar prior is the
+  integrated generalized posterior risk.
+* `risk_le_iSup_risk_of_isGeneralizedBayes`: for a compact group, an equivariant generalized Bayes
+  rule (for example the MRE rule) is minimax among all rules.
 
 ## Implementation notes
 
@@ -249,5 +253,78 @@ theorem isGeneralizedBayes_groupPart_smul (hℓ : IsInvariantLoss G ℓ)
   exact ha _ _
 
 end Haar
+
+/-! ### Bayes risk, and minimaxity for compact groups -/
+
+section Bayes
+
+omit [MulAction G 𝓨] in
+/-- **The Bayes risk for the right Haar prior is the integrated generalized posterior risk**: for
+every measurable rule `δ`, `∫ R(θ, δ) dρ⁻¹(θ) = ∫ r(x, δ x) dμ(x)`, where `r` is the generalized
+posterior risk. This is Fubini's theorem together with the density formula for the family. -/
+theorem lintegral_risk_eq_lintegral_genPosteriorRisk [MeasurableMul G] [MeasurableInv G]
+    [MeasurableSMul₂ G Ω] [IsMulLeftInvariant ρ] [SFinite ρ] {μ : Measure Ω} [SFinite μ]
+    {τ : Measure Y} (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart)
+    (hχ : ∀ g k, χ (g * k) = χ g * χ k) (hχtop : ∀ g, χ g ≠ ∞) (hχm : Measurable χ)
+    (hf : Measurable f) (hℓ : Measurable (Function.uncurry ℓ)) {δ : Ω → 𝓨} (hδ : Measurable δ) :
+    ∫⁻ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ ∂ρ.inv =
+      ∫⁻ x, genPosteriorRisk ρ χ f ℓ x (δ x) ∂μ := by
+  have hdensm : Measurable fun p : G × Ω ↦ χ p.1⁻¹ * f (p.1⁻¹ • p.2) :=
+    (hχm.comp (measurable_inv.comp measurable_fst)).mul
+      (hf.comp ((measurable_inv.comp measurable_fst).smul measurable_snd))
+  have hℓm : Measurable fun p : G × Ω ↦ ℓ p.1 (δ p.2) :=
+    hℓ.comp (measurable_fst.prodMk (hδ.comp measurable_snd))
+  have hdens (θ : G) : risk ℓ (groupFamily (μ.withDensity f)) δ θ =
+      ∫⁻ x, (χ θ⁻¹ * f (θ⁻¹ • x)) * ℓ θ (δ x) ∂μ := by
+    have hd1 : Measurable fun x ↦ χ θ⁻¹ * f (θ⁻¹ • x) := hdensm.comp measurable_prodMk_left
+    have hd2 : Measurable fun x ↦ ℓ θ (δ x) := hℓm.comp measurable_prodMk_left
+    rw [risk, map_smul_withDensity_eq h hχ hχtop hf θ,
+      lintegral_withDensity_eq_lintegral_mul _ hd1 hd2]
+    rfl
+  simp_rw [hdens]
+  rw [lintegral_lintegral_swap (f := fun θ x ↦ (χ θ⁻¹ * f (θ⁻¹ • x)) * ℓ θ (δ x))
+    (hdensm.mul hℓm).aemeasurable]
+  refine lintegral_congr fun x ↦ ?_
+  simp only [genPosteriorRisk]
+  exact lintegral_congr fun θ ↦ mul_comm _ _
+
+/-- **For a compact group, an equivariant generalized Bayes rule is minimax** among all measurable
+rules: its constant risk is at most the supremum of the risk of any rule (Girshick and Savage;
+Kiefer). Under a compact group the right Haar prior is a probability measure, and the risk of the
+equivariant rule is its Bayes risk, which no rule improves. Combined with
+`isGeneralizedBayes_groupPart_smul`, the MRE rule obtained by minimizing the conditional risk is
+minimax. -/
+theorem risk_le_iSup_risk_of_isGeneralizedBayes [TopologicalSpace G] [IsTopologicalGroup G]
+    [CompactSpace G] [BorelSpace G] [MeasurableMul G] [MeasurableInv G] [MeasurableSMul₂ G Ω]
+    {μ : Measure Ω} [SFinite μ] {τ : Measure Y}
+    (h : HasOrbitIntegral (haarProb G) χ μ τ e.sec e.basePart)
+    (hχ : ∀ g k, χ (g * k) = χ g * χ k) (hχtop : ∀ g, χ g ≠ ∞) (hχm : Measurable χ)
+    (hf : Measurable f) (hℓinv : IsInvariantLoss G ℓ) (hℓ : Measurable (Function.uncurry ℓ))
+    {d : Ω → 𝓨} (hdm : Measurable d) (hde : IsEquivariantMap G d)
+    (hGB : IsGeneralizedBayes (haarProb G) χ f ℓ d) {δ : Ω → 𝓨} (hδ : Measurable δ) (θ₀ : G) :
+    risk ℓ (groupFamily (μ.withDensity f)) d θ₀ ≤
+      ⨆ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ := by
+  have hD : IsInvariantDecisionProblem G (groupFamily (μ.withDensity f)) ℓ :=
+    ⟨isEquivariantFamily_groupFamily _, hℓinv⟩
+  have : IsProbabilityMeasure (haarProb G).inv := by unfold Measure.inv; infer_instance
+  have hconst (θ : G) : risk ℓ (groupFamily (μ.withDensity f)) d θ =
+      risk ℓ (groupFamily (μ.withDensity f)) d θ₀ :=
+    hD.risk_eq_of_isPretransitive hde θ θ₀
+  calc risk ℓ (groupFamily (μ.withDensity f)) d θ₀
+      = ∫⁻ θ, risk ℓ (groupFamily (μ.withDensity f)) d θ ∂(haarProb G).inv := by
+        simp_rw [hconst]
+        rw [lintegral_const, measure_univ, mul_one]
+    _ = ∫⁻ x, genPosteriorRisk (haarProb G) χ f ℓ x (d x) ∂μ :=
+        lintegral_risk_eq_lintegral_genPosteriorRisk h hχ hχtop hχm hf hℓ hdm
+    _ ≤ ∫⁻ x, genPosteriorRisk (haarProb G) χ f ℓ x (δ x) ∂μ :=
+        lintegral_mono fun x ↦ hGB x (δ x)
+    _ = ∫⁻ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ ∂(haarProb G).inv :=
+        (lintegral_risk_eq_lintegral_genPosteriorRisk h hχ hχtop hχm hf hℓ hδ).symm
+    _ ≤ ∫⁻ _θ, ⨆ θ', risk ℓ (groupFamily (μ.withDensity f)) δ θ' ∂(haarProb G).inv :=
+        lintegral_mono fun θ ↦ le_iSup (fun θ' ↦ risk ℓ (groupFamily (μ.withDensity f)) δ θ') θ
+    _ = ⨆ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ := by
+        rw [lintegral_const, measure_univ, mul_one]
+
+end Bayes
 
 end ProbabilityTheory

@@ -1400,6 +1400,42 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak MinimumRiskEquivar
   $c(x)\, r(\beta(x), \gamma(x)^{-1}b)$, with the same factor $c(x)$.
 \end{proof}
 
+\begin{theorem}[Bayes risk for the right Haar prior]
+  \label{thm:bayes-risk}
+  \lean{ProbabilityTheory.lintegral_risk_eq_lintegral_genPosteriorRisk}
+  \leanok
+  \uses{def:gen-bayes, lem:mre-densities}
+  For every measurable rule $\delta$,
+  $\int_G R(\theta, \delta)\, d\rho^{-1}(\theta) = \int \bigl(\text{generalized posterior risk of
+  } \delta(x) \text{ at } x\bigr)\, d\mu(x)$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Write $R(\theta, \delta) = \int \ell(\theta, \delta(x))\, p_\theta(x)\, d\mu(x)$ using the
+  densities of Lemma~\ref{lem:mre-densities}, and exchange the integrals (Tonelli).
+\end{proof}
+
+\begin{theorem}[For compact groups, the equivariant Bayes rule is minimax]
+  \label{thm:compact-minimax}
+  \lean{ProbabilityTheory.risk_le_iSup_risk_of_isGeneralizedBayes}
+  \leanok
+  \uses{thm:bayes-risk, thm:constant-risk, def:haar-prob}
+  Let $G$ be compact and $\rho$ its Haar probability. An equivariant rule that is generalized
+  Bayes is minimax among all measurable rules: its constant risk is at most
+  $\sup_\theta R(\theta, \delta)$ for every rule $\delta$. Combined with
+  Theorem~\ref{thm:gen-bayes-equivariant}, this applies to the MRE rule (Girshick and Savage;
+  Kiefer). It is the estimation counterpart of the compact case of the Hunt--Stein theorem.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  The risk of the equivariant rule is constant, so it equals its Bayes risk under the
+  probability prior $\rho^{-1}$. By Theorem~\ref{thm:bayes-risk}, every Bayes risk is the
+  integral of the generalized posterior risk, which the generalized Bayes rule minimizes
+  pointwise. Finally, a Bayes risk under a probability prior is at most the supremum of the risk.
+\end{proof}
+
 \begin{remark}[Why the right Haar measure]
   \label{rem:why-right-haar}
   With a left Haar prior the factor $\Delta$ would sit inside the integral defining the
