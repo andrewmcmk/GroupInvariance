@@ -146,6 +146,8 @@ import Statlib.Invariance.LocationScale
 import Statlib.Invariance.LocationScaleHaar
 import Statlib.Invariance.LocationScaleHaar_Examples
 import Statlib.Invariance.LocationScale_Examples
+import Statlib.Invariance.Matrix.MatrixExamples
+import Statlib.Invariance.Matrix.OrthogonalGroup
 import Statlib.Invariance.MaximalInvariants
 import Statlib.Invariance.MaximalInvariants_Examples
 import Statlib.Invariance.MinimumRiskEquivariant

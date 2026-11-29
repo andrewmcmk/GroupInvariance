@@ -1687,3 +1687,64 @@ Lean file:
   recurrences. The normalization, mass of the radial weight times area of the sphere equal to
   $1$, is the Gaussian integral $\int_{\mathbb{R}^n} e^{-\|x\|^2/2}\, dx = (2\pi)^{n/2}$.
 \end{proof}
+
+\chapter{Multivariate examples (fork-only)}
+
+Lean files: \texttt{Statlib/\allowbreak Invariance/\allowbreak Matrix/\allowbreak OrthogonalGroup.lean}
+and \texttt{Statlib/\allowbreak Invariance/\allowbreak Matrix/\allowbreak MatrixExamples.lean}.
+
+\begin{remark}[Scope and method]
+  \label{rem:matrix-scope}
+  These files support the multivariate examples and are not intended for upstream Statlib.
+  Following Eaton (\emph{Multivariate Statistics}, Ch.~6--7), uniform distributions on
+  homogeneous spaces of $O(n)$ are obtained without an explicit formula. One starts from an
+  $O(n)$-invariant distribution and an equivariant map that lands almost surely in one orbit,
+  and applies Theorem~\ref{thm:orbit-equivariant}.
+\end{remark}
+
+\begin{lemma}[The orthogonal group]
+  \label{lem:orthogonal-group}
+  \lean{ProbabilityTheory.OrthogonalGroup.isCompact_orthogonalGroup,
+    ProbabilityTheory.OrthogonalGroup.toLinearIsometryEquiv,
+    ProbabilityTheory.OrthogonalGroup.smulInvariantMeasure_stdGaussian,
+    ProbabilityTheory.OrthogonalGroup.exists_smul_frame_eq,
+    ProbabilityTheory.OrthogonalGroup.stdGaussian_submodule_eq_zero}
+  \leanok
+  \uses{def:orbit-kernel}
+  $O(n)$ is a compact group acting on $\mathbb{R}^n$ by isometries, and:
+  \begin{itemize}
+    \item the standard Gaussian $N(0, I_n)$ is invariant;
+    \item $O(n)$ acts transitively on orthonormal $p$-frames;
+    \item every proper subspace has Gaussian measure $0$.
+  \end{itemize}
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  \begin{itemize}
+    \item Compactness: the entries of an orthogonal matrix lie in $[-1, 1]$, and $Q^TQ = I$ is
+      a closed condition.
+    \item Invariance: Mathlib's standard Gaussian is invariant under linear isometries.
+    \item Transitivity: extend a frame to an orthonormal basis and take the matrix of that basis.
+    \item Null subspaces: in an orthonormal basis whose first vector is orthogonal to the
+      subspace, the subspace lies in a coordinate hyperplane of an independent $N(0,1)$
+      coordinate vector.
+  \end{itemize}
+\end{proof}
+
+\begin{example}[The uniform distribution on the sphere]
+  \label{ex:sphere-uniform}
+  \lean{ProbabilityTheory.OrthogonalGroup.direction_smul,
+    ProbabilityTheory.OrthogonalGroup.direction_mem_orbit,
+    ProbabilityTheory.OrthogonalGroup.map_direction_prod_norm}
+  \leanok
+  \uses{lem:orthogonal-group, thm:orbit-equivariant}
+  For $X \sim N(0, I_n)$, the direction $X/\|X\|$ is uniformly distributed on the unit sphere and
+  independent of $\|X\|$.
+\end{example}
+
+\begin{proof}
+  \leanok
+  $x \mapsto x/\|x\|$ is equivariant, $\|X\|$ is invariant, and $X \ne 0$ almost surely, so
+  $X/\|X\|$ lies in the orbit of $e_1$ (the unit sphere) almost surely.
+\end{proof}
