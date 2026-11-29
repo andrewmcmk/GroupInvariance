@@ -1424,6 +1424,40 @@ Lean file:
   $X + a$ is MRE (Lehmann--Casella, \S 3.1). For squared error, $a = -E_0 X$.
 \end{example}
 
+\begin{example}[A location parameter with unknown scale: the right Haar prior]
+  \label{ex:mre-location-scale}
+  \lean{ProbabilityTheory.LocationScalePitman.lsCrossSection,
+    ProbabilityTheory.LocationScalePitman.lintegral_lsData,
+    ProbabilityTheory.LocationScalePitman.hasOrbitIntegral_ls,
+    ProbabilityTheory.LocationScalePitman.condRisk_ls,
+    ProbabilityTheory.LocationScalePitman.isMRE_lsPitman,
+    ProbabilityTheory.LocationScalePitman.leftHaar_inv,
+    ProbabilityTheory.LocationScalePitman.isGeneralizedBayes_lsPitman}
+  \leanok
+  \uses{thm:mre-cond-risk, thm:gen-bayes-equivariant, thm:locscale-left-haar, def:cross-section}
+  Observe $m+2$ values $x = \mu + \sigma x^0$ with $x^0$ of density $f$, and estimate $\mu$ under
+  the loss $(a - \mu)^2/\sigma^2$.
+  \begin{itemize}
+    \item \emph{Cross-section.} Samples with $x_0 \ne x_1$ have a global cross-section
+      $x = (\mu, \sigma)(0, \pm 1, z)$. In these coordinates Lebesgue measure is
+      $\sigma^m\, d\mu\, d\sigma\, dz$ on each sign class: it integrates along orbits with the
+      left Haar measure $d\mu\, d\sigma/\sigma^2$ and weight $\sigma^{m+2}$.
+    \item \emph{MRE.} The conditional risk of $b$ is $\int (\sigma b + \mu)^2 w(\mu, \sigma)$, a
+      least-squares problem. Its solution gives the location--scale Pitman estimator, which is
+      minimum risk equivariant.
+    \item \emph{Generalized Bayes.} The estimator is generalized Bayes for the right Haar prior
+      $d\mu\, d\sigma/\sigma$, not for the left Haar prior $d\mu\, d\sigma/\sigma^2$.
+  \end{itemize}
+\end{example}
+
+\begin{proof}
+  \leanok
+  The Lebesgue identity: substitute $x_k = a + bz_k$ (Jacobian $b^m$), then $x_1 = a \pm b$
+  with $b = e^u$, and glue the two half-lines $\{x_1 > a\}$ and $\{x_1 < a\}$. The conditional
+  risk is minimized by least squares, $b = -\int \mu\sigma w / \int \sigma^2 w$. Then apply
+  Theorems~\ref{thm:mre-cond-risk} and~\ref{thm:gen-bayes-equivariant}.
+\end{proof}
+
 \chapter{The Pitman estimator}
 
 Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator.lean}.
@@ -1461,8 +1495,8 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator.le
   \lean{ProbabilityTheory.lintegral_sq_neg_weightedMean_add_le}
   \leanok
   \uses{def:pitman-centre}
-  If $\int w < \infty$ and $\int (b_0 + g)^2 w(g)\, dg < \infty$ for some $b_0$, then
-  $b = -m(w)$ minimizes $b \mapsto \int (b + g)^2 w(g)\, dg$.
+  Suppose $\int w < \infty$, and $\int (b_0 + g)^2 w(g)\, dg < \infty$ for some $b_0$.
+  Then $b = -m(w)$ minimizes $b \mapsto \int (b + g)^2 w(g)\, dg$.
 \end{lemma}
 
 \begin{proof}

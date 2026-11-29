@@ -223,6 +223,59 @@ theorem lintegral_mul_sub_one_sq_le {α : Type*} [MeasurableSpace α] {ν : Meas
     have h3 : 0 ≤ (b * A - B) ^ 2 / A := by positivity
     linarith
 
+/-- **Least squares.** If `u²` and `v²` are integrable, `b = -∫ u v / ∫ u²` minimizes
+`b ↦ ∫ (b u + v)² dν`. -/
+theorem lintegral_mul_add_sq_le {α : Type*} [MeasurableSpace α] {ν : Measure α} {u v : α → ℝ}
+    (hu : Measurable u) (hv : Measurable v) (hu2 : Integrable (fun x ↦ u x ^ 2) ν)
+    (hv2 : Integrable (fun x ↦ v x ^ 2) ν) (b : ℝ) :
+    ∫⁻ x, ENNReal.ofReal ((-(∫ x, u x * v x ∂ν) / (∫ x, u x ^ 2 ∂ν) * u x + v x) ^ 2) ∂ν ≤
+      ∫⁻ x, ENNReal.ofReal ((b * u x + v x) ^ 2) ∂ν := by
+  have huv : Integrable (fun x ↦ u x * v x) ν := by
+    refine ((hu2.add hv2).div_const 2).mono' (by fun_prop) (Filter.Eventually.of_forall fun x ↦ ?_)
+    rw [Real.norm_eq_abs, abs_mul]
+    simp only [Pi.add_apply]
+    nlinarith [sq_nonneg (|u x| - |v x|), sq_abs (u x), sq_abs (v x)]
+  set A := ∫ x, u x ^ 2 ∂ν
+  set B := ∫ x, u x * v x ∂ν
+  set C := ∫ x, v x ^ 2 ∂ν
+  have key (c : ℝ) :
+      ∫⁻ x, ENNReal.ofReal ((c * u x + v x) ^ 2) ∂ν =
+        ENNReal.ofReal (c ^ 2 * A + 2 * c * B + C) := by
+    have h1 : Integrable (fun x ↦ c ^ 2 * u x ^ 2) ν := hu2.const_mul _
+    have h2 : Integrable (fun x ↦ 2 * c * (u x * v x)) ν := huv.const_mul _
+    have h12 : Integrable (fun x ↦ c ^ 2 * u x ^ 2 + 2 * c * (u x * v x)) ν := h1.add h2
+    have hc : Integrable (fun x ↦ (c * u x + v x) ^ 2) ν :=
+      (h12.add hv2).congr (Filter.Eventually.of_forall fun x ↦ by simp only [Pi.add_apply]; ring)
+    rw [← ofReal_integral_eq_lintegral_ofReal hc (Filter.Eventually.of_forall fun x ↦ sq_nonneg _)]
+    congr 1
+    calc ∫ x, (c * u x + v x) ^ 2 ∂ν = ∫ x, (c ^ 2 * u x ^ 2 + 2 * c * (u x * v x) + v x ^ 2) ∂ν :=
+          integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by ring)
+      _ = _ := by rw [integral_add h12 hv2, integral_add h1 h2, integral_const_mul,
+          integral_const_mul]
+  rw [key, key]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hA : 0 ≤ A := integral_nonneg fun x ↦ sq_nonneg _
+  rcases hA.eq_or_lt with hA0 | hApos
+  · have hh : ∀ᵐ x ∂ν, u x = 0 := by
+      have := (integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg (u x)) hu2).1 hA0.symm
+      filter_upwards [this] with x hx
+      simpa using hx
+    have hB0 : B = 0 := by
+      simp only [B]
+      rw [integral_congr_ae (g := fun _ ↦ (0 : ℝ)) (hh.mono fun x hx ↦ by simp [hx]),
+        integral_zero]
+    rw [← hA0, hB0]
+    simp
+  · have hAne : A ≠ 0 := hApos.ne'
+    have h1 : (-B / A) ^ 2 * A + 2 * (-B / A) * B = -(B ^ 2 / A) := by
+      field_simp
+      ring
+    have h2 : b ^ 2 * A + 2 * b * B + B ^ 2 / A = (b * A + B) ^ 2 / A := by
+      field_simp
+      ring
+    have h3 : 0 ≤ (b * A + B) ^ 2 / A := by positivity
+    linarith
+
 /-! ### The Pitman estimator -/
 
 namespace AddCrossSectionEquiv
