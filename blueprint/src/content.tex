@@ -721,6 +721,133 @@ Lean file:
   not depend on $(\mu, \sigma)$.
 \end{example}
 
+\chapter{Free actions with a global cross-section}
+
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak CrossSection.lean}.
+
+\begin{remark}[Design]
+  \label{rem:cross-design}
+  A free action with a global cross-section is recorded as a measurable equivalence
+  $e : G \times Y \to \Omega$ with $e(gh, y) = g\, e(h, y)$, so every point is
+  uniquely $x = g\, s(y)$ with $s(y) = e(1, y)$. This covers translation, positive
+  scaling (on $\mathbb{R}^n \setminus \{0\}$) and the location--scale group (on
+  non-constant vectors), i.e.\ every noncompact group in the examples of this project.
+  Since these actions are usually free only on an invariant conull subset, we also prove
+  that group transformation families and integrals restrict to such subsets. The general
+  setting of proper actions (Wijsman, Andersson) is not needed for any example and is
+  left optional.
+
+  Sources: Wijsman (1967) and \emph{Invariant Measures on Groups and Their Use in
+  Statistics} (1990); Eaton, \emph{Group Invariance Applications in Statistics}, Ch.~5.
+\end{remark}
+
+\begin{definition}[Global cross-section]
+  \label{def:cross-section}
+  \lean{ProbabilityTheory.CrossSectionEquiv, ProbabilityTheory.AddCrossSectionEquiv}
+  \leanok
+  A global cross-section is a measurable equivalence $e : G \times Y \to \Omega$ with
+  measurable inverse such that $e(gh, y) = g\, e(h, y)$. Write
+  $x = e(\gamma(x), \beta(x))$ for the group coordinate $\gamma$ and base coordinate
+  $\beta$, and $s(y) = e(1, y)$.
+\end{definition}
+
+\begin{lemma}[Coordinates]
+  \label{lem:cross-coords}
+  \lean{ProbabilityTheory.CrossSectionEquiv.groupPart_smul_sec,
+    ProbabilityTheory.CrossSectionEquiv.basePart_smul,
+    ProbabilityTheory.CrossSectionEquiv.groupPart_smul}
+  \leanok
+  \uses{def:cross-section}
+  $x = \gamma(x)\, s(\beta(x))$, $\beta(gx) = \beta(x)$ and
+  $\gamma(gx) = g\,\gamma(x)$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  $gx = g\gamma(x)s(\beta(x)) = e(g\gamma(x), \beta(x))$.
+\end{proof}
+
+\begin{theorem}[The base coordinate is a maximal invariant]
+  \label{thm:base-maximal}
+  \lean{ProbabilityTheory.CrossSectionEquiv.isMaximalInvariant_basePart}
+  \leanok
+  \uses{lem:cross-coords, def:maximal-invariant}
+  $\beta$ is a maximal invariant.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  If $\beta(x) = \beta(y)$, then $(\gamma(y)\gamma(x)^{-1})x = \gamma(y)s(\beta(y)) = y$.
+\end{proof}
+
+\begin{theorem}[Equivariant maps]
+  \label{thm:cross-equivariant}
+  \lean{ProbabilityTheory.CrossSectionEquiv.eq_groupPart_smul,
+    ProbabilityTheory.CrossSectionEquiv.isEquivariantMap_groupPart_smul}
+  \leanok
+  \uses{lem:cross-coords, def:equivariant-map}
+  An equivariant map $d$ satisfies $d(x) = \gamma(x)\, d(s(\beta(x)))$. Conversely, for
+  every function $a$ on $Y$, $x \mapsto \gamma(x)\, a(\beta(x))$ is equivariant. Thus
+  equivariant maps correspond to arbitrary functions on the cross-section.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Apply equivariance to $x = \gamma(x)s(\beta(x))$; for the converse use
+  Lemma~\ref{lem:cross-coords}.
+\end{proof}
+
+\begin{theorem}[Orbit integrals from a cross-section]
+  \label{thm:cross-orbit-integral}
+  \lean{ProbabilityTheory.CrossSectionEquiv.hasOrbitIntegral}
+  \leanok
+  \uses{def:cross-section, def:orbit-integral}
+  For s-finite $\rho$ on $G$ and $\tau$ on $Y$ and measurable $\chi$, the image of
+  $\chi\rho \otimes \tau$ under $e$ integrates along orbits with group measure $\rho$,
+  weight $\chi$ and base measure $\tau$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Change variables along $e$, apply Tonelli in the order $(y, g)$, and use
+  $e(g, y) = g\, s(y)$.
+\end{proof}
+
+\begin{theorem}[Restriction to an invariant set]
+  \label{thm:restrict-invariant}
+  \lean{ProbabilityTheory.IsEquivariantFamily.comap_subtype,
+    ProbabilityTheory.lintegral_comap_subtype, ProbabilityTheory.map_comap_subtype}
+  \leanok
+  \uses{def:equivariant-family}
+  A group transformation family restricts to a group transformation family on any
+  measurable invariant set $\Omega_0$, and a measure carried by $\Omega_0$ is the image of
+  its restriction, with the same integrals.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  For $A \subseteq \Omega_0$, invariance of $\Omega_0$ gives
+  $\Omega_0 \cap g^{-1}A = g^{-1}A$, so the restricted measures transform correctly.
+\end{proof}
+
+\section{Examples}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak CrossSection\_Examples.lean}.
+
+\begin{example}[Location: equivariant estimators]
+  \label{ex:location-cross-section}
+  \lean{ProbabilityTheory.CrossSectionExamples.locCrossSection,
+    ProbabilityTheory.CrossSectionExamples.eq_of_isAddEquivariantMap}
+  \leanok
+  \uses{thm:cross-equivariant, thm:base-maximal}
+  Translation of $\mathbb{R}^{n+1}$ has the global cross-section $\{x : x_0 = 0\}$.
+  Consequently the residuals $x - x_0\mathbf{1}$ are a maximal invariant, and every
+  translation-equivariant estimator satisfies $d(x) = x_0 + d(x - x_0\mathbf{1})$
+  (Lehmann--Casella, \S 3.1): equivariant estimators are $x_0$ corrected by a function of
+  the maximal invariant.
+\end{example}
+
 \chapter{Equivariant estimation}
 
 \begin{definition}[Invariant loss]
