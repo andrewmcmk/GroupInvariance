@@ -1286,3 +1286,158 @@ Lean file:
   conditional risk of $b$ is $\int L(b + g) f(g)\,dg$, so if $a$ minimizes it then
   $X + a$ is MRE (Lehmann--Casella, \S 3.1). For squared error, $a = -E_0 X$.
 \end{example}
+
+\chapter{The Pitman estimator}
+
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator.lean}.
+
+\begin{remark}[Setting and design]
+  \label{rem:pitman-design}
+  The real line acts freely on $\Omega$ with a global cross-section, so that
+  $x = c + s(y)$ with $c = \gamma(x)$ and $y = \beta(x)$. The model is $X = \theta + X_0$
+  with $X_0 \sim f\mu$, where $\mu$ integrates along orbits with Lebesgue measure. For a
+  sample of size $n + 1$ from a density $f_0(x - \theta)$ this is Lebesgue measure on
+  $\mathbb{R}^{n+1}$ with the cross-section of residuals (Example~\ref{ex:pitman-normal}).
+  Along the orbit of $s(y)$ the density is the \emph{conditional weight}
+  $w_y(g) = f(g + s(y))$.
+
+  The Pitman estimator is defined through the cross-section, which makes it equivariant
+  everywhere. Where the integrals defining the centre of $w_y$ diverge, the centre is
+  taken to be $0$, which gives the \emph{equivariant fallback} $x \mapsto \gamma(x)$. The
+  posterior-mean formula is then a theorem rather than the definition.
+
+  Sources: Pitman (1939); Lehmann and Casella, \emph{Theory of Point Estimation},
+  \S 3.1, Theorem~3.1.20.
+\end{remark}
+
+\begin{definition}[Squared error loss; centre of a weight]
+  \label{def:pitman-centre}
+  \lean{ProbabilityTheory.squaredErrorLoss, ProbabilityTheory.weightedMean}
+  \leanok
+  \uses{def:invariant-loss}
+  Squared error loss is $\ell(\theta, a) = (a - \theta)^2$. The \emph{centre} of a weight
+  function $w \ge 0$ on $\mathbb{R}$ is $m(w) = \int g\, w(g)\, dg \big/ \int w(g)\, dg$.
+\end{definition}
+
+\begin{lemma}[The centre minimizes the weighted squared error]
+  \label{lem:pitman-quadratic}
+  \lean{ProbabilityTheory.lintegral_sq_neg_weightedMean_add_le}
+  \leanok
+  \uses{def:pitman-centre}
+  If $\int w < \infty$ and $\int (b_0 + g)^2 w(g)\, dg < \infty$ for some $b_0$, then
+  $b = -m(w)$ minimizes $b \mapsto \int (b + g)^2 w(g)\, dg$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  The hypotheses give $\int g^2 w < \infty$ and $\int |g| w < \infty$, so the integral is the
+  quadratic $M b^2 + 2Sb + Q$ with $M = \int w$, $S = \int g w$, $Q = \int g^2 w$. If
+  $M > 0$, it exceeds its value at $-S/M$ by $(Mb + S)^2/M \ge 0$; if $M = 0$, both $S$ and the
+  linear term vanish.
+\end{proof}
+
+\begin{definition}[The Pitman estimator]
+  \label{def:pitman}
+  \lean{ProbabilityTheory.AddCrossSectionEquiv.pitman,
+    ProbabilityTheory.AddCrossSectionEquiv.isAddEquivariantMap_pitman,
+    ProbabilityTheory.AddCrossSectionEquiv.measurable_pitman}
+  \leanok
+  \uses{def:pitman-centre, thm:cross-equivariant}
+  The Pitman estimator is $\delta(x) = \gamma(x) - m(w_{\beta(x)})$. It is measurable and
+  equivariant.
+\end{definition}
+
+\begin{theorem}[The Pitman estimator is MRE]
+  \label{thm:pitman-mre}
+  \lean{ProbabilityTheory.AddCrossSectionEquiv.isAddMRE_pitman,
+    ProbabilityTheory.AddCrossSectionEquiv.isAddMRE_pitman_of_ae}
+  \leanok
+  \uses{def:pitman, lem:pitman-quadratic, thm:mre-cond-risk, thm:risk-cond-risk}
+  Under squared error loss the Pitman estimator is minimum risk equivariant, provided
+  either:
+  \begin{itemize}
+    \item some measurable equivariant estimator has finite risk and $\int f\, d\mu < \infty$
+      (Lehmann--Casella's hypothesis); or
+    \item for almost every $y$, the weight $w_y$ has finite mass and some action has finite
+      conditional risk.
+  \end{itemize}
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  The conditional risk of $b$ is $\int (b + g)^2 w_y(g)\, dg$, and
+  $\delta(s(y)) = -m(w_y)$. Under the second hypothesis Lemma~\ref{lem:pitman-quadratic}
+  shows that $\delta$ minimizes the conditional risk for almost every $y$, so
+  Theorem~\ref{thm:mre-cond-risk} applies. The first hypothesis implies the second:
+  \begin{itemize}
+    \item the risk of the finite-risk estimator is $\int r(y, d_0(s(y)))\, d\tau(y)$
+      (Theorem~\ref{thm:risk-cond-risk}), so its conditional risk is finite almost
+      everywhere;
+    \item $\int f\, d\mu = \int\!\int w_y\, dg\, d\tau(y)$, so $w_y$ has finite mass
+      almost everywhere.
+  \end{itemize}
+\end{proof}
+
+\begin{theorem}[Posterior-mean formula]
+  \label{thm:pitman-posterior-mean}
+  \lean{ProbabilityTheory.AddCrossSectionEquiv.pitman_eq_posterior_mean}
+  \leanok
+  \uses{def:pitman}
+  If $w_{\beta(x)}$ and $g\, w_{\beta(x)}(g)$ are integrable and $\int w_{\beta(x)} \ne 0$,
+  then
+  \[
+    \delta(x) = \frac{\int \theta\, f(x - \theta)\, d\theta}{\int f(x - \theta)\, d\theta},
+  \]
+  the posterior mean of $\theta$ for the flat (Haar) prior.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Write $x = c + s(y)$ and substitute $g = c - \theta$; Lebesgue measure is invariant under
+  $\theta \mapsto c - \theta$.
+\end{proof}
+
+\section{Example: the normal mean}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator\_Examples.lean}.
+
+\begin{example}[Lebesgue measure along translation orbits]
+  \label{ex:pitman-lebesgue}
+  \lean{ProbabilityTheory.PitmanEstimatorExamples.map_firstResidualsEquiv_volume,
+    ProbabilityTheory.PitmanEstimatorExamples.hasAddOrbitIntegral_volume}
+  \leanok
+  \uses{ex:location-cross-section, thm:cross-orbit-integral}
+  The map $(g, y) \mapsto g\mathbf{1} + (0, y)$ from $\mathbb{R} \times \mathbb{R}^n$ to
+  $\mathbb{R}^{n+1}$ preserves Lebesgue measure. Hence Lebesgue measure on
+  $\mathbb{R}^{n+1}$ integrates along translation orbits, with Lebesgue measure on the group
+  and on the residuals.
+\end{example}
+
+\begin{proof}
+  \leanok
+  Split off the first coordinate (Fubini), and translate the remaining $n$ coordinates by
+  $g\mathbf{1}$.
+\end{proof}
+
+\begin{example}[The sample mean is the MRE estimator of a normal mean]
+  \label{ex:pitman-normal}
+  \lean{ProbabilityTheory.PitmanEstimatorExamples.sum_add_sq,
+    ProbabilityTheory.PitmanEstimatorExamples.prod_gaussianPDFReal_add,
+    ProbabilityTheory.PitmanEstimatorExamples.weightedMean_stdNormalDensity,
+    ProbabilityTheory.PitmanEstimatorExamples.pitman_stdNormalDensity,
+    ProbabilityTheory.PitmanEstimatorExamples.isAddMRE_sampleMean}
+  \leanok
+  \uses{ex:pitman-lebesgue, thm:pitman-mre}
+  For $n + 1$ independent $N(\theta, 1)$ observations, the Pitman estimator is the sample
+  mean $\bar x$, and $\bar x$ is minimum risk equivariant under squared error loss.
+\end{example}
+
+\begin{proof}
+  \leanok
+  Completing the square, $\sum_i (g + s_i)^2 = (n + 1)(g + \bar s)^2 + \sum_i (s_i - \bar s)^2$,
+  so the weight $\prod_i \varphi(g + s_i)$ along the orbit of $s$ is a constant multiple of
+  the $N(-\bar s, 1/(n+1))$ density. Its centre is therefore $-\bar s$, and
+  $\delta(x) = x_0 + \overline{(x - x_0\mathbf{1})} = \bar x$. The weight has finite mass and
+  second moment, so Theorem~\ref{thm:pitman-mre} applies.
+\end{proof}

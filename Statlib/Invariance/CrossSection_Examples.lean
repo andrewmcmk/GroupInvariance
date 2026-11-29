@@ -35,13 +35,13 @@ def ofFirstAndResiduals (p : ℝ × (Fin n → ℝ)) : Fin (n + 1) → ℝ :=
 /-- The inverse of `ofFirstAndResiduals`: `x ↦ (x₀, (x₁ - x₀, …, xₙ - x₀))`. -/
 def toFirstAndResiduals (x : Fin (n + 1) → ℝ) : ℝ × (Fin n → ℝ) := (x 0, fun i ↦ x i.succ - x 0)
 
-theorem measurable_locEquivFun : Measurable (ofFirstAndResiduals (n := n)) := by
+theorem measurable_ofFirstAndResiduals : Measurable (ofFirstAndResiduals (n := n)) := by
   refine Measurable.of_eval fun i ↦ ?_
   refine Fin.cases ?_ (fun j ↦ ?_) i
   · simp only [ofFirstAndResiduals, Fin.cons_zero, add_zero]; fun_prop
   · simp only [ofFirstAndResiduals, Fin.cons_succ]; fun_prop
 
-theorem measurable_locEquivInv : Measurable (toFirstAndResiduals (n := n)) := by
+theorem measurable_toFirstAndResiduals : Measurable (toFirstAndResiduals (n := n)) := by
   unfold toFirstAndResiduals; fun_prop
 
 /-- The translation cross-section of `ℝⁿ⁺¹`, as a measurable equivalence. -/
@@ -57,8 +57,8 @@ def firstResidualsEquiv : ℝ × (Fin n → ℝ) ≃ᵐ (Fin (n + 1) → ℝ) wh
     refine Fin.cases ?_ (fun j ↦ ?_) i
     · simp [ofFirstAndResiduals, toFirstAndResiduals]
     · simp [ofFirstAndResiduals, toFirstAndResiduals]
-  measurable_toFun := measurable_locEquivFun
-  measurable_invFun := measurable_locEquivInv
+  measurable_toFun := measurable_ofFirstAndResiduals
+  measurable_invFun := measurable_toFirstAndResiduals
 
 /-- **The location cross-section.** Translation of `ℝⁿ⁺¹` is free, with global cross-section
 `{x : x₀ = 0}`. -/
@@ -71,11 +71,11 @@ def translationCrossSection : AddCrossSectionEquiv ℝ (Fin n → ℝ) (Fin (n +
       vadd_eq_add]
     ring
 
-@[simp] theorem locCrossSection_groupPart (x : Fin (n + 1) → ℝ) :
+@[simp] theorem translationCrossSection_groupPart (x : Fin (n + 1) → ℝ) :
     translationCrossSection.groupPart x = x 0 := rfl
 
 /-- The point of the cross-section in the orbit of `x` is the vector of residuals `x - x₀ 𝟙`. -/
-theorem locCrossSection_sec_basePart (x : Fin (n + 1) → ℝ) :
+theorem translationCrossSection_sec_basePart (x : Fin (n + 1) → ℝ) :
     translationCrossSection.sec (translationCrossSection.basePart x) = fun i ↦ x i - x 0 := by
   funext i
   refine Fin.cases ?_ (fun j ↦ ?_) i
@@ -96,7 +96,7 @@ theorem eq_add_apply_sub_of_isAddEquivariantMap {d : (Fin (n + 1) → ℝ) → �
     (hd : IsAddEquivariantMap ℝ d)
     (x : Fin (n + 1) → ℝ) : d x = x 0 + d (fun i ↦ x i - x 0) := by
   have h := translationCrossSection.eq_groupPart_vadd hd x
-  rwa [locCrossSection_groupPart, locCrossSection_sec_basePart, vadd_eq_add] at h
+  rwa [translationCrossSection_groupPart, translationCrossSection_sec_basePart, vadd_eq_add] at h
 
 /-- Conversely, `x ↦ x₀ + a (x - x₀ 𝟙)` is translation equivariant for every function `a` of the
 residuals. -/
