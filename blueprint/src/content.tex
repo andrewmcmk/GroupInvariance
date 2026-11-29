@@ -256,12 +256,171 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak TransformationFami
 
 \chapter{Maximal invariants}
 
+Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak MaximalInvariants.lean}.
+As in the previous chapter, everything here is algebraic or uses only the
+measurability of each map $x \mapsto gx$.
+
+\begin{remark}[Measurable factorizations]
+  \label{rem:maxinv-design}
+  An invariant statistic is always a function of a maximal invariant, but the factor
+  need not be measurable for an arbitrary maximal invariant. We obtain measurable
+  factorizations in the two standard ways: through the orbit space
+  $\Omega / G$ with its quotient $\sigma$-algebra (no hypotheses at all), and through a
+  measurable section of a concrete maximal invariant. The quotient form is what the
+  testing chapter uses to reduce a testing problem to the law of the maximal invariant.
+
+  Sources: Lehmann and Romano, \emph{Testing Statistical Hypotheses}, \S\S 6.2--6.3
+  (Theorems 6.2.1 and 6.2.2); Eaton, \emph{Group Invariance Applications in
+  Statistics}, Ch.~2.
+\end{remark}
+
 \begin{definition}[Maximal invariant]
   \label{def:maximal-invariant}
+  \lean{ProbabilityTheory.IsMaximalInvariant, ProbabilityTheory.IsAddMaximalInvariant}
+  \leanok
   \uses{def:invariant-statistic}
   An invariant statistic $T$ is a \emph{maximal invariant} if $T(x) = T(y)$ implies
-  $y = gx$ for some $g \in G$; that is, $T$ separates the orbits of $G$ on $\Omega$.
+  $y = gx$ for some $g \in G$; that is, $T$ separates the orbits of $G$.
 \end{definition}
+
+\begin{theorem}[Invariant statistics are functions of a maximal invariant]
+  \label{thm:factor-maximal}
+  \lean{ProbabilityTheory.IsMaximalInvariant.factorsThrough,
+    ProbabilityTheory.IsMaximalInvariant.exists_eq_comp}
+  \leanok
+  \uses{def:maximal-invariant}
+  If $T$ is a maximal invariant and $S$ is invariant, then $S = h \circ T$ for some
+  function $h$ (Lehmann--Romano, Theorem 6.2.1).
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  If $T(x) = T(y)$ then $y = gx$, so $S(y) = S(gx) = S(x)$. Hence $S$ is constant on
+  the level sets of $T$, and $h$ is defined by $h(T(x)) = S(x)$ on the range of $T$
+  (arbitrarily elsewhere).
+\end{proof}
+
+\begin{lemma}[Measurable factorization through a section]
+  \label{lem:factor-section}
+  \lean{ProbabilityTheory.IsMaximalInvariant.eq_comp_section}
+  \leanok
+  \uses{thm:factor-maximal}
+  If $s$ is a section of the maximal invariant $T$, i.e.\ $T(s(t)) = t$, then every
+  invariant $S$ satisfies $S = (S \circ s) \circ T$. In particular the factor is
+  measurable when $S$ and $s$ are.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  $T(s(T(x))) = T(x)$, so $S(s(T(x))) = S(x)$ by Theorem~\ref{thm:factor-maximal}.
+\end{proof}
+
+\begin{theorem}[The orbit map]
+  \label{thm:orbit-map}
+  \lean{ProbabilityTheory.isMaximalInvariant_quotientMk,
+    ProbabilityTheory.measurable_invariant_iff_exists_quotient}
+  \leanok
+  \uses{def:maximal-invariant}
+  The projection $\pi : \Omega \to \Omega/G$ onto the orbit space is a maximal
+  invariant. A statistic is measurable and invariant if and only if it is
+  $h \circ \pi$ for a measurable $h$ on the orbit space.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Invariant functions descend to the quotient, and a function on the quotient is
+  measurable for the quotient $\sigma$-algebra exactly when its composition with
+  $\pi$ is measurable.
+\end{proof}
+
+\begin{theorem}[Invariance by stages]
+  \label{thm:stages}
+  \lean{ProbabilityTheory.IsMaximalInvariant.comp_of_isEquivariantMap,
+    ProbabilityTheory.IsMaximalInvariant.apply_smul_eq_of_normal}
+  \leanok
+  \uses{def:maximal-invariant, def:equivariant-map}
+  Let $H \le G$ be a subgroup and $T$ a maximal invariant for $H$. If $H$ is normal,
+  then $T(gx)$ depends only on $T(x)$, so $G$ acts on the values of $T$. If $G$ acts
+  on the values of $T$ so that $T$ is equivariant, and $V$ is a maximal invariant for
+  that action, then $V \circ T$ is a maximal invariant for $G$ (Lehmann--Romano,
+  Theorem 6.2.2).
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Invariance: $V(T(gx)) = V(gT(x)) = V(T(x))$. Maximality: if $V(T(x)) = V(T(y))$,
+  then $gT(x) = T(y)$ for some $g$, i.e.\ $T(gx) = T(y)$, so $hgx = y$ for some
+  $h \in H$. For normal $H$: if $y = hx$ then $gy = (ghg^{-1})gx$ with
+  $ghg^{-1} \in H$, so $T(gy) = T(gx)$.
+\end{proof}
+
+\begin{theorem}[The law of an invariant statistic depends only on a maximal invariant
+  of the parameter]
+  \label{thm:law-maximal-parameter}
+  \lean{ProbabilityTheory.IsEquivariantFamily.map_invariant_eq_of_maximalInvariant,
+    ProbabilityTheory.IsEquivariantFamily.exists_map_invariant_eq_comp}
+  \leanok
+  \uses{lem:invariant-law, def:maximal-invariant}
+  Let $(P_\theta)$ be a group transformation family, $T$ a measurable invariant
+  statistic and $v$ a maximal invariant for the action of $G$ on $\Theta$. Then
+  $T_* P_\theta$ depends on $\theta$ only through $v(\theta)$ (Lehmann--Romano,
+  \S 6.3).
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  If $v(\theta) = v(\theta')$ then $\theta' = g\theta$, and
+  Lemma~\ref{lem:invariant-law} gives $T_* P_{\theta'} = T_* P_\theta$.
+\end{proof}
+
+\begin{corollary}[Maximal invariants have parameter-free laws under transitive actions]
+  \label{cor:maximal-ancillary}
+  \lean{ProbabilityTheory.IsMaximalInvariant.map_eq_of_isPretransitive}
+  \leanok
+  \uses{cor:ancillary, def:maximal-invariant}
+  If $G$ acts transitively on $\Theta$, the law of a measurable maximal invariant does
+  not depend on $\theta$.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  A maximal invariant is invariant; apply Corollary~\ref{cor:ancillary}.
+\end{proof}
+
+\section{Examples}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak MaximalInvariants\_Examples.lean}.
+
+\begin{example}[Residuals]
+  \label{ex:residuals}
+  \lean{ProbabilityTheory.MaximalInvariantsExamples.isAddMaximalInvariant_residuals}
+  \leanok
+  \uses{def:maximal-invariant, thm:factor-maximal}
+  For translations of $\mathbb{R}^{n+1}$, the residuals $x - x_0\mathbf{1}$ form a
+  maximal invariant, so every translation-invariant statistic is a function of them.
+\end{example}
+
+\begin{example}[Direction]
+  \label{ex:direction}
+  \lean{ProbabilityTheory.MaximalInvariantsExamples.isMaximalInvariant_direction}
+  \leanok
+  \uses{def:maximal-invariant, thm:factor-maximal}
+  For the positive reals acting on a normed space by scaling, $x/\lVert x\rVert$ (with
+  $0/0 = 0$) is a maximal invariant, so every scale-invariant statistic $S$ satisfies
+  $S(x) = S(x/\lVert x\rVert)$.
+\end{example}
+
+\begin{example}[Sign flips and $|\mu|$]
+  \label{ex:abs}
+  \lean{ProbabilityTheory.MaximalInvariantsExamples.isMaximalInvariant_abs,
+    ProbabilityTheory.MaximalInvariantsExamples.isEquivariantFamily_gaussianReal_units}
+  \leanok
+  \uses{def:maximal-invariant, thm:law-maximal-parameter}
+  For $\{\pm 1\}$ acting on $\mathbb{R}$, $|x|$ is a maximal invariant. The normal
+  location family is a group transformation family for this group acting on data and
+  mean, so the law of $|X|$ under $N(\mu, v)$ depends on $\mu$ only through $|\mu|$.
+\end{example}
 
 \chapter{Equivariant estimation}
 
