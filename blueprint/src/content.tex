@@ -1749,3 +1749,51 @@ Lean files: \texttt{Statlib/\allowbreak Invariance/\allowbreak Matrix/\allowbrea
   $x \mapsto x/\|x\|$ is equivariant, $\|X\|$ is invariant, and $X \ne 0$ almost surely, so
   $X/\|X\|$ lies in the orbit of $e_1$ (the unit sphere) almost surely.
 \end{proof}
+
+\begin{lemma}[Columns of a Gaussian matrix are independent]
+  \label{lem:gaussian-columns}
+  \lean{ProbabilityTheory.OrthogonalGroup.smulInvariantMeasure_gaussianFrame,
+    ProbabilityTheory.OrthogonalGroup.ae_linearIndependent_gaussianFrame}
+  \leanok
+  \uses{lem:orthogonal-group}
+  An $n \times p$ Gaussian matrix $Z$ (independent $N(0, I_n)$ columns) has a left
+  $O(n)$-invariant law. If $p \le n$, its columns are almost surely linearly independent.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Invariance holds columnwise. For independence (Eaton's column argument), induct on $p$:
+  \begin{itemize}
+    \item given the first $p - 1$ columns, independent by induction, the last column lies in
+      their span with probability $0$, since the span is a proper subspace;
+    \item conclude by Fubini.
+  \end{itemize}
+  The exceptional set $\{\det(Z^TZ) = 0\}$ is closed.
+\end{proof}
+
+\begin{example}[The uniform distribution on the Stiefel manifold; SVD in law]
+  \label{ex:stiefel-uniform}
+  \lean{ProbabilityTheory.OrthogonalGroup.polar, ProbabilityTheory.OrthogonalGroup.polar_smul,
+    ProbabilityTheory.OrthogonalGroup.orthonormal_polar,
+    ProbabilityTheory.OrthogonalGroup.measurable_polar,
+    ProbabilityTheory.OrthogonalGroup.map_polar_prod_gram}
+  \leanok
+  \uses{lem:gaussian-columns, thm:orbit-equivariant}
+  For an $n \times p$ Gaussian matrix with $p \le n$, the polar factor $Z (Z^TZ)^{-1/2}$ is
+  uniformly distributed on the Stiefel manifold of orthonormal $p$-frames, and independent of
+  $Z^TZ$. Since $Z = \mathrm{polar}(Z)\,(Z^TZ)^{1/2}$, this is the singular value decomposition in
+  law.
+\end{example}
+
+\begin{proof}
+  \leanok
+  \begin{itemize}
+    \item The Gram matrix is invariant, so the polar factor is equivariant.
+    \item When the columns are independent,
+      $(G^{-1/2})^T G\, G^{-1/2} = I$ for $G = Z^TZ$, so the polar factor is a frame.
+    \item Frames form a single orbit of $O(n)$.
+    \item Measurability: Mathlib's measurable matrix square root, and the matrix inverse
+      $A^{-1} = \det(A)^{-1}\,\mathrm{adj}(A)$.
+    \item Conclude with Theorem~\ref{thm:orbit-equivariant}.
+  \end{itemize}
+\end{proof}
