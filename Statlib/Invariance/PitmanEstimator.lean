@@ -160,6 +160,69 @@ theorem lintegral_sq_neg_weightedMean_add_le {w : ℝ → ℝ≥0∞} (hw : Meas
     have h3 : 0 ≤ (b * M + S) ^ 2 / M := by positivity
     linarith
 
+/-- The weighted squared error `∫ (c h - 1)² dν` is the quadratic `c² ∫ h² - 2 c ∫ h + ν(univ)`. -/
+theorem lintegral_mul_sub_one_sq_eq {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    [IsFiniteMeasure ν] {h : α → ℝ} (hm : Measurable h)
+    (hsq : Integrable (fun x ↦ h x ^ 2) ν) (c : ℝ) :
+    ∫⁻ x, ENNReal.ofReal ((c * h x - 1) ^ 2) ∂ν =
+      ENNReal.ofReal (c ^ 2 * ∫ x, h x ^ 2 ∂ν - 2 * c * ∫ x, h x ∂ν + ν.real Set.univ) := by
+  have hint : Integrable h ν := by
+    refine (hsq.add (integrable_const 1)).mono' hm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x ↦ ?_)
+    rw [Real.norm_eq_abs, Pi.add_apply]
+    nlinarith [abs_mul_abs_self (h x), abs_nonneg (h x)]
+  have hc : Integrable (fun x ↦ (c * h x - 1) ^ 2) ν :=
+    (((hsq.const_mul (c ^ 2)).sub (hint.const_mul (2 * c))).add (integrable_const 1)).congr
+      (Filter.Eventually.of_forall fun x ↦ by simp only [Pi.add_apply, Pi.sub_apply]; ring)
+  rw [← ofReal_integral_eq_lintegral_ofReal hc
+    (Filter.Eventually.of_forall fun x ↦ sq_nonneg _)]
+  congr 1
+  calc ∫ x, (c * h x - 1) ^ 2 ∂ν = ∫ x, (c ^ 2 * h x ^ 2 - 2 * c * h x + 1) ∂ν :=
+        integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by ring)
+    _ = _ := by
+      have h1 : Integrable (fun x ↦ c ^ 2 * h x ^ 2) ν := hsq.const_mul _
+      have h2 : Integrable (fun x ↦ 2 * c * h x) ν := hint.const_mul _
+      have h12 : Integrable (fun x ↦ c ^ 2 * h x ^ 2 - 2 * c * h x) ν := h1.sub h2
+      rw [integral_add h12 (integrable_const 1), integral_sub h1 h2,
+        integral_const_mul, integral_const_mul, integral_const, smul_eq_mul, mul_one]
+
+/-- **Least squares through the origin.** For a finite measure `ν` and a function `h` with
+`∫ h² dν < ∞`, the coefficient `b = ∫ h dν / ∫ h² dν` minimizes `b ↦ ∫ (b h - 1)² dν`. This is
+the conditional risk minimization behind the Pitman estimator of a scale parameter, with
+`h = g^r` and loss `(a / σ^r - 1)²`. -/
+theorem lintegral_mul_sub_one_sq_le {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    [IsFiniteMeasure ν] {h : α → ℝ} (hm : Measurable h)
+    (hsq : Integrable (fun x ↦ h x ^ 2) ν) (b : ℝ) :
+    ∫⁻ x, ENNReal.ofReal (((∫ x, h x ∂ν) / (∫ x, h x ^ 2 ∂ν) * h x - 1) ^ 2) ∂ν ≤
+      ∫⁻ x, ENNReal.ofReal ((b * h x - 1) ^ 2) ∂ν := by
+  have key (c : ℝ) := lintegral_mul_sub_one_sq_eq hm hsq c
+  set A := ∫ x, h x ^ 2 ∂ν
+  set B := ∫ x, h x ∂ν
+  set M := ν.real Set.univ
+  rw [key, key]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hA : 0 ≤ A := integral_nonneg fun x ↦ sq_nonneg _
+  rcases hA.eq_or_lt with hA0 | hApos
+  · -- `h = 0` almost everywhere, so `B = 0`
+    have hh : ∀ᵐ x ∂ν, h x = 0 := by
+      have := (integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg (h x)) hsq).1 hA0.symm
+      filter_upwards [this] with x hx
+      simpa using hx
+    have hB0 : B = 0 := by
+      simp only [B]
+      rw [integral_congr_ae hh, integral_zero]
+    rw [← hA0, hB0]
+    simp
+  · have hAne : A ≠ 0 := hApos.ne'
+    have h1 : (B / A) ^ 2 * A - 2 * (B / A) * B = -(B ^ 2 / A) := by
+      field_simp
+      ring
+    have h2 : b ^ 2 * A - 2 * b * B + B ^ 2 / A = (b * A - B) ^ 2 / A := by
+      field_simp
+      ring
+    have h3 : 0 ≤ (b * A - B) ^ 2 / A := by positivity
+    linarith
+
 /-! ### The Pitman estimator -/
 
 namespace AddCrossSectionEquiv

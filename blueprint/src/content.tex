@@ -1397,6 +1397,23 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator.le
   $\theta \mapsto c - \theta$.
 \end{proof}
 
+\begin{lemma}[Least squares through the origin]
+  \label{lem:least-squares-origin}
+  \lean{ProbabilityTheory.lintegral_mul_sub_one_sq_eq,
+    ProbabilityTheory.lintegral_mul_sub_one_sq_le}
+  \leanok
+  For a finite measure $\nu$ and $h$ with $\int h^2\, d\nu < \infty$,
+  $\int (c h - 1)^2\, d\nu = c^2 \int h^2 - 2c \int h + \nu(\text{all})$, and this is minimized at
+  $c = \int h \big/ \int h^2$. This is the conditional risk minimization for a scale
+  parameter under the loss $(a/\sigma^r - 1)^2$, with $h = g^r$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Expand the square. If $\int h^2 > 0$ the quadratic exceeds its minimum by
+  $(c A - B)^2 / A$; otherwise $h = 0$ almost everywhere.
+\end{proof}
+
 \section{Example: the normal mean}
 
 Lean file:
@@ -1440,4 +1457,96 @@ Lean file:
   the $N(-\bar s, 1/(n+1))$ density. Its centre is therefore $-\bar s$, and
   $\delta(x) = x_0 + \overline{(x - x_0\mathbf{1})} = \bar x$. The weight has finite mass and
   second moment, so Theorem~\ref{thm:pitman-mre} applies.
+\end{proof}
+
+\section{Example: the normal variance, and domination of the MLE}
+
+Lean file:
+\texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator\_Examples.lean}.
+
+\begin{remark}[Setting]
+  \label{rem:normal-variance-setting}
+  The data are $X \sim N(0, \sigma^2 I_n)$, taken in $\mathbb{R}^n \setminus \{0\}$ (a set of
+  full measure). The parameter is $\sigma$ in the scale group $(0, \infty)$, which acts on the
+  data by multiplication and on the estimand $\sigma^2$ by $\sigma \cdot v = \sigma^2 v$. The
+  loss is the scale-invariant $(a/\sigma^2 - 1)^2$. Polar coordinates come from Mathlib's
+  \texttt{homeomorphUnitSphereProd}. Lebesgue measure is the image of
+  $r^{n-1}\, dr \otimes d\sigma(u)$, where $d\sigma$ is the surface measure.
+\end{remark}
+
+\begin{example}[Polar coordinates are a cross-section]
+  \label{ex:polar-cross-section}
+  \lean{ProbabilityTheory.PitmanEstimatorExamples.polarCrossSection,
+    ProbabilityTheory.PitmanEstimatorExamples.hasOrbitIntegral_polar}
+  \leanok
+  \uses{def:cross-section, thm:cross-orbit-integral}
+  $(r, u) \mapsto ru$ is a cross-section for the scale group acting on
+  $\mathbb{R}^n \setminus \{0\}$. Lebesgue measure integrates along the orbits with
+  Lebesgue measure on $(0, \infty)$, weight $r^{n-1}$, and surface measure on the sphere.
+\end{example}
+
+\begin{example}[The MRE estimator of a normal variance]
+  \label{ex:normal-variance-mre}
+  \lean{ProbabilityTheory.PitmanEstimatorExamples.condRisk_polar,
+    ProbabilityTheory.PitmanEstimatorExamples.integral_pow_add_two_mul_exp,
+    ProbabilityTheory.PitmanEstimatorExamples.integral_sq_div_integral_sq_sq,
+    ProbabilityTheory.PitmanEstimatorExamples.isMRE_normSq_div}
+  \leanok
+  \uses{ex:polar-cross-section, lem:least-squares-origin, thm:mre-cond-risk}
+  $\|x\|^2/(n+2)$ is the minimum risk equivariant estimator of $\sigma^2$.
+\end{example}
+
+\begin{proof}
+  \leanok
+  The conditional risk of $b$ at $u$ is
+  $c_n \int_0^\infty (b r^2 - 1)^2 r^{n-1} e^{-r^2/2}\, dr$, independent of $u$. By
+  Lemma~\ref{lem:least-squares-origin} it is minimized at
+  $b = \int r^{n+1} e^{-r^2/2} \big/ \int r^{n+3} e^{-r^2/2} = 1/(n+2)$. The last step uses
+  $\int_0^\infty r^{k+2} e^{-r^2/2}\, dr = (k+1) \int_0^\infty r^k e^{-r^2/2}\, dr$, from
+  $\Gamma(x+1) = x\Gamma(x)$. Then apply Theorem~\ref{thm:mre-cond-risk}.
+\end{proof}
+
+\begin{example}[The MLE is equivariant]
+  \label{ex:normal-variance-mle}
+  \lean{ProbabilityTheory.PitmanEstimatorExamples.isRelInvariant_volume_nonzeroVec,
+    ProbabilityTheory.PitmanEstimatorExamples.groupFamily_eq_withDensity,
+    ProbabilityTheory.PitmanEstimatorExamples.isMLE_scaleMLE,
+    ProbabilityTheory.PitmanEstimatorExamples.isEquivariantMap_scaleMLE,
+    ProbabilityTheory.PitmanEstimatorExamples.scaleMLE_smul_one}
+  \leanok
+  \uses{thm:mle-equivariant, thm:eaton-density}
+  $\hat\sigma(x) = \|x\|/\sqrt{n}$ is the unique maximum likelihood estimator of $\sigma$.
+  By the general theorem it is equivariant, and the plug-in estimator of $\sigma^2$ is
+  $\|x\|^2/n$.
+\end{example}
+
+\begin{proof}
+  \leanok
+  Lebesgue measure is relatively invariant with multiplier $r^n$, so by Eaton's rule the
+  model has density $L(\sigma) = \sigma^{-n} c_n e^{-\|x\|^2/(2\sigma^2)}$. With
+  $s = \hat\sigma/\sigma$,
+  $L(\sigma) = L(\hat\sigma)\,\bigl(s\, e^{(1 - s^2)/2}\bigr)^n$, and
+  $s^2 e^{1 - s^2} \le 1$ by $t \le e^{t-1}$, with equality only at $s = 1$.
+\end{proof}
+
+\begin{example}[The MRE estimator strictly dominates the MLE]
+  \label{ex:normal-variance-domination}
+  \lean{ProbabilityTheory.PitmanEstimatorExamples.risk_mul_normSq_eq,
+    ProbabilityTheory.PitmanEstimatorExamples.ofReal_radialMeasure_mul_toSphere,
+    ProbabilityTheory.PitmanEstimatorExamples.risk_normSq_div_add_two,
+    ProbabilityTheory.PitmanEstimatorExamples.risk_scaleMLE,
+    ProbabilityTheory.PitmanEstimatorExamples.risk_normSq_div_add_two_lt_risk_scaleMLE}
+  \leanok
+  \uses{ex:normal-variance-mre, ex:normal-variance-mle, thm:risk-cond-risk}
+  The risk of $c\|x\|^2$ is $n(n+2)c^2 - 2nc + 1$ at every $\sigma$. Hence the MRE estimator
+  $\|x\|^2/(n+2)$ has risk $2/(n+2)$, strictly less than the risk $2/n$ of the MLE
+  $\|x\|^2/n$.
+\end{example}
+
+\begin{proof}
+  \leanok
+  By Theorem~\ref{thm:risk-cond-risk}, the risk is the conditional risk at $c$ times the area
+  of the sphere. Expand it with $E\|X\|^2 = n$ and $E\|X\|^4 = n(n+2)$, both radial moment
+  recurrences. The normalization, mass of the radial weight times area of the sphere equal to
+  $1$, is the Gaussian integral $\int_{\mathbb{R}^n} e^{-\|x\|^2/2}\, dx = (2\pi)^{n/2}$.
 \end{proof}
