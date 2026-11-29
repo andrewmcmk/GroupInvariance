@@ -1797,3 +1797,27 @@ Lean files: \texttt{Statlib/\allowbreak Invariance/\allowbreak Matrix/\allowbrea
     \item Conclude with Theorem~\ref{thm:orbit-equivariant}.
   \end{itemize}
 \end{proof}
+
+\begin{example}[Eigenvectors of a Gaussian sample covariance matrix]
+  \label{ex:wishart-eigenvectors}
+  \lean{ProbabilityTheory.OrthogonalGroup.ConjMatrix, ProbabilityTheory.OrthogonalGroup.sampleCov,
+    ProbabilityTheory.OrthogonalGroup.sampleCov_smul, ProbabilityTheory.OrthogonalGroup.wishart,
+    ProbabilityTheory.OrthogonalGroup.condDistrib_wishart,
+    ProbabilityTheory.OrthogonalGroup.orbitKernel_eq_map_eigen,
+    ProbabilityTheory.OrthogonalGroup.orbitSpaceKernel_sampleCov}
+  \leanok
+  \uses{lem:gaussian-columns, thm:orbit-factorization}
+  Let $S = \sum_i r_i r_i^T$ be the sample covariance matrix of $n$ independent $N(0, I_p)$
+  observations. Its law (Wishart with identity scale) is invariant under conjugation
+  $S \mapsto QSQ^T$. Given its conjugation orbit, that is, its eigenvalues $\Lambda$, $S$ is
+  distributed as $U \Lambda U^T$ with $U$ Haar distributed on $O(p)$. So the eigenvector matrix is
+  uniformly distributed, and no measurable choice of eigenvectors is needed.
+\end{example}
+
+\begin{proof}
+  \leanok
+  Rotating the observations conjugates $S$, so the Wishart law is invariant. By
+  Theorem~\ref{thm:orbit-factorization}, the conditional distribution given the orbit is
+  uniform on the orbit. By the spectral theorem, $\Lambda$ lies in the orbit of $S$, so the
+  uniform distribution on the orbit of $S$ is that of $U \Lambda U^T$.
+\end{proof}

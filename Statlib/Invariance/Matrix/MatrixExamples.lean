@@ -32,6 +32,12 @@ independent of every invariant statistic (`map_prod_eq_of_ae_mem_orbit`).
   - hence **it is uniformly distributed on the Stiefel manifold of orthonormal `p`-frames and
     independent of `ZᵀZ`** (`map_polar_prod_gram`). Writing `Z = polar(Z) (ZᵀZ)^(1/2)`, this is the
     singular value decomposition in law.
+* **Eigenvectors of a Gaussian sample covariance matrix.** The sample covariance matrix
+  `S = ∑ᵢ rᵢ rᵢᵀ` of `n` independent `N(0, Iₚ)` observations has a conjugation-invariant law
+  (`wishart`). Given its conjugation orbit, that is, its eigenvalues, `S` is uniform on the orbit
+  (`condDistrib_wishart`), and by the spectral theorem the uniform distribution on the orbit is the
+  law of `U Λ Uᵀ` with `U` Haar distributed on `O(p)` (`orbitSpaceKernel_sampleCov`): the
+  eigenvector matrix is uniformly distributed, with no measurable choice of eigenvectors needed.
 -/
 
 @[expose] public noncomputable section
@@ -237,5 +243,132 @@ theorem map_polar_prod_gram (hp : p ≤ n) :
     continuous_gram.measurable gram_smul
   filter_upwards [ae_linearIndependent_gaussianFrame p hp] with Z hZ
   exact polar_mem_orbit hp hZ
+
+/-! ### Eigenvectors of a Gaussian sample covariance matrix -/
+
+/-- `p × p` real matrices, on which `O(p)` acts by conjugation `A ↦ Q A Qᵀ`. (A type synonym, since
+`O(p)` already acts on matrices by left multiplication.) -/
+def ConjMatrix (p : ℕ) : Type := Matrix (Fin p) (Fin p) ℝ
+
+namespace ConjMatrix
+
+/-- The underlying matrix. -/
+def toMatrix : ConjMatrix p ≃ Matrix (Fin p) (Fin p) ℝ := Equiv.refl _
+
+instance : TopologicalSpace (ConjMatrix p) :=
+  inferInstanceAs (TopologicalSpace (Matrix (Fin p) (Fin p) ℝ))
+instance : MeasurableSpace (ConjMatrix p) :=
+  inferInstanceAs (MeasurableSpace (Matrix (Fin p) (Fin p) ℝ))
+instance : BorelSpace (ConjMatrix p) := inferInstanceAs (BorelSpace (Fin p → Fin p → ℝ))
+instance : PolishSpace (ConjMatrix p) := inferInstanceAs (PolishSpace (Fin p → Fin p → ℝ))
+instance : Nonempty (ConjMatrix p) := ⟨toMatrix.symm 0⟩
+
+/-- `O(p)` acts by conjugation. -/
+instance instMulAction : MulAction (O p) (ConjMatrix p) where
+  smul Q A := toMatrix.symm ((Q : Matrix (Fin p) (Fin p) ℝ) * toMatrix A *
+    star (Q : Matrix (Fin p) (Fin p) ℝ))
+  one_smul A := by
+    change toMatrix.symm (((1 : O p) : Matrix (Fin p) (Fin p) ℝ) * toMatrix A *
+      star ((1 : O p) : Matrix (Fin p) (Fin p) ℝ)) = A
+    simp [toMatrix]
+    rfl
+  mul_smul Q R A := by
+    change toMatrix.symm (((Q * R : O p) : Matrix (Fin p) (Fin p) ℝ) * toMatrix A *
+      star ((Q * R : O p) : Matrix (Fin p) (Fin p) ℝ)) = toMatrix.symm
+      ((Q : Matrix (Fin p) (Fin p) ℝ) * toMatrix (toMatrix.symm ((R : Matrix (Fin p) (Fin p) ℝ) *
+        toMatrix A * star (R : Matrix (Fin p) (Fin p) ℝ))) * star (Q : Matrix (Fin p) (Fin p) ℝ))
+    simp only [Submonoid.coe_mul, star_mul, Equiv.apply_symm_apply, Matrix.mul_assoc]
+
+theorem toMatrix_smul (Q : O p) (A : ConjMatrix p) :
+    toMatrix (Q • A) = (Q : Matrix (Fin p) (Fin p) ℝ) * toMatrix A *
+      (Q : Matrix (Fin p) (Fin p) ℝ)ᵀ := rfl
+
+instance : ContinuousSMul (O p) (ConjMatrix p) where
+  continuous_smul := by
+    change Continuous fun q : O p × Matrix (Fin p) (Fin p) ℝ ↦
+      (q.1 : Matrix (Fin p) (Fin p) ℝ) * q.2 * star (q.1 : Matrix (Fin p) (Fin p) ℝ)
+    fun_prop
+
+instance : MeasurableSMul₂ (O p) (ConjMatrix p) := ContinuousSMul.measurableSMul₂
+
+end ConjMatrix
+
+open ConjMatrix
+
+/-- The (unnormalized) **sample covariance matrix** `∑ᵢ rᵢ rᵢᵀ` of `n` observations in `ℝᵖ`. -/
+def sampleCov (R : Fin n → E p) : ConjMatrix p :=
+  toMatrix.symm (∑ i, vecMulVec (WithLp.ofLp (R i)) (WithLp.ofLp (R i)))
+
+theorem measurable_sampleCov : Measurable (sampleCov : (Fin n → E p) → ConjMatrix p) := by
+  change Measurable fun R : Fin n → E p ↦
+    (∑ i, vecMulVec (WithLp.ofLp (R i)) (WithLp.ofLp (R i)) : Matrix (Fin p) (Fin p) ℝ)
+  refine Continuous.measurable ?_
+  refine continuous_finsetSum _ fun i _ ↦ continuous_matrix fun a b ↦ ?_
+  simp only [vecMulVec_apply]
+  fun_prop
+
+/-- The sample covariance matrix is equivariant: rotating the observations conjugates it. -/
+theorem sampleCov_smul (Q : O p) (R : Fin n → E p) : sampleCov (Q • R) = Q • sampleCov R := by
+  apply toMatrix.injective
+  rw [toMatrix_smul]
+  simp only [sampleCov, Equiv.apply_symm_apply, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mul_vecMulVec, vecMulVec_mul, vecMul_transpose]
+  rfl
+
+/-- The law of the sample covariance matrix of `n` independent `N(0, Iₚ)` observations (the
+Wishart distribution `W_p(n, I)`). -/
+def wishart (n p : ℕ) : Measure (ConjMatrix p) := (gaussianFrame p n).map sampleCov
+
+instance : IsProbabilityMeasure (wishart n p) := by
+  unfold wishart; infer_instance
+
+/-- The Wishart distribution with identity scale is invariant under conjugation. -/
+instance : SMulInvariantMeasure (O p) (ConjMatrix p) (wishart n p) :=
+  smulInvariantMeasure_map (O p) (gaussianFrame p n) measurable_sampleCov sampleCov_smul
+
+/-- **Given its conjugation orbit (equivalently, its eigenvalues), a Wishart matrix is uniformly
+distributed on the orbit.** -/
+theorem condDistrib_wishart :
+    condDistrib id (Quotient.mk'' : ConjMatrix p → MulAction.orbitRel.Quotient (O p) (ConjMatrix p))
+      (wishart n p) =ᵐ[(wishart n p).map Quotient.mk''] orbitSpaceKernel (O p) :=
+  condDistrib_ae_eq_orbitSpaceKernel (O p) (wishart n p)
+
+/-- **The uniform distribution on the orbit of a symmetric matrix `A` is the law of `U Λ Uᵀ`**,
+where `Λ` is the diagonal matrix of eigenvalues of `A` and `U` is Haar distributed on `O(p)`: the
+eigenvector matrix is uniform. -/
+theorem orbitKernel_eq_map_eigen (A : ConjMatrix p) (hA : (toMatrix A).IsHermitian) :
+    orbitKernel (O p) A =
+      (haarProb (O p)).map fun U ↦ U • toMatrix.symm (diagonal hA.eigenvalues) := by
+  have hdiag : toMatrix.symm (diagonal hA.eigenvalues) ∈ MulAction.orbit (O p) A := by
+    refine MulAction.mem_orbit_iff.2 ⟨hA.eigenvectorUnitary⁻¹, ?_⟩
+    apply toMatrix.injective
+    have h := hA.spectral_theorem
+    rw [Unitary.conjStarAlgAut_apply] at h
+    simp only [RCLike.ofReal_real_eq_id, Function.id_comp] at h
+    set U : Matrix (Fin p) (Fin p) ℝ := (hA.eigenvectorUnitary : Matrix (Fin p) (Fin p) ℝ)
+    have hinv : ((hA.eigenvectorUnitary⁻¹ : O p) : Matrix (Fin p) (Fin p) ℝ) = star U := rfl
+    have hU : star U * U = 1 := Matrix.mem_unitaryGroup_iff'.1 hA.eigenvectorUnitary.property
+    have hT : (star U)ᵀ = U := by
+      rw [Matrix.star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, transpose_transpose]
+    rw [toMatrix_smul, Equiv.apply_symm_apply, hinv, hT]
+    conv_lhs => rw [h]
+    simp only [← Matrix.mul_assoc, hU, Matrix.one_mul]
+    rw [Matrix.mul_assoc, hU, Matrix.mul_one]
+  rw [← orbitKernel_eq_of_mem_orbit (O p) hdiag, orbitKernel_apply]
+
+/-- The sample covariance matrix is symmetric. -/
+theorem isHermitian_sampleCov (R : Fin n → E p) : (toMatrix (sampleCov R)).IsHermitian := by
+  simp only [sampleCov, Equiv.apply_symm_apply, IsHermitian, conjTranspose_eq_transpose_of_trivial,
+    transpose_sum, transpose_vecMulVec]
+
+/-- **The eigenvectors of a Gaussian sample covariance matrix are uniformly distributed**: given
+the orbit of `S` (its eigenvalues `Λ`), the conditional distribution of `S` is the law of `U Λ Uᵀ`
+with `U` Haar distributed on `O(p)`. -/
+theorem orbitSpaceKernel_sampleCov (R : Fin n → E p) :
+    orbitSpaceKernel (O p) (Quotient.mk'' (sampleCov R)) =
+      (haarProb (O p)).map fun U ↦
+        U • toMatrix.symm (diagonal (isHermitian_sampleCov R).eigenvalues) :=
+  orbitKernel_eq_map_eigen _ _
 
 end ProbabilityTheory.OrthogonalGroup
