@@ -1967,6 +1967,25 @@ $P$ be a group transformation family of probability measures
   the supremum over $\Theta_0$; likewise for infima over $\Theta_1$.
 \end{proof}
 
+\begin{corollary}[Invariant maximin tests are maximin]
+  \label{cor:invariant-maximin}
+  \lean{ProbabilityTheory.iInf_lintegral_le_of_forall_isAlmostInvariant,
+    ProbabilityTheory.iInf_lintegral_le_of_forall_isAddAlmostInvariant}
+  \leanok
+  \uses{cor:hunt-stein-invariant}
+  In an invariant testing problem, let $\psi_0$ be maximin at level $\alpha$ among almost
+  invariant critical functions. Then every critical function $\varphi$ with
+  $\sup_{\Theta_0} E_\theta \varphi \le \alpha$ satisfies
+  $\inf_{\Theta_1} E_\theta \varphi \le \inf_{\Theta_1} E_\theta \psi_0$.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  Replace $\varphi$ by the almost invariant $\psi$ of Corollary~\ref{cor:hunt-stein-invariant}:
+  it has level $\alpha$, so its minimum power is at most that of $\psi_0$, and it is at least
+  that of $\varphi$.
+\end{proof}
+
 \section{Examples}
 
 \begin{example}[Testing the shape of a location family]
