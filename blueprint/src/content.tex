@@ -2065,6 +2065,84 @@ $P$ be a group transformation family of probability measures
   $P_\theta$, so it has the same expectations, and it is still bounded by $1$.
 \end{proof}
 
+\section{The estimation counterpart: the Pitman estimator is minimax}
+
+The averaging argument also works for estimation. For the translation group, average the risk
+over the Følner intervals $[-k, k]$ of the parameter instead of averaging a test over the group.
+
+\begin{lemma}[The window inequality]
+  \label{lem:window-inequality}
+  \lean{ProbabilityTheory.lintegral_indicator_risk_ge}
+  \leanok
+  Let $D : \mathbb{R} \to \mathbb{R}$ and a weight $w \ge 0$ be measurable, and suppose
+  $r \le \int_{-m}^{m} (b + v)^2 w(v)\, dv$ for every $b$. Then
+  \[
+    2(k - m)\, r \le \int_{-k}^{k} \int (D(\theta + g) - \theta)^2\, w(g)\, dg\, d\theta .
+  \]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Substitute $h = \theta + g$, exchange the integrals, and substitute $\theta = h - v$. For
+  $|h| \le k - m$ the range $\theta \in [-k, k]$ covers $v \in [-m, m]$, and the inner integral
+  is the window risk of the action $D(h) - h$, which is at least $r$.
+\end{proof}
+
+\begin{lemma}[Windows of a weight]
+  \label{lem:windows}
+  \lean{ProbabilityTheory.tendsto_weightedMean_indicator,
+    ProbabilityTheory.lintegral_window_le, ProbabilityTheory.lintegral_sq_le_liminf_window}
+  \leanok
+  Let $w \ge 0$ have finite mass and finite second moment, and let $w_m = w \mathbf{1}_{[-m, m]}$.
+  The window centre $-m(w_m)$ minimizes the window risk $b \mapsto \int (b + v)^2 w_m(v)\, dv$; the
+  centres $m(w_m)$ converge to $m(w)$; and the risk of the centre of $w$ is at most the lower limit
+  of the window risks of the window centres.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Minimality is the least squares lemma for $w_m$. The convergence of the centres follows from
+  dominated convergence for the mass and the first moment; a null weight is handled separately.
+  The last claim is Fatou's lemma.
+\end{proof}
+
+\begin{theorem}[The Pitman estimator is minimax]
+  \label{thm:pitman-minimax}
+  \lean{ProbabilityTheory.AddCrossSectionEquiv.risk_eq_lintegral_orbit,
+    ProbabilityTheory.AddCrossSectionEquiv.lintegral_windowRisk_le_iSup_risk,
+    ProbabilityTheory.AddCrossSectionEquiv.risk_pitman_le_iSup_risk}
+  \leanok
+  \uses{thm:pitman-mre, lem:window-inequality, lem:windows}
+  In the location model of Theorem~\ref{thm:pitman-mre}, with an s-finite base measure on the
+  cross-section, suppose that for almost every point of the cross-section the conditional weight
+  has finite mass and a finite second moment. Then for every measurable estimator $\delta$ and
+  every $\theta$,
+  \[
+    R(\theta, \text{Pitman}) \le \sup_{\theta'} R(\theta', \delta) .
+  \]
+  So the Pitman estimator is minimax as well as minimum risk equivariant (Girshick and Savage;
+  Lehmann and Casella, \S5.4).
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Write the risk of $\delta$ along orbits. By Lemma~\ref{lem:window-inequality} on each orbit,
+  $2(k - m) \int r_m\, d\tau \le \int_{-k}^{k} R(\theta, \delta)\, d\theta \le 2k \sup R(\cdot,
+  \delta)$, where $r_m$ is the window risk at the window centre. Letting $k \to \infty$ gives
+  $\int r_m\, d\tau \le \sup R(\cdot, \delta)$ for every $m$. By Lemma~\ref{lem:windows} and
+  Fatou's lemma, the Pitman risk $\int r\, d\tau$ is at most $\liminf_m \int r_m\, d\tau$.
+\end{proof}
+
+\begin{example}[The sample mean is minimax]
+  \label{ex:mean-minimax}
+  \lean{ProbabilityTheory.PitmanEstimatorExamples.stdNormalDensity_orbit_ne_top,
+    ProbabilityTheory.MinimaxExamples.risk_mean_le_iSup_risk}
+  \leanok
+  \uses{thm:pitman-minimax, ex:pitman-normal}
+  For $n + 1$ independent observations from $N(\theta, 1)$ the Pitman estimator is $\bar x$, so no
+  measurable estimator has a smaller maximum risk than $\bar x$ under squared error loss.
+\end{example}
+
 \section{Examples}
 
 \begin{example}[Testing the shape of a location family]

@@ -155,6 +155,8 @@ import Statlib.Invariance.Matrix.MatrixExamples
 import Statlib.Invariance.Matrix.OrthogonalGroup
 import Statlib.Invariance.MaximalInvariants
 import Statlib.Invariance.MaximalInvariants_Examples
+import Statlib.Invariance.Minimax
+import Statlib.Invariance.Minimax_Examples
 import Statlib.Invariance.MinimumRiskEquivariant
 import Statlib.Invariance.MinimumRiskEquivariant_Examples
 import Statlib.Invariance.OrbitDecomposition

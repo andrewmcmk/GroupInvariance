@@ -28,6 +28,8 @@ Main results formalized so far:
   * With an unknown scale, the location–scale Pitman estimator is MRE, and it is generalized Bayes
     for the right Haar prior dμ dσ/σ, not for the left Haar prior.
   * For compact groups, the equivariant Bayes rule is minimax.
+  * The Pitman estimator is minimax among all estimators (so is x̄ for the normal mean), by
+    averaging the risk over growing intervals of the translation group.
   * The MRE estimator ‖x‖²/(n+2) of a normal variance strictly dominates the maximum likelihood
     estimator.
 * **The Hunt–Stein theorem.** If the group carries an asymptotically right invariant sequence of

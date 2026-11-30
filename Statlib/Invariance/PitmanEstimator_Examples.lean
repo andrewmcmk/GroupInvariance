@@ -200,18 +200,13 @@ theorem pitman_stdNormalDensity (x : Fin (n + 1) → ℝ) :
   field_simp
   ring
 
-/-- **The sample mean is minimum risk equivariant** for estimating the mean of `N(θ, 1)` from
-`n + 1` observations under squared error loss. -/
-theorem isAddMRE_sampleMean :
-    IsAddMRE ℝ squaredErrorLoss
-      (addGroupFamily ((volume : Measure (Fin (n + 1) → ℝ)).withDensity stdNormalDensity))
-      mean := by
-  have hp : (translationCrossSection (n := n)).pitman stdNormalDensity = mean :=
-    funext pitman_stdNormalDensity
-  rw [← hp]
+/-- Along every translation orbit, the normal density has finite mass and finite second moment. -/
+theorem stdNormalDensity_orbit_ne_top (y : Fin n → ℝ) :
+    ∫⁻ g : ℝ, stdNormalDensity (g +ᵥ translationCrossSection.sec y) ≠ ∞ ∧
+      ∃ b₀ : ℝ, ∫⁻ g, ENNReal.ofReal ((b₀ + g) ^ 2) *
+        stdNormalDensity (g +ᵥ translationCrossSection.sec y) ≠ ∞ := by
   have hv : ((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) ≠ 0 := by positivity
-  refine translationCrossSection.isAddMRE_pitman_of_ae hasAddOrbitIntegral_volume
-    measurable_stdNormalDensity (Filter.Eventually.of_forall fun y ↦ ⟨?_, 0, ?_⟩)
+  refine ⟨?_, 0, ?_⟩
   · simp_rw [stdNormalDensity_vadd]
     rw [lintegral_const_mul _ (measurable_gaussianPDF _ _), lintegral_gaussianPDF_eq_one _ hv,
       mul_one]
@@ -230,6 +225,21 @@ theorem isAddMRE_sampleMean :
       (Filter.Eventually.of_forall fun g ↦ sq_nonneg g), gaussianReal_of_var_ne_zero _ hv,
       lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) (by fun_prop)] at hint
     simpa only [Pi.mul_apply, mul_comm] using hint
+
+/-- The Pitman estimator of the normal mean is the sample mean. -/
+theorem pitman_stdNormalDensity_eq_mean :
+    (translationCrossSection (n := n)).pitman stdNormalDensity = mean :=
+  funext pitman_stdNormalDensity
+
+/-- **The sample mean is minimum risk equivariant** for estimating the mean of `N(θ, 1)` from
+`n + 1` observations under squared error loss. -/
+theorem isAddMRE_sampleMean :
+    IsAddMRE ℝ squaredErrorLoss
+      (addGroupFamily ((volume : Measure (Fin (n + 1) → ℝ)).withDensity stdNormalDensity))
+      mean := by
+  rw [← pitman_stdNormalDensity_eq_mean]
+  exact translationCrossSection.isAddMRE_pitman_of_ae hasAddOrbitIntegral_volume
+    measurable_stdNormalDensity (Filter.Eventually.of_forall stdNormalDensity_orbit_ne_top)
 
 /-! ## The normal variance -/
 
