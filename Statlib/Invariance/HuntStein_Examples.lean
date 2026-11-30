@@ -19,8 +19,10 @@ by `c 𝟙` translates `ξ` by `c` (`isAddEquivariantFamily_shapeLocFamily`). Fo
 uniform distributions on growing intervals are asymptotically invariant
 (`AmenabilityExamples.isAddAsympRightInvariant_cond_Icc`), the Hunt–Stein theorem applies: **every
 test can be replaced by an almost translation invariant test with no larger size and no smaller
-minimum power** (`exists_isAddAlmostInvariant_shapeLocFamily`). So a maximin test can be sought
-among translation invariant tests, which depend on the data only through the maximal invariant
+minimum power** (`exists_isAddAlmostInvariant_shapeLocFamily`). Since Lebesgue measure on `ℝ` is
+translation invariant, the replacement can even be taken exactly invariant
+(`exists_isAddInvariantStatistic_shapeLocFamily`). So a maximin test can be sought among
+translation invariant tests, which depend on the data only through the maximal invariant
 `(x₂ - x₁, …, xₙ - x₁)`. This is the setting of Lehmann and Romano, §6.3 and §8.5.
 
 **Compact groups.** For a compact group the inverted Haar probability measure gives a constant
@@ -99,6 +101,28 @@ theorem exists_isAddAlmostInvariant_shapeLocFamily (Q : ι → Measure (Fin n �
   exists_isAddAlmostInvariant_of_vadd_mem (isAddEquivariantFamily_shapeLocFamily Q) volume
     (shapeLocFamily_absolutelyContinuous hQ) AmenabilityExamples.isAddAsympRightInvariant_cond_Icc
     hφ hφ1 (fun _ _ hp ↦ hp) (fun _ _ hp ↦ hp)
+
+/-- **An exactly translation invariant replacement.** Since Lebesgue measure on `ℝ` is translation
+invariant, the almost invariant test can be taken exactly invariant: `ψ (x + c 𝟙) = ψ x` for
+every `x` and `c`. So `ψ` is a function of the maximal invariant `(x₂ - x₁, …, xₙ - x₁)`. -/
+theorem exists_isAddInvariantStatistic_shapeLocFamily (Q : ι → Measure (Fin n → ℝ))
+    [∀ i, IsProbabilityMeasure (Q i)] (hQ : ∀ i, Q i ≪ volume) (H K : Set ι)
+    {φ : (Fin n → ℝ) → ℝ≥0∞} (hφ : Measurable φ) (hφ1 : ∀ x, φ x ≤ 1) :
+    ∃ ψ : (Fin n → ℝ) → ℝ≥0∞, Measurable ψ ∧ (∀ x, ψ x ≤ 1) ∧
+      IsAddInvariantStatistic ℝ ψ ∧
+      (⨆ p ∈ {p : ShapeLocation ι | p.1 ∈ H}, ∫⁻ x, ψ x ∂shapeLocFamily Q p) ≤
+        (⨆ p ∈ {p : ShapeLocation ι | p.1 ∈ H}, ∫⁻ x, φ x ∂shapeLocFamily Q p) ∧
+      (⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, φ x ∂shapeLocFamily Q p) ≤
+        ⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, ψ x ∂shapeLocFamily Q p := by
+  obtain ⟨ψ, hψm, hψ1, hψinv, hsize, hpow⟩ :=
+    exists_isAddAlmostInvariant_shapeLocFamily Q hQ H K hφ hφ1
+  obtain ⟨ψ', hψ'm, hψ'inv, hψ'le, hψ'ae⟩ :=
+    hψinv.exists_isAddInvariantStatistic_ae_eq_of_isAddLeftInvariant (volume : Measure ℝ) hψm
+  have heq (p : ShapeLocation ι) :
+      ∫⁻ x, ψ' x ∂shapeLocFamily Q p = ∫⁻ x, ψ x ∂shapeLocFamily Q p :=
+    lintegral_congr_ae (hψ'ae p)
+  exact ⟨ψ', hψ'm, hψ'le 1 hψ1, hψ'inv, (iSup₂_mono fun p _ ↦ (heq p).le).trans hsize,
+    hpow.trans (iInf₂_mono fun p _ ↦ (heq p).ge)⟩
 
 /-- An almost invariant test is unchanged by a common shift of all observations, for almost every
 sample under every member of the family. -/

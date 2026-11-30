@@ -1986,15 +1986,79 @@ $P$ be a group transformation family of probability measures
   that of $\varphi$.
 \end{proof}
 
+\section{From almost invariant to invariant}
+
+\begin{theorem}[Almost invariant functions are equivalent to invariant ones]
+  \label{thm:almost-invariant-invariant}
+  \lean{ProbabilityTheory.IsAlmostInvariant.exists_isInvariantStatistic_ae_eq,
+    ProbabilityTheory.IsAddAlmostInvariant.exists_isAddInvariantStatistic_ae_eq}
+  \leanok
+  \uses{def:almost-invariant, def:invariant-statistic}
+  Let $\lambda$ be a probability measure on $G$ whose null sets are preserved by right
+  translations. Then every measurable almost invariant $\varphi \ge 0$ agrees, $P_\theta$-almost
+  everywhere for every $\theta$, with a measurable invariant $\varphi'$; every upper bound of
+  $\varphi$ is an upper bound of $\varphi'$. No assumption is made on the family $P$ beyond
+  s-finiteness (Lehmann and Romano, Theorem~6.5.1).
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Let $\bar\varphi(x) = \int \varphi(g x)\, d\lambda(g)$, and let $M$ be the measurable set of
+  $x$ for which $\varphi(g x) = \bar\varphi(x)$ for $\lambda$-almost every $g$. If $x \in M$,
+  then $\varphi(g h x) = \varphi((gh) x) = \bar\varphi(x)$ for $\lambda$-almost every $g$,
+  because right translation by $h$ preserves $\lambda$-null sets; so $hx \in M$ and
+  $\bar\varphi(hx) = \bar\varphi(x)$. Hence $M$ is invariant, and so is
+  $\varphi' = \mathbf{1}_M \bar\varphi$. For a fixed $\theta$, almost invariance and Fubini on
+  $P_\theta \otimes \lambda$ give, for $P_\theta$-almost every $x$, $\varphi(g x) = \varphi(x)$
+  for $\lambda$-almost every $g$; then $\bar\varphi(x) = \varphi(x)$ and $x \in M$, so
+  $\varphi'(x) = \varphi(x)$.
+\end{proof}
+
+\begin{corollary}[Groups with a left invariant measure]
+  \label{cor:almost-invariant-haar}
+  \lean{ProbabilityTheory.IsAlmostInvariant.exists_isInvariantStatistic_ae_eq_of_isMulLeftInvariant,
+    ProbabilityTheory.IsAddAlmostInvariant.exists_isAddInvariantStatistic_ae_eq_of_isAddLeftInvariant}
+  \leanok
+  \uses{thm:almost-invariant-invariant}
+  The conclusion holds whenever $G$ carries a nonzero s-finite left invariant measure $\mu$, for
+  example a Haar measure on a $\sigma$-compact locally compact group.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  Right translations preserve the null sets of a left invariant measure. Apply
+  Theorem~\ref{thm:almost-invariant-invariant} to a probability measure equivalent to $\mu$
+  (Mathlib's \texttt{Measure.toFinite}).
+\end{proof}
+
+\begin{corollary}[Hunt--Stein with an invariant test]
+  \label{cor:hunt-stein-exact}
+  \lean{ProbabilityTheory.exists_isInvariantStatistic_iInf_le_lintegral_le_iSup,
+    ProbabilityTheory.exists_isAddInvariantStatistic_iInf_le_lintegral_le_iSup}
+  \leanok
+  \uses{thm:hunt-stein, cor:almost-invariant-haar}
+  If moreover $G$ carries a nonzero s-finite left invariant measure, the critical function
+  $\psi$ of Theorem~\ref{thm:hunt-stein} can be taken invariant: $\psi(g x) = \psi(x)$ for all
+  $g$ and $x$.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  Replace the almost invariant $\psi$ by the invariant function of
+  Corollary~\ref{cor:almost-invariant-haar}. It agrees with $\psi$ almost everywhere under every
+  $P_\theta$, so it has the same expectations, and it is still bounded by $1$.
+\end{proof}
+
 \section{Examples}
 
 \begin{example}[Testing the shape of a location family]
   \label{ex:hunt-stein-shape}
   \lean{ProbabilityTheory.HuntSteinExamples.isAddEquivariantFamily_shapeLocFamily,
     ProbabilityTheory.HuntSteinExamples.shapeLocFamily_absolutelyContinuous,
-    ProbabilityTheory.HuntSteinExamples.exists_isAddAlmostInvariant_shapeLocFamily}
+    ProbabilityTheory.HuntSteinExamples.exists_isAddAlmostInvariant_shapeLocFamily,
+    ProbabilityTheory.HuntSteinExamples.exists_isAddInvariantStatistic_shapeLocFamily}
   \leanok
-  \uses{cor:hunt-stein-invariant, ex:real-foelner}
+  \uses{cor:hunt-stein-invariant, ex:real-foelner, cor:almost-invariant-haar}
   Observe $X = \xi \mathbf{1} + \varepsilon \in \mathbb{R}^n$, where the location $\xi$ is a
   nuisance parameter and the noise $\varepsilon$ has one of the shapes $Q_i$, $i \in \iota$, each
   with a density (for example, normal against Cauchy noise). Translating the data by
@@ -2002,7 +2066,8 @@ $P$ be a group transformation family of probability measures
   family. A hypothesis $i \in H$ against an alternative $i \in K$ about the shape alone is
   invariant. By Example~\ref{ex:real-foelner} and Corollary~\ref{cor:hunt-stein-invariant},
   every test can be replaced by an almost translation invariant test with no larger size and no
-  smaller minimum power. So the search for a maximin test reduces to tests that depend on the
+  smaller minimum power, and by Corollary~\ref{cor:almost-invariant-haar} (Lebesgue measure
+  on $\mathbb{R}$ is translation invariant) even by an exactly invariant one. So the search for a maximin test reduces to tests that depend on the
   data only through the maximal invariant $(x_2 - x_1, \dots, x_n - x_1)$ (Lehmann and Romano,
   \S6.3).
 \end{example}
