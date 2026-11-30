@@ -1758,6 +1758,245 @@ Lean file:
   $1$, is the Gaussian integral $\int_{\mathbb{R}^n} e^{-\|x\|^2/2}\, dx = (2\pi)^{n/2}$.
 \end{proof}
 
+\chapter{The Hunt--Stein theorem}
+
+The Hunt--Stein theorem says that in an invariant testing problem nothing is lost by restricting
+to invariant tests, provided the group is amenable. For a compact group one averages a test over
+the Haar probability measure. For a non-compact group such as $\mathbb{R}$ there is no invariant
+probability measure, and one averages instead over a sequence of probability measures that is
+only asymptotically invariant, then passes to a limit. We follow Lehmann's statement
+(\emph{Testing Statistical Hypotheses}, 1959, Lemma~2 p.~332 and Theorem~3 p.~336; Lehmann and
+Romano, \S8.5; quoted in Eaton and George, 2021, Theorem~2.1). Only critical functions appear:
+the theorem uses no other testing theory.
+
+\section{Asymptotically right invariant sequences}
+
+\begin{definition}[Asymptotically right invariant sequence]
+  \label{def:asymp-right-invariant}
+  \lean{ProbabilityTheory.IsAsympRightInvariant, ProbabilityTheory.IsAddAsympRightInvariant}
+  \leanok
+  A sequence $(\nu_k)$ of probability measures on a measurable group $G$ is
+  \emph{asymptotically right invariant} if for every $g \in G$ and every measurable
+  $B \subseteq G$,
+  \[
+    \nu_k(B g) - \nu_k(B) \to 0 .
+  \]
+  In Lean this is stated with preimages, $\nu_k((\cdot\, g)^{-1}(B)) - \nu_k(B) \to 0$; since
+  $g$ ranges over the whole group, the two forms are equivalent.
+\end{definition}
+
+\begin{lemma}[Setwise convergence gives convergence of integrals]
+  \label{lem:setwise-integral}
+  \lean{ProbabilityTheory.tendsto_integral_sub_of_tendsto_measureReal_sub}
+  \leanok
+  Let $(\mu_k)$ and $(\nu_k)$ be probability measures with $\mu_k(B) - \nu_k(B) \to 0$ for every
+  measurable $B$. Then $\int f\, d\mu_k - \int f\, d\nu_k \to 0$ for every measurable
+  $f$ with values in $[0, 1]$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  By the layer cake formula, $\int f\, d\mu = \int_0^1 \mu\{f > t\}\, dt$ for every probability
+  measure $\mu$. The difference of the integrands tends to $0$ for each $t$ and is bounded by
+  $2$, so dominated convergence on $(0, 1]$ applies.
+\end{proof}
+
+\begin{corollary}[Asymptotic invariance of integrals]
+  \label{cor:asymp-invariant-integral}
+  \lean{ProbabilityTheory.IsAsympRightInvariant.tendsto_lintegral_comp_mul_right_sub}
+  \leanok
+  \uses{def:asymp-right-invariant, lem:setwise-integral}
+  If $(\nu_k)$ is asymptotically right invariant and $f$ is measurable with values in $[0, 1]$,
+  then $\int f(g h)\, d\nu_k(g) - \int f\, d\nu_k \to 0$ for every $h \in G$.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  Apply Lemma~\ref{lem:setwise-integral} to $\mu_k$, the image of $\nu_k$ under
+  $g \mapsto g h$.
+\end{proof}
+
+\begin{theorem}[Følner sequences]
+  \label{thm:foelner-asymp}
+  \lean{ProbabilityTheory.isAsympRightInvariant_of_isFoelner}
+  \leanok
+  \uses{def:asymp-right-invariant}
+  Let $\mu$ be a right invariant measure on $G$, and let $(F_k)$ be a Følner sequence for the
+  right action of $G$ on itself: $0 < \mu(F_k) < \infty$ and
+  $\mu(F_k g \,\triangle\, F_k) / \mu(F_k) \to 0$ for every $g$. Then the normalized
+  restrictions $\mu(\cdot \mid F_k)$ are asymptotically right invariant.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  By right invariance, $\mu(Bg \cap F_k) = \mu(B \cap F_k g^{-1})$, so
+  $|\nu_k(Bg) - \nu_k(B)| \le \mu(F_k g^{-1} \triangle F_k) / \mu(F_k)$. Mathlib's Følner
+  sets use the left action, so we apply them to the opposite group $G^{\mathrm{op}}$.
+\end{proof}
+
+\begin{theorem}[Compact groups]
+  \label{thm:compact-asymp}
+  \lean{ProbabilityTheory.isAsympRightInvariant_const,
+    ProbabilityTheory.AmenabilityExamples.isAsympRightInvariant_haarProb_inv}
+  \leanok
+  \uses{def:asymp-right-invariant, def:haar-prob}
+  A right invariant probability measure gives a constant asymptotically right invariant
+  sequence. On a compact group, the inverted Haar probability measure is such a measure.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  The differences vanish identically.
+\end{proof}
+
+\begin{example}[The real line]
+  \label{ex:real-foelner}
+  \lean{ProbabilityTheory.AmenabilityExamples.isAddFoelner_Icc,
+    ProbabilityTheory.AmenabilityExamples.isAddAsympRightInvariant_cond_Icc}
+  \leanok
+  \uses{thm:foelner-asymp}
+  The intervals $F_k = [-(k+1), k+1]$ are a Følner sequence for translations of $\mathbb{R}$:
+  $F_k + c$ differs from $F_k$ by two intervals of length $|c|$, while $|F_k| = 2(k+1)$. Hence
+  the uniform distributions on $F_k$ are asymptotically invariant.
+\end{example}
+
+\section{The Hunt--Stein theorem}
+
+Let $G$ act measurably on the sample space $\Omega$ and act on the parameter space $\Theta$. Let
+$P$ be a group transformation family of probability measures
+(Definition~\ref{def:equivariant-family}), dominated by an s-finite measure $\mu$. A
+\emph{critical function} is a measurable $\varphi : \Omega \to [0, 1]$.
+
+\begin{definition}[Almost invariant function]
+  \label{def:almost-invariant}
+  \lean{ProbabilityTheory.IsAlmostInvariant, ProbabilityTheory.IsAddAlmostInvariant}
+  \leanok
+  A function $\psi$ on $\Omega$ is \emph{almost invariant} if for every $g \in G$ and every
+  $\theta \in \Theta$, $\psi(g x) = \psi(x)$ for $P_\theta$-almost every $x$.
+\end{definition}
+
+\begin{remark}[Null sets of the family]
+  \label{rem:almost-invariant-null-sets}
+  The null sets are those of the family, not of the dominating measure $\mu$. With $\mu$-null
+  sets one would need $\mu$ to be quasi-invariant; with the family's null sets the Hunt--Stein
+  theorem needs no assumption on $\mu$ beyond s-finiteness.
+\end{remark}
+
+\begin{lemma}[Averaging over the group]
+  \label{lem:hs-averaging}
+  \lean{ProbabilityTheory.IsEquivariantFamily.lintegral_lintegral_smul,
+    ProbabilityTheory.measurable_lintegral_smul}
+  \leanok
+  \uses{def:equivariant-family}
+  For an s-finite measure $\nu$ on $G$ and a measurable $\varphi \ge 0$, the average
+  $x \mapsto \int \varphi(g x)\, d\nu(g)$ is measurable and
+  \[
+    E_\theta \int \varphi(g X)\, d\nu(g) = \int E_{g\theta}\, \varphi \; d\nu(g).
+  \]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Tonelli's theorem, and $E_\theta\, \varphi(gX) = E_{g\theta}\, \varphi$ by equivariance.
+\end{proof}
+
+\begin{theorem}[The Hunt--Stein theorem]
+  \label{thm:hunt-stein}
+  \lean{ProbabilityTheory.exists_isAlmostInvariant_iInf_le_lintegral_le_iSup,
+    ProbabilityTheory.exists_isAddAlmostInvariant_iInf_le_lintegral_le_iSup}
+  \leanok
+  \uses{def:asymp-right-invariant, def:almost-invariant, lem:hs-averaging,
+    cor:asymp-invariant-integral}
+  Suppose $G$ carries an asymptotically right invariant sequence of probability measures. Then
+  for every critical function $\varphi$ there is an almost invariant critical function $\psi$
+  such that for every $\theta \in \Theta$,
+  \[
+    \inf_{g \in G} E_{g\theta}\, \varphi \;\le\; E_\theta\, \psi \;\le\;
+    \sup_{g \in G} E_{g\theta}\, \varphi .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Let $\psi_k(x) = \int \varphi(g x)\, d\nu_k(g)$. By Lemma~\ref{lem:hs-averaging},
+  $E_\theta \psi_k = \int E_{g\theta} \varphi\, d\nu_k(g)$ lies between the infimum and the
+  supremum over the orbit. By Corollary~\ref{cor:asymp-invariant-integral} applied to
+  $g \mapsto \varphi(g x)$, $\psi_k(h x) - \psi_k(x) \to 0$ for every $x$ and $h$. Let
+  $\varepsilon_n(x, h) = \sup_{j \ge n} |\psi_j(hx) - \psi_j(x)|$, which tends to $0$.
+
+  By the Komlós lemma, some forward convex combinations $Y_n$ of $\psi_n, \psi_{n+1}, \dots$
+  converge $\mu$-almost everywhere. The set of critical functions $Z$ that satisfy the bounds on
+  $E_\theta Z$ and $|Z(hx) - Z(x)| \le \varepsilon_n(x, h)$ is convex and contains every
+  $\psi_j$ with $j \ge n$, so it contains $Y_n$. Let $\psi = \min(\lim Y_n, 1)$. Since
+  $P_\theta \ll \mu$, $Y_n \to \psi$ $P_\theta$-almost everywhere, and the bounds on
+  $E_\theta \psi$ follow by dominated convergence. For almost invariance, fix $h$ and $\theta$:
+  $Y_n \to \psi$ at $x$ for $P_\theta$-almost every $x$, and at $hx$ because
+  $P_\theta(h^{-1} N) = P_{h\theta}(N) = 0$ for the exceptional set $N$. At such $x$,
+  $|\psi(hx) - \psi(x)| \le \lim \varepsilon_n(x, h) = 0$.
+\end{proof}
+
+\begin{remark}[Komlós instead of weak compactness]
+  \label{rem:komlos-vs-weak}
+  Lehmann takes a weak$^*$ limit point of the $\psi_k$ in $L^\infty(\mu)$, which needs a
+  separability argument to obtain almost invariance. The Komlós lemma gives almost everywhere
+  convergence of convex combinations directly, and the convex combinations are again averages,
+  over convex combinations of the $\nu_k$, which are still asymptotically invariant.
+\end{remark}
+
+\begin{corollary}[Invariant testing problems]
+  \label{cor:hunt-stein-invariant}
+  \lean{ProbabilityTheory.exists_isAlmostInvariant_of_smul_mem,
+    ProbabilityTheory.exists_isAddAlmostInvariant_of_vadd_mem}
+  \leanok
+  \uses{thm:hunt-stein}
+  If the hypothesis $\Theta_0$ and the alternative $\Theta_1$ are invariant, then every critical
+  function $\varphi$ can be replaced by an almost invariant critical function $\psi$ with
+  \[
+    \sup_{\Theta_0} E_\theta\, \psi \le \sup_{\Theta_0} E_\theta\, \varphi ,
+    \qquad
+    \inf_{\Theta_1} E_\theta\, \varphi \le \inf_{\Theta_1} E_\theta\, \psi .
+  \]
+  So $\psi$ has level $\alpha$ whenever $\varphi$ does, and its minimum power over the
+  alternative is at least that of $\varphi$. In particular, a test that is maximin among almost
+  invariant tests is maximin among all tests.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  The orbit of a point of $\Theta_0$ stays in $\Theta_0$, so the orbitwise supremum is at most
+  the supremum over $\Theta_0$; likewise for infima over $\Theta_1$.
+\end{proof}
+
+\section{Examples}
+
+\begin{example}[Testing the shape of a location family]
+  \label{ex:hunt-stein-shape}
+  \lean{ProbabilityTheory.HuntSteinExamples.isAddEquivariantFamily_shapeLocFamily,
+    ProbabilityTheory.HuntSteinExamples.shapeLocFamily_absolutelyContinuous,
+    ProbabilityTheory.HuntSteinExamples.exists_isAddAlmostInvariant_shapeLocFamily}
+  \leanok
+  \uses{cor:hunt-stein-invariant, ex:real-foelner}
+  Observe $X = \xi \mathbf{1} + \varepsilon \in \mathbb{R}^n$, where the location $\xi$ is a
+  nuisance parameter and the noise $\varepsilon$ has one of the shapes $Q_i$, $i \in \iota$, each
+  with a density (for example, normal against Cauchy noise). Translating the data by
+  $c \mathbf{1}$ translates $\xi$ by $c$, and Lebesgue measure dominates every member of the
+  family. A hypothesis $i \in H$ against an alternative $i \in K$ about the shape alone is
+  invariant. By Example~\ref{ex:real-foelner} and Corollary~\ref{cor:hunt-stein-invariant},
+  every test can be replaced by an almost translation invariant test with no larger size and no
+  smaller minimum power. So the search for a maximin test reduces to tests that depend on the
+  data only through the maximal invariant $(x_2 - x_1, \dots, x_n - x_1)$ (Lehmann and Romano,
+  \S6.3).
+\end{example}
+
+\begin{example}[Compact groups]
+  \label{ex:hunt-stein-compact}
+  \lean{ProbabilityTheory.HuntSteinExamples.exists_isAlmostInvariant_of_compact}
+  \leanok
+  \uses{thm:hunt-stein, thm:compact-asymp}
+  For a compact group, Theorem~\ref{thm:hunt-stein} holds for every group transformation
+  family, using the constant sequence of Theorem~\ref{thm:compact-asymp}.
+\end{example}
+
 \chapter{Multivariate examples (fork-only)}
 
 Lean files: \texttt{Statlib/\allowbreak Invariance/\allowbreak Matrix/\allowbreak OrthogonalGroup.lean} (the group) and

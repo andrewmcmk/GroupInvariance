@@ -9,8 +9,8 @@ usemathjax: true
 # Group Invariance in Statistics
 
 A Lean 4 formalization, built on Mathlib, of the use of group invariance in statistics: group
-transformation families, maximal invariants, Haar measure and orbit decompositions, and minimum risk
-equivariant estimation.
+transformation families, maximal invariants, Haar measure and orbit decompositions, minimum risk
+equivariant estimation, and the Hunt–Stein theorem.
 
 Main results formalized so far:
 
@@ -30,6 +30,11 @@ Main results formalized so far:
   * For compact groups, the equivariant Bayes rule is minimax.
   * The MRE estimator ‖x‖²/(n+2) of a normal variance strictly dominates the maximum likelihood
     estimator.
+* **The Hunt–Stein theorem.** If the group carries an asymptotically right invariant sequence of
+  probability measures (any compact group; ℝ, via Følner intervals), every test can be replaced by
+  an almost invariant test with no larger size and no smaller minimum power. The proof replaces the
+  weak-compactness step with the Komlós lemma. Example: testing the shape of a location family with
+  an unknown location.
 * **Multivariate examples.**
   * The polar factor of a Gaussian matrix is uniform on the Stiefel manifold (the SVD in law).
   * The eigenvectors of a Gaussian sample covariance matrix are uniform on the orthogonal group.

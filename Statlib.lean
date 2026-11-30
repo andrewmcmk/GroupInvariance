@@ -138,10 +138,14 @@ import Statlib.ForMathlib.Probability.StrongLaw
 import Statlib.ForMathlib.Topology.Order.MonotoneConvergence
 import Statlib.Inference.Inference
 import Statlib.Inference.QMD
+import Statlib.Invariance.Amenability
+import Statlib.Invariance.Amenability_Examples
 import Statlib.Invariance.CrossSection
 import Statlib.Invariance.CrossSection_Examples
 import Statlib.Invariance.EquivariantEstimation
 import Statlib.Invariance.EquivariantEstimation_Examples
+import Statlib.Invariance.HuntStein
+import Statlib.Invariance.HuntStein_Examples
 import Statlib.Invariance.LocationScale
 import Statlib.Invariance.LocationScaleHaar
 import Statlib.Invariance.LocationScaleHaar_Examples
