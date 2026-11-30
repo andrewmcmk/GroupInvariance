@@ -31,10 +31,14 @@ Main results formalized so far:
   * The MRE estimator ‖x‖²/(n+2) of a normal variance strictly dominates the maximum likelihood
     estimator.
 * **The Hunt–Stein theorem.** If the group carries an asymptotically right invariant sequence of
-  probability measures (any compact group; ℝ, via Følner intervals), every test can be replaced by
-  an almost invariant test with no larger size and no smaller minimum power. The proof replaces the
-  weak-compactness step with the Komlós lemma. Example: testing the shape of a location family with
-  an unknown location.
+  probability measures, every test can be replaced by an almost invariant test with no larger size
+  and no smaller minimum power. The proof replaces the weak-compactness step with the Komlós lemma.
+  * Almost invariant tests are a.e. equal to invariant ones (via Haar measure), and a test that is
+    maximin among invariant tests is maximin.
+  * Amenability examples: compact groups, ℝ, and the (non-unimodular) location–scale group, through
+    explicit Følner sequences.
+  * Example: testing the shape of a distribution when the location, or the location and scale,
+    are unknown.
 * **Multivariate examples.**
   * The polar factor of a Gaussian matrix is uniform on the Stiefel manifold (the SVD in law).
   * The eigenvectors of a Gaussian sample covariance matrix are uniform on the orthogonal group.

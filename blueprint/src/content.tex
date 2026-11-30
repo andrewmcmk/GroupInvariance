@@ -1860,6 +1860,22 @@ the theorem uses no other testing theory.
   the uniform distributions on $F_k$ are asymptotically invariant.
 \end{example}
 
+\begin{example}[The location--scale group]
+  \label{ex:locscale-foelner}
+  \lean{ProbabilityTheory.AmenabilityExamples.logCoords_symm_preimage_symmDiff_subset,
+    ProbabilityTheory.AmenabilityExamples.isFoelner_lsBox,
+    ProbabilityTheory.AmenabilityExamples.isAsympRightInvariant_cond_lsBox}
+  \leanok
+  \uses{thm:foelner-asymp, def:locscale}
+  The location--scale group is amenable but not unimodular. In logarithmic coordinates
+  $(a, u) = (a, \log b)$ its right Haar measure is Lebesgue measure, and right multiplication by
+  $(c, s)$ is the shear $(a, u) \mapsto (a + e^u c, u + \log s)$. Let $K = k + 1$ and let $F_k$
+  be the box $|a| \le e^{2K}$, $|u| \le K$. The shift of $u$ changes $F_k$ by two strips of
+  relative measure $|\log s| / K$; the shift of $a$, at most $e^K |c|$ on the box, changes it by
+  two strips of relative measure $e^K |c| / e^{2K}$. So $(F_k)$ is a right Følner sequence, and
+  the normalized right Haar measures of the boxes are asymptotically right invariant.
+\end{example}
+
 \section{The Hunt--Stein theorem}
 
 Let $G$ act measurably on the sample space $\Omega$ and act on the parameter space $\Theta$. Let
@@ -2070,6 +2086,24 @@ $P$ be a group transformation family of probability measures
   on $\mathbb{R}$ is translation invariant) even by an exactly invariant one. So the search for a maximin test reduces to tests that depend on the
   data only through the maximal invariant $(x_2 - x_1, \dots, x_n - x_1)$ (Lehmann and Romano,
   \S6.3).
+\end{example}
+
+\begin{example}[Testing the shape of a location--scale family]
+  \label{ex:hunt-stein-shape-locscale}
+  \lean{ProbabilityTheory.HuntSteinExamples.isEquivariantFamily_shapeLocScaleFamily,
+    ProbabilityTheory.HuntSteinExamples.quasiMeasurePreserving_locScale_smul,
+    ProbabilityTheory.HuntSteinExamples.shapeLocScaleFamily_absolutelyContinuous,
+    ProbabilityTheory.HuntSteinExamples.exists_isInvariantStatistic_shapeLocScaleFamily}
+  \leanok
+  \uses{cor:hunt-stein-invariant, cor:almost-invariant-haar, ex:locscale-foelner}
+  Now let both the location and the scale be unknown: $X = a \mathbf{1} + b\, \varepsilon$ with
+  $b > 0$ and $\varepsilon \sim Q_i$. Affine maps with $b > 0$ preserve Lebesgue null sets, so the
+  family is dominated, and the location--scale group is amenable by
+  Example~\ref{ex:locscale-foelner}. With its left Haar measure,
+  Corollaries~\ref{cor:hunt-stein-invariant} and~\ref{cor:almost-invariant-haar} give, for every
+  test of a hypothesis about the shape, an exactly location--scale invariant test with no larger
+  size and no smaller minimum power. Such a test depends on the data only through the maximal
+  invariant $(x - x_1 \mathbf{1}) / |x_2 - x_1|$ on $\{x_1 \ne x_2\}$.
 \end{example}
 
 \begin{example}[Compact groups]
