@@ -147,6 +147,8 @@ import Statlib.Invariance.CrossSection_Examples
 import Statlib.Invariance.EquivariantEstimation
 import Statlib.Invariance.EquivariantEstimation_Examples
 import Statlib.Invariance.HuntStein
+import Statlib.Invariance.HuntSteinEstimation
+import Statlib.Invariance.HuntSteinEstimation_Examples
 import Statlib.Invariance.HuntStein_Examples
 import Statlib.Invariance.LocationScale
 import Statlib.Invariance.LocationScaleHaar

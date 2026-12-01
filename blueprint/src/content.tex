@@ -2292,6 +2292,139 @@ over the Følner intervals $[-k, k]$ of the parameter instead of averaging a tes
   measurable estimator has a smaller maximum risk than $\bar x$ under squared error loss.
 \end{example}
 
+\section{Hunt--Stein for estimation on general groups}
+
+The argument of the previous section extends to any group acting freely with a cross-section,
+with no unimodularity: average the risk of an arbitrary rule against the normalized
+\emph{right} Haar measure of a growing set $F_k$, while $\rho$ remains the measure along the
+orbits.
+
+\begin{definition}[Window conditional risk]
+  \label{def:window-cond-risk}
+  \lean{ProbabilityTheory.windowCondRisk}
+  \leanok
+  \uses{def:cond-risk}
+  For a set $C \subseteq G$, the conditional risk restricted to the window $C$ is
+  $\int_C \ell(g^{-1}, b)\, f(g\, s(y))\, \chi(g)\, d\rho(g)$.
+\end{definition}
+
+\begin{lemma}[The window bound on one orbit]
+  \label{lem:window-bound-orbit}
+  \lean{ProbabilityTheory.risk_eq_lintegral_orbit_smul,
+    ProbabilityTheory.measure_mul_iInf_windowCondRisk_le}
+  \leanok
+  \uses{def:window-cond-risk, def:risk, def:invariant-loss}
+  Let $\rho_R$ be right invariant, and suppose $h c^{-1} \in F$ for all $h \in S$ and
+  $c \in C$. Then $\rho_R(S) \inf_b (\text{window risk on } C \text{ at } b)$ is at most the
+  $\rho_R$-integral over $\theta \in F$ of the risk of $\delta$ along the orbit of $y$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  By invariance of the loss, the risk of $\delta$ along the orbit at $\theta$ is
+  $\int \ell(g^{-1}, D(\theta g))\, w(g)\, d\rho(g)$ with $D(h) = h^{-1} \delta(h\, s(y))$. Exchange
+  the integrals, substitute $\theta \mapsto \theta g^{-1}$ (right invariance of $\rho_R$), and
+  exchange back. For $h \in S$ and $g \in C$ the indicator of $h g^{-1} \in F$ is one, and the
+  integral over $g \in C$ is a window risk at the action $D(h)$.
+\end{proof}
+
+\begin{theorem}[The window bound]
+  \label{thm:window-bound}
+  \lean{ProbabilityTheory.lintegral_iInf_windowCondRisk_le_iSup_risk}
+  \leanok
+  \uses{lem:window-bound-orbit}
+  Suppose the sets $S_k$ fill out the sets $F_k$ in right Haar measure,
+  $\rho_R(S_k) / \rho_R(F_k) \to 1$ (a \emph{strong Følner} condition). Then for every measurable
+  rule $\delta$,
+  \[
+    \int \inf_b (\text{window risk on } C \text{ at } b)\, d\tau(y) \le \sup_\theta R(\theta,
+    \delta) .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Integrate Lemma~\ref{lem:window-bound-orbit} over $y$ and bound the risk by its supremum:
+  $\rho_R(S_k) \int r_C\, d\tau \le \rho_R(F_k) \sup_\theta R(\theta, \delta)$. Divide by
+  $\rho_R(F_k)$ and let $k \to \infty$.
+\end{proof}
+
+\begin{corollary}[Minimaxity of an equivariant rule]
+  \label{cor:minimax-windows}
+  \lean{ProbabilityTheory.risk_le_iSup_risk_of_windows}
+  \leanok
+  \uses{thm:window-bound, thm:constant-risk}
+  If the integrated minimal window risks of windows $C_m$ approach the risk of an equivariant
+  rule $d$, then $d$ is minimax.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+  The risk of $d$ is the integrated conditional risk, which is at most the supremum over $m$ of
+  the integrated window risks; each of these is at most $\sup_\theta R(\theta, \delta)$.
+\end{proof}
+
+\begin{lemma}[Strong Følner windows of the location--scale group]
+  \label{lem:locscale-strong-foelner}
+  \lean{ProbabilityTheory.AmenabilityExamples.lsWindow,
+    ProbabilityTheory.AmenabilityExamples.lsInner,
+    ProbabilityTheory.AmenabilityExamples.mul_inv_mem_lsBox,
+    ProbabilityTheory.AmenabilityExamples.eventually_mem_lsWindow,
+    ProbabilityTheory.AmenabilityExamples.tendsto_rightHaar_lsInner_div}
+  \leanok
+  \uses{ex:locscale-foelner}
+  Let $C_m = \{|a| \le m, |\log b| \le m\}$ and let $S_{m,k}$ be the box
+  $|a| \le e^{2K} - m e^K$, $|\log b| \le K - m$ inside the $k$-th Følner box. Then
+  $h c^{-1}$ lies in the Følner box for $h \in S_{m,k}$ and $c \in C_m$, the windows exhaust the
+  group, and the right Haar measure of $S_{m,k}$ divided by that of the Følner box tends to $1$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  In logarithmic coordinates $h c^{-1} = (a - e^{u - v} c_a, u - v)$, and $e^{u - v} \le e^K$.
+  The ratio of the areas is $(1 - m e^{-K})(1 - m / K) \to 1$.
+\end{proof}
+
+\begin{lemma}[Windowed least squares]
+  \label{lem:windowed-least-squares}
+  \lean{ProbabilityTheory.HuntSteinEstimationExamples.lsqCoeff,
+    ProbabilityTheory.HuntSteinEstimationExamples.tendsto_lsqCoeff_restrict,
+    ProbabilityTheory.HuntSteinEstimationExamples.lintegral_sq_le_liminf_restrict}
+  \leanok
+  If $u^2$ and $v^2$ are integrable and the windows $C_j$ eventually contain every point, the least
+  squares coefficients $-\int_{C_j} u v / \int_{C_j} u^2$ converge to $-\int u v / \int u^2$, and the
+  least squares risk is at most the lower limit of the window least squares risks.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Dominated convergence for the two integrals (a null denominator is handled separately), then
+  Fatou's lemma.
+\end{proof}
+
+\begin{theorem}[The location--scale Pitman estimator is minimax]
+  \label{thm:ls-pitman-minimax}
+  \lean{ProbabilityTheory.HuntSteinEstimationExamples.windowCondRisk_ls,
+    ProbabilityTheory.HuntSteinEstimationExamples.lsWindowOffset,
+    ProbabilityTheory.HuntSteinEstimationExamples.lsWindowRisk,
+    ProbabilityTheory.HuntSteinEstimationExamples.risk_lsPitman_le_iSup_risk}
+  \leanok
+  \uses{cor:minimax-windows, lem:locscale-strong-foelner, lem:windowed-least-squares,
+    ex:mre-location-scale}
+  For estimating $\mu$ under the loss $(a - \mu)^2 / \sigma^2$, if the orbit weights have finite
+  second moments, the risk of the location--scale Pitman estimator is at most the maximum risk of
+  every measurable estimator (Kiefer, 1957). The location--scale group is neither compact nor
+  unimodular.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  On each window the minimal conditional risk is a weighted least squares risk, attained at a
+  window offset. By Lemma~\ref{lem:windowed-least-squares} and Fatou's lemma in $y$, the risk of
+  the Pitman estimator is at most the supremum of the integrated minimal window risks. Apply
+  Corollary~\ref{cor:minimax-windows} with Lemma~\ref{lem:locscale-strong-foelner}.
+\end{proof}
+
 \section{Examples}
 
 \begin{example}[Testing the shape of a location family]

@@ -347,6 +347,106 @@ theorem isAsympRightInvariant_cond_lsBox :
     IsAsympRightInvariant fun k ↦ rightHaar[|lsBox k] :=
   isAsympRightInvariant_of_isFoelner isFoelner_lsBox rightHaar_lsBox_ne_zero rightHaar_lsBox_ne_top
 
+/-! #### Strong Følner windows -/
+
+/-- The window `C_m = {|a| ≤ m, |log b| ≤ m}` of the location–scale group. The windows increase to
+the whole group. -/
+def lsWindow (m : ℕ) : Set LocScale := logCoords ⁻¹' (Icc (-(m : ℝ)) m ×ˢ Icc (-(m : ℝ)) m)
+
+/-- The inner box `|a| ≤ R - m e^K`, `|log b| ≤ K - m` of the `k`-th Følner box: its right
+translates by `C_m⁻¹` stay inside the Følner box. -/
+def lsInner (m k : ℕ) : Set LocScale :=
+  logCoords ⁻¹' (Icc (-(boxR k - m * Real.exp (boxK k))) (boxR k - m * Real.exp (boxK k)) ×ˢ
+    Icc (-(boxK k - m)) (boxK k - m))
+
+theorem measurableSet_lsWindow (m : ℕ) : MeasurableSet (lsWindow m) :=
+  (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
+
+theorem measurableSet_lsInner (m k : ℕ) : MeasurableSet (lsInner m k) :=
+  (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
+
+theorem measurableSet_lsBox (k : ℕ) : MeasurableSet (lsBox k) :=
+  (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
+
+/-- Every element lies in the windows `C_m` for `m` large. -/
+theorem eventually_mem_lsWindow (g : LocScale) : ∀ᶠ m : ℕ in atTop, g ∈ lsWindow m := by
+  filter_upwards [eventually_ge_atTop ⌈max |g.loc| |Real.log g.scale|⌉₊] with m hm
+  have h := (Nat.le_ceil _).trans (Nat.cast_le.2 hm)
+  simp only [lsWindow, mem_preimage, logCoords_apply, mem_prod, mem_Icc]
+  exact ⟨abs_le.1 ((le_max_left _ _).trans h), abs_le.1 ((le_max_right _ _).trans h)⟩
+
+/-- The right translates of the inner box by `C_m⁻¹` lie in the Følner box. -/
+theorem mul_inv_mem_lsBox {m k : ℕ} {h c : LocScale} (hh : h ∈ lsInner m k)
+    (hc : c ∈ lsWindow m) : h * c⁻¹ ∈ lsBox k := by
+  simp only [lsInner, lsWindow, mem_preimage, logCoords_apply, mem_prod, mem_Icc] at hh hc
+  obtain ⟨⟨ha1, ha2⟩, hu1, hu2⟩ := hh
+  obtain ⟨⟨hc1, hc2⟩, hv1, hv2⟩ := hc
+  have hcs := c.scale_pos
+  have hhs := h.scale_pos
+  have hscale : (h * c⁻¹).scale = h.scale / c.scale := by
+    simp [mul_scale, inv_scale, div_eq_mul_inv]
+  have hloc : (h * c⁻¹).loc = h.loc - h.scale / c.scale * c.loc := by
+    simp [mul_loc, inv_loc]; ring
+  have hlog : Real.log (h.scale / c.scale) = Real.log h.scale - Real.log c.scale :=
+    Real.log_div hhs.ne' hcs.ne'
+  -- the location shift is at most `m e^K`
+  have hshift : |h.scale / c.scale * c.loc| ≤ m * Real.exp (boxK k) := by
+    rw [abs_mul, abs_of_pos (div_pos hhs hcs), mul_comm]
+    refine mul_le_mul (abs_le.2 ⟨by linarith, hc2⟩) ?_ (by positivity) (by positivity)
+    rw [← Real.exp_log (div_pos hhs hcs), hlog]
+    exact Real.exp_le_exp.2 (by linarith)
+  simp only [lsBox, mem_preimage, logCoords_apply, mem_prod, mem_Icc, hscale, hloc, hlog]
+  obtain ⟨hs1, hs2⟩ := abs_le.1 hshift
+  refine ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+
+theorem rightHaar_lsInner (m k : ℕ) :
+    rightHaar (lsInner m k) = ENNReal.ofReal (2 * (boxR k - m * Real.exp (boxK k))) *
+      ENNReal.ofReal (2 * (boxK k - m)) := by
+  rw [rightHaar_apply, lsInner, Equiv.symm_preimage_preimage, Measure.volume_eq_prod,
+    Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
+  ring_nf
+
+/-- **The location–scale group satisfies the strong Følner condition**: the inner boxes fill out
+the Følner boxes, `ρ_R(inner box) / ρ_R(box) → 1`. -/
+theorem tendsto_rightHaar_lsInner_div (m : ℕ) :
+    Tendsto (fun k ↦ rightHaar (lsInner m k) / rightHaar (lsBox k)) atTop (𝓝 1) := by
+  have hK : Tendsto boxK atTop atTop :=
+    tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
+  -- the real ratio `(1 - m e^(-K)) (1 - m / K)` tends to `1`
+  have hX : Tendsto (fun k ↦ (1 - m * Real.exp (-boxK k)) * (1 - m * (boxK k)⁻¹)) atTop
+      (𝓝 1) := by
+    have he := (Real.tendsto_exp_neg_atTop_nhds_zero.comp hK).const_mul (m : ℝ)
+    have hi := (tendsto_inv_atTop_zero.comp hK).const_mul (m : ℝ)
+    have h := ((tendsto_const_nhds (x := (1 : ℝ))).sub he).mul
+      ((tendsto_const_nhds (x := (1 : ℝ))).sub hi)
+    simpa using h
+  have h' := (ENNReal.continuous_ofReal.tendsto 1).comp hX
+  rw [ENNReal.ofReal_one] at h'
+  refine h'.congr' ?_
+  -- eventually both half-widths of the inner box are nonnegative
+  have hev : ∀ᶠ k : ℕ in atTop, (m : ℝ) ≤ boxK k := hK.eventually_ge_atTop _
+  have hev2 : ∀ᶠ k : ℕ in atTop, (m : ℝ) * Real.exp (-boxK k) ≤ 1 := by
+    have he := (Real.tendsto_exp_neg_atTop_nhds_zero.comp hK).const_mul (m : ℝ)
+    rw [mul_zero] at he
+    exact he.eventually_le_const one_pos
+  filter_upwards [hev, hev2] with k hk hk2
+  have hKpos : 0 < boxK k := by positivity
+  have hRpos : 0 < boxR k := Real.exp_pos _
+  have hRK : boxR k = Real.exp (boxK k) * Real.exp (boxK k) := by
+    simp only [boxR, two_mul, Real.exp_add]
+  have hexp : Real.exp (-boxK k) * Real.exp (boxK k) = 1 := by
+    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  simp only [Function.comp_apply]
+  rw [rightHaar_lsInner, rightHaar_lsBox,
+    ← ENNReal.ofReal_mul (by nlinarith [Real.exp_pos (boxK k)]),
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
+  congr 1
+  rw [hRK]
+  field_simp
+  have : (m : ℝ) * Real.exp (-boxK k) * Real.exp (boxK k) = m := by
+    rw [mul_assoc, hexp, mul_one]
+  nlinarith [this]
+
 end LocScale
 
 end ProbabilityTheory.AmenabilityExamples

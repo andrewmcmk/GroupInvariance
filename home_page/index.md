@@ -32,6 +32,10 @@ Main results formalized so far:
   * For compact groups, the equivariant Bayes rule is minimax.
   * The Pitman estimator is minimax among all estimators (so is x̄ for the normal mean), by
     averaging the risk over growing intervals of the translation group.
+  * Hunt–Stein for estimation on general groups: averaging over right Haar measure on strong
+    Følner sets bounds the integrated window risks by the maximum risk of any rule. As a
+    consequence, the location–scale Pitman estimator is minimax, although the location–scale group
+    is neither compact nor unimodular.
   * The MRE estimator ‖x‖²/(n+2) of a normal variance strictly dominates the maximum likelihood
     estimator.
 * **The Hunt–Stein theorem.** If the group carries an asymptotically right invariant sequence of
