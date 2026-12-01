@@ -140,6 +140,8 @@ import Statlib.Inference.Inference
 import Statlib.Inference.QMD
 import Statlib.Invariance.Amenability
 import Statlib.Invariance.Amenability_Examples
+import Statlib.Invariance.BruhatFunction
+import Statlib.Invariance.BruhatFunction_Examples
 import Statlib.Invariance.CrossSection
 import Statlib.Invariance.CrossSection_Examples
 import Statlib.Invariance.EquivariantEstimation

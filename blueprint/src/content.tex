@@ -1103,6 +1103,155 @@ Lean file:
   the maximal invariant.
 \end{example}
 
+\chapter{Orbit decompositions without compactness: Bruhat functions}
+
+For a compact group, an invariant distribution is uniform on each orbit given the orbit
+(Theorem~\ref{thm:orbit-factorization}). For a non-compact group there is no uniform distribution
+on an orbit, but the conditional law of $X$ given its orbit still exists: it is the image of
+$f(g x)\, \rho(dg)$ on the orbit, normalized. To prove this without compactness and without a
+global cross-section we use a Bruhat function (Bourbaki, \emph{Intégration}, VII \S2; Wijsman,
+1990). For proper actions of locally compact groups Bruhat functions exist in general; here we
+take one as a hypothesis and construct it in the cases used in statistics.
+
+\begin{definition}[Bruhat function]
+  \label{def:bruhat}
+  \lean{ProbabilityTheory.IsBruhatFunction, ProbabilityTheory.IsAddBruhatFunction}
+  \leanok
+  Let $\rho$ be a measure on $G$. A \emph{Bruhat function} is a measurable
+  $b : X \to [0, \infty]$ with $\int b(g^{-1} x)\, d\rho(g) = 1$ for every $x$.
+\end{definition}
+
+\begin{theorem}[The Weil formula]
+  \label{thm:weil}
+  \lean{ProbabilityTheory.IsBruhatFunction.lintegral_eq,
+    ProbabilityTheory.IsBruhatFunction.lintegral_eq_withDensity}
+  \leanok
+  \uses{def:bruhat, def:rel-invariant}
+  If $b$ is a Bruhat function for an s-finite $\rho$ and $\mu$ is s-finite and relatively
+  invariant with multiplier $\chi$, then for every measurable $F \ge 0$,
+  \[
+    \int F\, d\mu = \int b(y) \int F(g y)\, \chi(g)\, d\rho(g)\, d\mu(y) .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Insert $1 = \int b(g^{-1} x)\, d\rho(g)$, exchange the integrals, substitute $x = g y$ (which
+  multiplies $\mu$ by $\chi(g)$), and exchange back.
+\end{proof}
+
+\begin{proposition}[Existence of Bruhat functions]
+  \label{prop:bruhat-exists}
+  \lean{ProbabilityTheory.isBruhatFunction_one_haarProb,
+    ProbabilityTheory.CrossSectionEquiv.isBruhatFunction,
+    ProbabilityTheory.AddCrossSectionEquiv.isAddBruhatFunction}
+  \leanok
+  \uses{def:bruhat, def:haar-prob, def:cross-section}
+  On a compact group, $b = 1$ is a Bruhat function for the Haar probability measure. If
+  $x = \gamma(x)\, s(y(x))$ is a cross-section and $\rho$ is left invariant, then
+  $x \mapsto k(\gamma(x))$ is a Bruhat function whenever $\int k(g^{-1})\, d\rho(g) = 1$.
+\end{proposition}
+
+\begin{proof}
+  \leanok
+  For the cross-section, $\gamma(g^{-1} x) = g^{-1} \gamma(x)$, and left invariance gives
+  $\int k(g^{-1} \gamma(x))\, d\rho(g) = \int k(g^{-1})\, d\rho(g)$.
+\end{proof}
+
+\begin{definition}[Conditional law within an orbit]
+  \label{def:orbit-law}
+  \lean{ProbabilityTheory.IsRightRelInvariant, ProbabilityTheory.orbitMass,
+    ProbabilityTheory.orbitLaw, ProbabilityTheory.orbitLawKernel, ProbabilityTheory.orbitSpaceLaw}
+  \leanok
+  A measure $\nu$ on $G$ is \emph{relatively right invariant} if each right translate of $\nu$ is a
+  positive finite multiple of $\nu$. For a density $f$, the \emph{conditional law within the orbit}
+  of $x$ is
+  \[
+    \mathrm{orbitLaw}(x) = \Big(\int f(g x)\, d\nu(g)\Big)^{-1} \cdot \text{the image of }
+    f(g x)\, \nu(dg) \text{ under } g \mapsto g x .
+  \]
+\end{definition}
+
+\begin{lemma}[The conditional law is constant on orbits]
+  \label{lem:orbit-law-smul}
+  \lean{ProbabilityTheory.lintegral_orbitLaw, ProbabilityTheory.orbitLaw_smul,
+    ProbabilityTheory.IsRightRelInvariant.lintegral_mul_right,
+    ProbabilityTheory.isRightRelInvariant_of_isMulRightInvariant,
+    ProbabilityTheory.orbitLaw_univ_le}
+  \leanok
+  \uses{def:orbit-law}
+  If $\nu$ is relatively right invariant then $\mathrm{orbitLaw}(h x) = \mathrm{orbitLaw}(x)$: the
+  constant from the right translate by $h$ cancels in the normalization. Each
+  $\mathrm{orbitLaw}(x)$ has mass at most one.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Both the mass and the integral of a test function along the orbit of $h x$ are those along the
+  orbit of $x$, multiplied by the same constant.
+\end{proof}
+
+\begin{theorem}[Orbit decomposition of a density]
+  \label{thm:bind-orbit-law}
+  \lean{ProbabilityTheory.IsBruhatFunction.bind_orbitLawKernel}
+  \leanok
+  \uses{thm:weil, lem:orbit-law-smul}
+  Let $b$ be a Bruhat function for $\rho$, let $\mu$ be relatively invariant with multiplier
+  $\chi$ with $\nu = \chi\, \rho$ relatively right invariant, and let $P = f \mu$ be finite. Then
+  drawing $X \sim P$ and then a point from $\mathrm{orbitLaw}(X)$ gives back $P$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Write both sides with the Weil formula, as integrals of $b(y)$ times an integral along the
+  orbit of $y$ against $\nu$. Since $\int F\, d\,\mathrm{orbitLaw}$ is constant on orbits, the
+  inner integrals agree wherever the orbit mass is finite and nonzero. The Weil formula for
+  $F = 1$ shows that the orbit mass is finite wherever $b > 0$, up to a null set, and a null orbit
+  mass makes both sides vanish.
+\end{proof}
+
+\begin{theorem}[Conditional distribution given the orbit]
+  \label{thm:cond-distrib-orbit-law}
+  \lean{ProbabilityTheory.IsBruhatFunction.map_orbitMk_prod_eq_compProd,
+    ProbabilityTheory.IsBruhatFunction.condDistrib_ae_eq_orbitSpaceLaw,
+    ProbabilityTheory.IsAddBruhatFunction.condDistrib_ae_eq_addOrbitSpaceLaw}
+  \leanok
+  \uses{thm:bind-orbit-law, thm:orbit-factorization}
+  Under the same hypotheses, the joint law of the orbit $[X]$ and of $X$ is the law of $[X]$
+  composed with the conditional law within the orbit. In a standard Borel space, the
+  conditional distribution of $X$ given its orbit is $\mathrm{orbitLaw}$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  As in Theorem~\ref{thm:orbit-factorization}, using Theorem~\ref{thm:bind-orbit-law} and the fact
+  that $\mathrm{orbitLaw}(x)$ lives on the orbit of $x$.
+\end{proof}
+
+\begin{example}[Translation families]
+  \label{ex:bruhat-translation}
+  \lean{ProbabilityTheory.BruhatFunctionExamples.isAddBruhatFunction_Icc,
+    ProbabilityTheory.BruhatFunctionExamples.isAddRelInvariant_volume,
+    ProbabilityTheory.BruhatFunctionExamples.condDistrib_ae_eq_translation}
+  \leanok
+  \uses{thm:cond-distrib-orbit-law, prop:bruhat-exists, thm:pitman-posterior-mean}
+  For $\mathbb{R}$ acting on $\mathbb{R}^{n+1}$ by $x \mapsto x + c \mathbf{1}$, the function
+  $x \mapsto \mathbf{1}[0 \le x_0 \le 1]$ is a Bruhat function for Lebesgue measure. For every
+  density $f$ with finite integral, with no invariance assumed, the conditional distribution of
+  $X \sim f$ given the residuals is the law of $x + G \mathbf{1}$, where $G$ has density
+  proportional to $f(x + g \mathbf{1})$. The Pitman estimator is the mean of the first
+  coordinate of this law (Theorem~\ref{thm:pitman-posterior-mean}).
+\end{example}
+
+\begin{example}[Compact groups]
+  \label{ex:bruhat-compact}
+  \lean{ProbabilityTheory.BruhatFunctionExamples.orbitLaw_haarProb_eq_orbitKernel}
+  \leanok
+  \uses{def:orbit-law, def:orbit-kernel}
+  For a compact group and a density that is invariant, positive and finite along the orbit of
+  $x$, the conditional law within the orbit is the uniform distribution on the orbit.
+\end{example}
+
 \chapter{Equivariant estimation}
 
 Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak EquivariantEstimation.lean}.
@@ -1405,9 +1554,9 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak MinimumRiskEquivar
   \lean{ProbabilityTheory.lintegral_risk_eq_lintegral_genPosteriorRisk}
   \leanok
   \uses{def:gen-bayes, lem:mre-densities}
-  For every measurable rule $\delta$,
-  $\int_G R(\theta, \delta)\, d\rho^{-1}(\theta) = \int \bigl(\text{generalized posterior risk of
-  } \delta(x) \text{ at } x\bigr)\, d\mu(x)$.
+  For every measurable rule $\delta$, the Bayes risk
+  $\int_G R(\theta, \delta)\, d\rho^{-1}(\theta)$ equals
+  $\int \bigl(\text{generalized posterior risk of } \delta(x) \text{ at } x\bigr)\, d\mu(x)$.
 \end{theorem}
 
 \begin{proof}

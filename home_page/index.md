@@ -21,7 +21,9 @@ Main results formalized so far:
   compact groups; the left and right Haar measures of the location–scale group.
 * **Orbit decompositions.** Under a compact group, an invariant distribution is uniform on each
   orbit, given the orbit. For free actions with a cross-section, measures integrate along orbits
-  with Haar measure.
+  with Haar measure. Without compactness or a cross-section, a Bruhat function gives the Weil
+  formula, and the conditional law of X given its orbit is the normalized image of f(g·x) dg on the
+  orbit; for translation families, this is the law of the location given the residuals.
 * **Minimum risk equivariant (MRE) estimation.**
   * MRE estimators are generalized Bayes for the right Haar prior.
   * The Pitman estimator of a location parameter is MRE.
