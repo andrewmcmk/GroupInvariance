@@ -66,17 +66,14 @@ theorem tendsto_integral_sub_of_tendsto_measureReal_sub {μ ν : ℕ → Measure
     Tendsto (fun k ↦ ∫ x, f x ∂μ k - ∫ x, f x ∂ν k) atTop (𝓝 0) := by
   have hint (m : Measure α) [IsProbabilityMeasure m] : Integrable f m :=
     Integrable.of_bound hf.aestronglyMeasurable 1
-      (Eventually.of_forall fun x ↦ by rw [Real.norm_eq_abs, abs_of_nonneg (h0 x)]; exact h1 x)
+      (Eventually.of_forall fun x ↦ (Real.norm_of_nonneg (h0 x)).trans_le (h1 x))
   -- the distribution functions `t ↦ m {t < f}` vanish for `t ≥ 1` and are bounded by `1`
   set D : Measure α → ℝ → ℝ := fun m t ↦ m.real {x | t < f x}
   have hD_meas (m : Measure α) [IsProbabilityMeasure m] : Measurable (D m) :=
     (Antitone.measurable fun s t hst ↦ measureReal_mono (fun x (hx : t < f x) ↦ hst.trans_lt hx)
       (measure_ne_top _ _))
   have hD_zero (m : Measure α) {t : ℝ} (ht : 1 ≤ t) : D m t = 0 := by
-    have : {x | t < f x} = ∅ := eq_empty_of_forall_notMem fun x hx ↦
-      absurd (ht.trans_lt hx) (not_lt.2 (h1 x))
-    simp [D, this]
-  have hD_le (m : Measure α) [IsProbabilityMeasure m] (t : ℝ) : D m t ≤ 1 := measureReal_le_one
+    simp [D, fun x ↦ not_lt.2 ((h1 x).trans ht)]
   have hlayer (m : Measure α) [IsProbabilityMeasure m] :
       ∫ x, f x ∂m = ∫ t in Ioc 0 1, D m t := by
     rw [(hint m).integral_eq_integral_meas_lt (Eventually.of_forall h0)]
@@ -84,8 +81,8 @@ theorem tendsto_integral_sub_of_tendsto_measureReal_sub {μ ν : ℕ → Measure
       fun t ht ↦ hD_zero m (not_le.1 fun h ↦ ht.2 ⟨ht.1, h⟩).le
   have hDint (m : Measure α) [IsProbabilityMeasure m] : IntegrableOn (D m) (Ioc 0 1) :=
     Measure.integrableOn_of_bounded (M := 1) (by simp) (hD_meas m).aestronglyMeasurable
-      (Eventually.of_forall fun t ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]; exact hD_le m t)
+      (Eventually.of_forall fun t ↦ (Real.norm_of_nonneg measureReal_nonneg).trans_le
+        measureReal_le_one)
   have heq (k : ℕ) : ∫ x, f x ∂μ k - ∫ x, f x ∂ν k =
       ∫ t in Ioc 0 1, (D (μ k) t - D (ν k) t) := by
     rw [hlayer, hlayer, integral_sub (hDint _) (hDint _)]
@@ -96,12 +93,8 @@ theorem tendsto_integral_sub_of_tendsto_measureReal_sub {μ ν : ℕ → Measure
     (integrable_const (μ := volume.restrict (Ioc (0 : ℝ) 1)) (2 : ℝ))
     (fun k ↦ Eventually.of_forall fun t ↦ ?_)
     (Eventually.of_forall fun t ↦ h _ (measurableSet_lt measurable_const hf))
-  have := hD_le (μ k) t
-  have := hD_le (ν k) t
-  have : 0 ≤ D (μ k) t := measureReal_nonneg
-  have : 0 ≤ D (ν k) t := measureReal_nonneg
-  rw [Real.norm_eq_abs, abs_le]
-  constructor <;> linarith
+  exact (abs_sub_le_of_nonneg_of_le measureReal_nonneg measureReal_le_one measureReal_nonneg
+    measureReal_le_one).trans one_le_two
 
 end Setwise
 
@@ -137,10 +130,7 @@ theorem IsAsympRightInvariant.tendsto_lintegral_comp_mul_right_sub {ν : ℕ →
     (h : G) :
     Tendsto (fun k ↦ (∫⁻ g, f (g * h) ∂ν k).toReal - (∫⁻ g, f g ∂ν k).toReal) atTop (𝓝 0) := by
   have : ∀ k, IsProbabilityMeasure (ν k) := hν.isProbabilityMeasure
-  have : ∀ k, IsProbabilityMeasure ((ν k).map (· * h)) :=
-    fun k ↦ (isProbabilityMeasure_map_iff (measurable_mul_const h).aemeasurable).2 inferInstance
-  have hlt (m : Measure G) : ∀ᵐ g ∂m, f g < ∞ :=
-    Eventually.of_forall fun g ↦ (h1 g).trans_lt ENNReal.one_lt_top
+  have hlt (g : G) : f g < ∞ := (h1 g).trans_lt ENNReal.one_lt_top
   have key := tendsto_integral_sub_of_tendsto_measureReal_sub (μ := fun k ↦ (ν k).map (· * h))
     (ν := ν) (fun B hB ↦ by
       simp_rw [map_measureReal_apply (measurable_mul_const h) hB]
@@ -150,8 +140,7 @@ theorem IsAsympRightInvariant.tendsto_lintegral_comp_mul_right_sub {ν : ℕ →
   refine key.congr fun k ↦ ?_
   rw [integral_map (measurable_mul_const h).aemeasurable hf.ennreal_toReal.aestronglyMeasurable,
     integral_toReal (f := fun g ↦ f (g * h)) (hf.comp (measurable_mul_const h)).aemeasurable
-      (Eventually.of_forall fun g ↦ (h1 _).trans_lt ENNReal.one_lt_top),
-    integral_toReal hf.aemeasurable (hlt _)]
+      (.of_forall fun _ ↦ hlt _), integral_toReal hf.aemeasurable (.of_forall hlt)]
 
 /-- A right invariant probability measure (for example Haar measure on a compact group) gives a
 constant asymptotically right invariant sequence. -/
@@ -192,33 +181,20 @@ theorem isAsympRightInvariant_of_isFoelner {μ : Measure G} [IsMulRightInvariant
         ext x; simp [A, mul_inv_cancel_right]
       rw [this, measureReal_def, measure_preimage_mul_right, measureReal_def]
     have hfin (k : ℕ) (X : Set G) (hX : X ⊆ A k ∪ F k) : μ X ≠ ∞ :=
-      ne_top_of_le_ne_top (measure_union_ne_top (by rw [hμA]; exact htop k) (htop k))
+      ne_top_of_le_ne_top (measure_union_ne_top ((hμA k).trans_ne (htop k)) (htop k))
         (measure_mono hX)
+    have hle (k : ℕ) {X Y : Set G} (hY : Y ⊆ A k ∪ F k) (hXY : X ⊆ Y ∪ A k ∆ F k) :
+        μ.real X ≤ μ.real Y + μ.real (A k ∆ F k) :=
+      (measureReal_mono hXY (measure_union_ne_top (hfin k _ hY)
+        (hfin k _ symmDiff_subset_union))).trans (measureReal_union_le _ _)
     have hbound (k : ℕ) : |μ.real (B ∩ A k) - μ.real (B ∩ F k)| ≤ μ.real (A k ∆ F k) := by
-      have h1 : μ.real (B ∩ A k) ≤ μ.real (B ∩ F k) + μ.real (A k ∆ F k) := by
-        refine (measureReal_mono (s₂ := B ∩ F k ∪ A k ∆ F k) ?_
-          (measure_union_ne_top (hfin k _ fun x hx ↦ Or.inr hx.2)
-            (hfin k _ fun x hx ↦ hx.elim (fun h ↦ Or.inl h.1) (fun h ↦ Or.inr h.1)))).trans
-          (measureReal_union_le _ _)
-        intro x ⟨hxB, hxA⟩
-        by_cases hxF : x ∈ F k
-        · exact Or.inl ⟨hxB, hxF⟩
-        · exact Or.inr (Or.inl ⟨hxA, hxF⟩)
-      have h2 : μ.real (B ∩ F k) ≤ μ.real (B ∩ A k) + μ.real (A k ∆ F k) := by
-        refine (measureReal_mono (s₂ := B ∩ A k ∪ A k ∆ F k) ?_
-          (measure_union_ne_top (hfin k _ fun x hx ↦ Or.inl hx.2)
-            (hfin k _ fun x hx ↦ hx.elim (fun h ↦ Or.inl h.1) (fun h ↦ Or.inr h.1)))).trans
-          (measureReal_union_le _ _)
-        intro x ⟨hxB, hxF⟩
-        by_cases hxA : x ∈ A k
-        · exact Or.inl ⟨hxB, hxA⟩
-        · exact Or.inr (Or.inr ⟨hxF, hxA⟩)
-      rw [abs_le]; constructor <;> linarith
+      refine abs_sub_le_iff.2 ⟨sub_le_iff_le_add'.2 (hle k (fun x hx ↦ Or.inr hx.2) ?_),
+        sub_le_iff_le_add'.2 (hle k (fun x hx ↦ Or.inl hx.2) ?_)⟩
+      · exact fun x ⟨hxB, hxA⟩ ↦ (em (x ∈ F k)).imp (⟨hxB, ·⟩) (Or.inl ⟨hxA, ·⟩)
+      · exact fun x ⟨hxB, hxF⟩ ↦ (em (x ∈ A k)).imp (⟨hxB, ·⟩) (Or.inr ⟨hxF, ·⟩)
     have hlim : Tendsto (fun k ↦ (μ (A k ∆ F k) / μ (F k)).toReal) atTop (𝓝 0) := by
-      have := hF.tendsto_meas_smul_symmDiff (MulOpposite.op g)
-      simp_rw [← hA] at this
-      simpa only [ENNReal.toReal_zero, Function.comp_def] using
-        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp this
+      simpa only [← hA, ENNReal.toReal_zero, Function.comp_def] using
+        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hF.tendsto_meas_smul_symmDiff (.op g))
     refine squeeze_zero_norm (fun k ↦ ?_) hlim
     rw [hval k (measurable_mul_const g hB), hval k hB, hpre, Real.norm_eq_abs, ← sub_div,
       abs_div, abs_of_nonneg measureReal_nonneg, ENNReal.toReal_div, ← measureReal_def,

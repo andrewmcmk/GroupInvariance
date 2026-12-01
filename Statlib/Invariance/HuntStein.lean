@@ -155,17 +155,11 @@ theorem exists_isAlmostInvariant_iInf_le_lintegral_le_iSup {P : Θ → Measure �
   set avg : ℕ → Ω → ℝ≥0∞ := fun k x ↦ ∫⁻ g, φ (g • x) ∂ν k
   have havg_m (k : ℕ) : Measurable (avg k) := measurable_lintegral_smul _ hφ
   have havg_1 (k : ℕ) (x : Ω) : avg k x ≤ 1 :=
-    calc avg k x ≤ ∫⁻ _, 1 ∂ν k := lintegral_mono fun g ↦ hφ1 _
-      _ = 1 := by simp
+    (lintegral_mono fun g ↦ hφ1 _).trans_eq (by simp)
   have havg_E (k : ℕ) (θ : Θ) : lo θ ≤ ∫⁻ x, avg k x ∂P θ ∧ ∫⁻ x, avg k x ∂P θ ≤ hi θ := by
     simp only [avg]
     rw [hP.lintegral_lintegral_smul _ hφ]
-    constructor
-    · calc lo θ = ∫⁻ _, lo θ ∂ν k := by simp
-        _ ≤ _ := lintegral_mono fun g ↦ iInf_le _ g
-    · calc _ ≤ ∫⁻ _, hi θ ∂ν k :=
-            lintegral_mono fun g ↦ le_iSup (fun g ↦ ∫⁻ x, φ x ∂P (g • θ)) g
-        _ = hi θ := by simp
+    exact ⟨iInf_le_lintegral _, lintegral_le_iSup _⟩
   /- Step 2: near invariance. `d j x h = |avg j (h • x) - avg j x| → 0`, hence so does its tail
   supremum `ε n x h`. -/
   set d : ℕ → Ω → G → ℝ≥0∞ := fun j x h ↦
@@ -181,17 +175,13 @@ theorem exists_isAlmostInvariant_iInf_le_lintegral_le_iSup {P : Θ → Measure �
   have hd_tendsto (x : Ω) (h : G) : Tendsto (fun j ↦ d j x h) atTop (𝓝 0) := by
     have key := hν.tendsto_lintegral_comp_mul_right_sub (f := fun g ↦ φ (g • x))
       (hφ.comp (measurable_smul_const x)) (fun g ↦ hφ1 _) h
-    have h2 := (ENNReal.continuous_ofReal.tendsto _).comp key.abs
-    rw [abs_zero, ENNReal.ofReal_zero] at h2
-    refine h2.congr fun j ↦ ?_
-    simp [d, avg, mul_smul]
+    simpa [d, avg, mul_smul] using ENNReal.tendsto_ofReal key.abs
   have hε_tendsto (x : Ω) (h : G) : Tendsto (fun n ↦ ε n x h) atTop (𝓝 0) := by
     have hanti : Antitone fun n ↦ ε n x h := fun n m hnm ↦
       iSup₂_mono' fun j hj ↦ ⟨j, hnm.trans hj, le_rfl⟩
     have hlim : ⨅ n, ε n x h = 0 := by
       rw [← (hd_tendsto x h).limsup_eq, limsup_eq_iInf_iSup_of_nat]
-    rw [← hlim]
-    exact tendsto_atTop_iInf hanti
+    exact hlim ▸ tendsto_atTop_iInf hanti
   have hd_le_ε (j n : ℕ) (x : Ω) (h : G) (hnj : n ≤ j) : d j x h ≤ ε n x h :=
     le_iSup₂ (f := fun j (_ : n ≤ j) ↦ d j x h) j hnj
   /- Step 3: the Komlós lemma, with the convex sets `C n` of critical functions that satisfy the
@@ -203,36 +193,27 @@ theorem exists_isAlmostInvariant_iInf_le_lintegral_le_iSup {P : Θ → Measure �
   have hC (n : ℕ) : Convex ℝ≥0∞ (C n) := by
     intro Z₁ ⟨m₁, b₁, E₁, I₁⟩ Z₂ ⟨m₂, b₂, E₂, I₂⟩ a b _ _ hab
     have hpt (x : Ω) : (a • Z₁ + b • Z₂) x = a * Z₁ x + b * Z₂ x := rfl
+    have hab' (u : ℝ≥0∞) : a * u + b * u = u := by rw [← add_mul, hab, one_mul]
+    have hcomb {u₁ u₂ v₁ v₂ e : ℝ≥0∞} (h₁ : u₁ ≤ v₁ + e) (h₂ : u₂ ≤ v₂ + e) :
+        a * u₁ + b * u₂ ≤ a * v₁ + b * v₂ + e :=
+      calc a * u₁ + b * u₂ ≤ a * (v₁ + e) + b * (v₂ + e) := by gcongr
+        _ = a * v₁ + b * v₂ + e := by rw [mul_add, mul_add, add_add_add_comm, hab']
     refine ⟨(m₁.const_smul a).add (m₂.const_smul b), fun x ↦ ?_, fun θ ↦ ?_, fun x h ↦ ?_⟩
-    · rw [hpt]
-      calc a * Z₁ x + b * Z₂ x ≤ a * 1 + b * 1 := by gcongr; exacts [b₁ x, b₂ x]
-        _ = 1 := by rw [mul_one, mul_one, hab]
+    · rw [hpt, ← hab' 1]
+      gcongr
+      exacts [b₁ x, b₂ x]
     · simp only [hpt]
       rw [lintegral_add_left (m₁.const_mul a), lintegral_const_mul _ m₁,
-        lintegral_const_mul _ m₂]
-      have hlo : lo θ = a * lo θ + b * lo θ := by rw [← add_mul, hab, one_mul]
-      have hhi : hi θ = a * hi θ + b * hi θ := by rw [← add_mul, hab, one_mul]
-      constructor
-      · rw [hlo]; gcongr; exacts [(E₁ θ).1, (E₂ θ).1]
-      · rw [hhi]; gcongr; exacts [(E₁ θ).2, (E₂ θ).2]
+        lintegral_const_mul _ m₂, ← hab' (lo θ), ← hab' (hi θ)]
+      constructor <;> gcongr
+      exacts [(E₁ θ).1, (E₂ θ).1, (E₁ θ).2, (E₂ θ).2]
     · simp only [hpt]
-      have hε : ε n x h = a * ε n x h + b * ε n x h := by rw [← add_mul, hab, one_mul]
-      constructor
-      · calc a * Z₁ (h • x) + b * Z₂ (h • x)
-            ≤ a * (Z₁ x + ε n x h) + b * (Z₂ x + ε n x h) := by
-              gcongr; exacts [(I₁ x h).1, (I₂ x h).1]
-          _ = a * Z₁ x + b * Z₂ x + ε n x h := by
-              rw [mul_add, mul_add, add_add_add_comm, ← hε]
-      · calc a * Z₁ x + b * Z₂ x
-            ≤ a * (Z₁ (h • x) + ε n x h) + b * (Z₂ (h • x) + ε n x h) := by
-              gcongr; exacts [(I₁ x h).2, (I₂ x h).2]
-          _ = a * Z₁ (h • x) + b * Z₂ (h • x) + ε n x h := by
-              rw [mul_add, mul_add, add_add_add_comm, ← hε]
+      exact ⟨hcomb (I₁ x h).1 (I₂ x h).1, hcomb (I₁ x h).2 (I₂ x h).2⟩
   have hgen (n : ℕ) : range (fun m ↦ avg (n + m)) ⊆ C n := by
     rintro _ ⟨m, rfl⟩
-    refine ⟨havg_m _, havg_1 _, havg_E _, fun x h ↦ ⟨?_, ?_⟩⟩
-    · exact (hd_le _ x h).1.trans (add_le_add le_rfl (hd_le_ε (n + m) n x h (by omega)))
-    · exact (hd_le _ x h).2.trans (add_le_add le_rfl (hd_le_ε (n + m) n x h (by omega)))
+    refine ⟨havg_m _, havg_1 _, havg_E _, fun x h ↦ ?_⟩
+    have := hd_le_ε (n + m) n x h (by omega)
+    exact ⟨(hd_le _ x h).1.trans (by gcongr), (hd_le _ x h).2.trans (by gcongr)⟩
   have hYC (n : ℕ) : Y n ∈ C n := convexHull_min (hgen n) (hC n) (hY_mem n)
   /- Step 4: the limit `ψ = min Ylim 1` is a critical function, `Yₙ → ψ` almost everywhere for
   every `P θ`, and the bounds pass to the limit by dominated convergence. -/
@@ -251,19 +232,15 @@ theorem exists_isAlmostInvariant_iInf_le_lintegral_le_iSup {P : Θ → Measure �
       le_of_tendsto' (hE θ) fun n ↦ ((hYC n).2.2.1 θ).2⟩⟩
   /- Step 5: almost invariance. Off the null set where `Yₙ` does not converge, and its preimage
   under `h •`, the near invariance passes to the limit. -/
-  have h2 : ∀ᵐ x ∂P θ, Tendsto (fun n ↦ Y n (h • x)) atTop (𝓝 (ψ (h • x))) := by
-    have := hconvP (h • θ)
-    rw [hP h θ] at this
-    exact ae_of_ae_map (measurable_const_smul h).aemeasurable this
+  have h2 : ∀ᵐ x ∂P θ, Tendsto (fun n ↦ Y n (h • x)) atTop (𝓝 (ψ (h • x))) :=
+    ae_of_ae_map (measurable_const_smul h).aemeasurable (hP h θ ▸ hconvP (h • θ))
   filter_upwards [hconvP θ, h2] with x hx hhx
   have hε := hε_tendsto x h
   apply le_antisymm
-  · have := hx.add hε
-    rw [add_zero] at this
-    exact le_of_tendsto_of_tendsto' hhx this fun n ↦ ((hYC n).2.2.2 x h).1
-  · have := hhx.add hε
-    rw [add_zero] at this
-    exact le_of_tendsto_of_tendsto' hx this fun n ↦ ((hYC n).2.2.2 x h).2
+  · exact le_of_tendsto_of_tendsto' hhx (by simpa using hx.add hε)
+      fun n ↦ ((hYC n).2.2.2 x h).1
+  · exact le_of_tendsto_of_tendsto' hx (by simpa using hhx.add hε)
+      fun n ↦ ((hYC n).2.2.2 x h).2
 
 /-- **The Hunt–Stein theorem for invariant testing problems.** If the hypothesis `Θ₀` and the
 alternative `Θ₁` are invariant, then every critical function `φ` can be replaced by an almost
@@ -343,40 +320,32 @@ theorem IsAlmostInvariant.exists_isInvariantStatistic_ae_eq (lam : Measure G)
   have hMm : MeasurableSet M := hDm.lintegral_prod_right' (measurableSet_singleton 0)
   have hM (x : Ω) : x ∈ M ↔ ∀ᵐ g ∂lam, φ (g • x) = avg x := by
     have hDx : Measurable (D x) := hDm.comp measurable_prodMk_left
-    change ∫⁻ g, D x g ∂lam = 0 ↔ _
-    rw [lintegral_eq_zero_iff hDx]
-    exact eventually_congr (Eventually.of_forall fun g ↦ hD x g)
+    exact (lintegral_eq_zero_iff hDx).trans (eventually_congr (.of_forall (hD x)))
   -- on `M`, translating `x` does not change the a.e. value
   have hshift (x : Ω) (h : G) (hx : x ∈ M) :
       (∀ᵐ g ∂lam, φ (g • h • x) = avg x) ∧ avg (h • x) = avg x := by
     have h1 : ∀ᵐ g ∂lam, φ (g • h • x) = avg x :=
       ((hlam h).ae ((hM x).1 hx)).mono fun g hg ↦ by rwa [smul_smul]
-    refine ⟨h1, ?_⟩
-    calc avg (h • x) = ∫⁻ _, avg x ∂lam := lintegral_congr_ae h1
-      _ = avg x := by simp
+    exact ⟨h1, (lintegral_congr_ae h1).trans (by simp)⟩
   have hMinv (x : Ω) (h : G) : h • x ∈ M ↔ x ∈ M := by
     refine ⟨fun hx ↦ ?_, fun hx ↦ (hM _).2 ?_⟩
     · obtain ⟨h1, h2⟩ := hshift (h • x) h⁻¹ hx
       rw [inv_smul_smul] at h1 h2
       exact (hM x).2 (h1.mono fun g hg ↦ hg.trans h2.symm)
-    · rw [(hshift x h hx).2]
-      exact (hshift x h hx).1
+    · exact (hshift x h hx).2 ▸ (hshift x h hx).1
   refine ⟨M.indicator avg, havg.indicator hMm, fun h x ↦ ?_, fun c hc x ↦ ?_, fun θ ↦ ?_⟩
   · by_cases hx : x ∈ M
     · rw [indicator_of_mem ((hMinv x h).2 hx), indicator_of_mem hx, (hshift x h hx).2]
     · rw [indicator_of_notMem (mt (hMinv x h).1 hx), indicator_of_notMem hx]
-  · refine indicator_apply_le' (fun _ ↦ ?_) (fun _ ↦ bot_le)
-    calc avg x ≤ ∫⁻ _, c ∂lam := lintegral_mono fun g ↦ hc _
-      _ = c := by simp
+  · exact indicator_apply_le' (fun _ ↦ (lintegral_mono fun g ↦ hc _).trans_eq (by simp))
+      fun _ ↦ bot_le
   · -- for `P θ`-a.e. `x`, `φ (g • x) = φ x` for `λ`-a.e. `g`, so `x ∈ M` and `avg x = φ x`
     have hset : MeasurableSet {p : Ω × G | φ (p.2 • p.1) = φ p.1} :=
       measurableSet_eq_fun hφs (hφ.comp measurable_fst)
     have h2 : ∀ᵐ x ∂P θ, ∀ᵐ g ∂lam, φ (g • x) = φ x :=
       (ae_ae_comm hset).2 (Eventually.of_forall fun g ↦ hinv g θ)
     filter_upwards [h2] with x hx
-    have havgx : avg x = φ x :=
-      calc avg x = ∫⁻ _, φ x ∂lam := lintegral_congr_ae hx
-        _ = φ x := by simp
+    have havgx : avg x = φ x := (lintegral_congr_ae hx).trans (by simp)
     rw [indicator_of_mem ((hM x).2 (hx.mono fun g hg ↦ hg.trans havgx.symm)), havgx]
 
 omit [MulAction G Θ] in

@@ -74,10 +74,8 @@ theorem lintegral_indicator_risk_ge {D : ℝ → ℝ} (hD : Measurable D) {w : �
   -- substitute `h = θ + g`
   have step1 (θ : ℝ) : ∫⁻ g, ENNReal.ofReal ((D (θ + g) - θ) ^ 2) * w g =
       ∫⁻ h, ENNReal.ofReal ((D h - θ) ^ 2) * w (h - θ) := by
-    rw [← lintegral_add_right_eq_self (fun h ↦ ENNReal.ofReal ((D h - θ) ^ 2) * w (h - θ)) θ]
-    congr 1
-    funext g
-    rw [add_sub_cancel_right, add_comm g θ]
+    rw [← lintegral_add_left_eq_self (fun h ↦ ENNReal.ofReal ((D h - θ) ^ 2) * w (h - θ)) θ]
+    simp only [add_sub_cancel_left]
   have hG : Measurable fun p : ℝ × ℝ ↦
       I p.1 * (ENNReal.ofReal ((D p.2 - p.1) ^ 2) * w (p.2 - p.1)) :=
     (hI.comp measurable_fst).mul (((hD.comp measurable_snd).sub measurable_fst).pow_const 2
@@ -87,22 +85,14 @@ theorem lintegral_indicator_risk_ge {D : ℝ → ℝ} (hD : Measurable D) {w : �
         rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, mul_comm]
         congr 2; ring
     _ ≤ ∫⁻ h, ∫⁻ θ, I θ * (ENNReal.ofReal ((D h - θ) ^ 2) * w (h - θ)) := by
-        refine lintegral_mono fun h ↦ ?_
-        by_cases hh : h ∈ Icc (-(k - m)) (k - m)
-        · rw [indicator_of_mem hh]
-          -- substitute `θ = h - v`
-          rw [← lintegral_sub_left_eq_self _ h]
-          refine (hr (D h - h)).trans (lintegral_mono fun v ↦ ?_)
-          simp only [sub_sub_cancel]
-          by_cases hv : v ∈ Icc (-m) m
-          · rw [indicator_of_mem hv]
-            have hv' : h - v ∈ Icc (-k) k := by
-              obtain ⟨h1, h2⟩ := hh; obtain ⟨v1, v2⟩ := hv
-              constructor <;> linarith
-            simp only [I, indicator_of_mem hv', Pi.one_apply, one_mul]
-            rw [show D h - (h - v) = D h - h + v by ring]
-          · rw [indicator_of_notMem hv]; exact bot_le
-        · rw [indicator_of_notMem hh]; exact bot_le
+        refine lintegral_mono fun h ↦ indicator_apply_le' (fun hh ↦ ?_) fun _ ↦ bot_le
+        -- substitute `θ = h - v`
+        rw [← lintegral_sub_left_eq_self _ h]
+        refine (hr (D h - h)).trans
+          (lintegral_mono fun v ↦ indicator_apply_le' (fun hv ↦ ?_) fun _ ↦ bot_le)
+        have hv' : h - v ∈ Icc (-k) k := ⟨by linarith [hh.1, hv.2], by linarith [hh.2, hv.1]⟩
+        simp only [sub_sub_cancel, I, indicator_of_mem hv', Pi.one_apply, one_mul]
+        rw [show D h - (h - v) = D h - h + v by ring]
     _ = ∫⁻ θ, ∫⁻ h, I θ * (ENNReal.ofReal ((D h - θ) ^ 2) * w (h - θ)) :=
         lintegral_lintegral_swap (hG.comp measurable_swap).aemeasurable
     _ = _ := by
@@ -132,8 +122,7 @@ theorem lintegral_sq_mul_ne_top (hw : Measurable w) (h1 : ∫⁻ v, w v ≠ ∞)
   have hA : Measurable fun v : ℝ ↦ ENNReal.ofReal ((b₀ + v) ^ 2) * w v := by fun_prop
   refine ne_top_of_le_ne_top ?_ (lintegral_mono hle)
   rw [lintegral_add_left (hA.const_mul 2), lintegral_const_mul _ hA, lintegral_const_mul _ hw]
-  exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofNat_ne_top h2,
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top h1⟩
+  finiteness
 
 /-- With a finite first moment, `v ↦ v w(v)` is integrable. -/
 theorem integrable_mul_toReal (hw : Measurable w) (h1 : ∫⁻ v, w v ≠ ∞)
@@ -143,10 +132,7 @@ theorem integrable_mul_toReal (hw : Measurable w) (h1 : ∫⁻ v, w v ≠ ∞)
     rw [← one_add_mul _ (w v)]
     gcongr
     rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add zero_le_one (sq_nonneg _)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rcases le_total |v| 1 with h | h
-    · nlinarith [sq_nonneg v, abs_nonneg v]
-    · nlinarith [sq_abs v, abs_nonneg v]
+    exact ENNReal.ofReal_le_ofReal (by nlinarith [sq_nonneg (|v| - 1), sq_abs v])
   have hfin : ∫⁻ v, ENNReal.ofReal |v| * w v ≠ ∞ := by
     refine ne_top_of_le_ne_top ?_ (lintegral_mono hle)
     rw [lintegral_add_left hw]
@@ -188,34 +174,27 @@ theorem tendsto_weightedMean_indicator (hw : Measurable w) (h1 : ∫⁻ v, w v �
     · exact (measurable_id.mul (hw.indicator measurableSet_Icc).ennreal_toReal).aestronglyMeasurable
     · rw [hind, norm_mul, norm_mul]
       gcongr
-      by_cases hv : v ∈ Icc (-(m : ℝ)) m
-      · simp [hv]
-      · simp [hv]
-    · refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_indicator_Icc_eq w v] with m hm
-      rw [hm]
+      by_cases hv : v ∈ Icc (-(m : ℝ)) m <;> simp [hv]
+    · exact tendsto_const_nhds.congr' <| (eventually_indicator_Icc_eq w v).mono fun m hm ↦ by
+        simp only [hm]
   have hden : Tendsto (fun m : ℕ ↦ ∫ v, ((Icc (-(m : ℝ)) m).indicator w v).toReal) atTop
       (𝓝 (∫ v, (w v).toReal)) := by
     refine tendsto_integral_of_dominated_convergence (fun v ↦ (w v).toReal)
       (fun m ↦ ?_) hwi (fun m ↦ Eventually.of_forall fun v ↦ ?_)
       (Eventually.of_forall fun v ↦ ?_)
     · exact (hw.indicator measurableSet_Icc).ennreal_toReal.aestronglyMeasurable
-    · rw [hind, Real.norm_eq_abs,
-        abs_of_nonneg (indicator_nonneg (fun _ _ ↦ ENNReal.toReal_nonneg) _)]
+    · rw [hind, Real.norm_of_nonneg (indicator_nonneg (fun _ _ ↦ ENNReal.toReal_nonneg) _)]
       exact indicator_le_self' (fun _ _ ↦ ENNReal.toReal_nonneg) v
-    · refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_indicator_Icc_eq w v] with m hm
-      rw [hm]
+    · exact tendsto_const_nhds.congr' <| (eventually_indicator_Icc_eq w v).mono fun m hm ↦ by
+        simp only [hm]
   by_cases h0 : ∫ v, (w v).toReal = 0
   · -- a null weight: every window is null, and all centres are `0`
     have hm0 (m : ℕ) : ∫ v, ((Icc (-(m : ℝ)) m).indicator w v).toReal = 0 := by
       refine le_antisymm ?_ (integral_nonneg fun _ ↦ ENNReal.toReal_nonneg)
       rw [← h0]
-      refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ ENNReal.toReal_nonneg) hwi
-        (Eventually.of_forall fun v ↦ ?_)
-      dsimp only
-      rw [hind]
-      exact indicator_le_self' (fun _ _ ↦ ENNReal.toReal_nonneg) v
+      exact integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ ENNReal.toReal_nonneg) hwi
+        (Eventually.of_forall fun v ↦ (hind m v).trans_le
+          (indicator_le_self' (fun _ _ ↦ ENNReal.toReal_nonneg) v))
     simp only [weightedMean, hm0, h0, div_zero, tendsto_const_nhds]
   · exact hnum.div hden h0
 
@@ -267,14 +246,8 @@ end Window
 theorem measurable_indicator_Icc_snd {Y : Type*} [MeasurableSpace Y] {G : Y × ℝ → ℝ≥0∞}
     (hG : Measurable G) (a b : ℝ) :
     Measurable fun p : Y × ℝ ↦ (Icc a b).indicator (fun v ↦ G (p.1, v)) p.2 := by
-  have : (fun p : Y × ℝ ↦ (Icc a b).indicator (fun v ↦ G (p.1, v)) p.2) =
-      (Prod.snd ⁻¹' Icc a b).indicator G := by
-    funext p
-    by_cases hp : p.2 ∈ Icc a b
-    · rw [indicator_of_mem hp, indicator_of_mem (show p ∈ Prod.snd ⁻¹' Icc a b from hp)]
-    · rw [indicator_of_notMem hp, indicator_of_notMem (show p ∉ Prod.snd ⁻¹' Icc a b from hp)]
-  rw [this]
-  exact hG.indicator (measurableSet_Icc.preimage measurable_snd)
+  simp_rw [indicator_apply]
+  exact Measurable.ite (measurableSet_Icc.preimage measurable_snd) hG measurable_const
 
 namespace AddCrossSectionEquiv
 
@@ -290,9 +263,8 @@ theorem risk_eq_lintegral_orbit [MeasurableConstVAdd ℝ Ω] {μ : Measure Ω} {
   have hm : Measurable fun x ↦ squaredErrorLoss θ (δ (θ +ᵥ x)) :=
     (measurable_squaredErrorLoss θ).comp (hδ.comp (measurable_const_vadd θ))
   have hm0 : Measurable fun x ↦ squaredErrorLoss θ (δ x) := (measurable_squaredErrorLoss θ).comp hδ
-  rw [risk, addGroupFamily_apply, lintegral_map hm0
-    (measurable_const_vadd θ), lintegral_withDensity_eq_lintegral_mul _ hf hm,
-    h.lintegral_eq _ (hf.mul hm)]
+  rw [risk, addGroupFamily_apply, lintegral_map hm0 (measurable_const_vadd θ),
+    lintegral_withDensity_eq_lintegral_mul _ hf hm, h.lintegral_eq _ (hf.mul hm)]
   refine lintegral_congr fun y ↦ lintegral_congr fun g ↦ ?_
   simp only [Pi.mul_apply, mul_one, squaredErrorLoss, vadd_vadd]
   ring
@@ -376,9 +348,7 @@ theorem lintegral_windowRisk_le_iSup_risk [MeasurableConstVAdd ℝ Ω] {μ : Mea
             (hδ.comp (measurable_vadd_sec.comp (measurable_const.prodMk measurable_id)))
             (hW y) (lintegral_window_le (hW y) h1 h2 m)).trans (le_of_eq ?_)
           refine lintegral_congr fun t ↦ ?_
-          by_cases ht : t ∈ Icc (-(k : ℝ)) k
-          · simp only [I, indicator_of_mem ht, Pi.one_apply, one_mul]
-          · simp only [I, indicator_of_notMem ht, zero_mul]
+          by_cases ht : t ∈ Icc (-(k : ℝ)) k <;> simp [I, ht]
       _ = ∫⁻ t, ∫⁻ y, I t * (∫⁻ g, ENNReal.ofReal
             ((δ ((t + g) +ᵥ e.sec y) - t) ^ 2) * orbitWeight e f y g) ∂τ :=
           lintegral_lintegral_swap ((hI.comp measurable_snd).mul
@@ -404,27 +374,18 @@ theorem lintegral_windowRisk_le_iSup_risk [MeasurableConstVAdd ℝ Ω] {μ : Mea
           ring
   -- letting `k → ∞`
   have hlim : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (((k : ℝ) - m) / k)) atTop (𝓝 1) := by
-    have : Tendsto (fun k : ℕ ↦ (1 : ℝ) - (m : ℝ) * (k : ℝ)⁻¹) atTop (𝓝 1) := by
-      have h0 := (tendsto_const_nhds (x := (1 : ℝ))).sub
-        ((tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).const_mul (m : ℝ))
-      rw [mul_zero, sub_zero] at h0
-      exact h0
-    have h' := (ENNReal.continuous_ofReal.tendsto 1).comp this
-    rw [ENNReal.ofReal_one] at h'
-    refine h'.congr' ?_
+    have h0 := ENNReal.tendsto_ofReal ((tendsto_const_div_atTop_nhds_zero_nat (m : ℝ)).const_sub 1)
+    rw [sub_zero, ENNReal.ofReal_one] at h0
+    refine h0.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with k hk
-    have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
-    simp only [Function.comp_apply]
-    congr 1
-    field_simp
+    rw [one_sub_div (Nat.cast_ne_zero.2 hk.ne')]
   have hmul := ENNReal.Tendsto.mul_const hlim (a := 1) (b := ∫⁻ y, windowRisk e f m y ∂τ)
     (Or.inl one_ne_zero)
   rw [one_mul] at hmul
   refine le_of_tendsto hmul ?_
   filter_upwards [eventually_gt_atTop 0] with k hk
   have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
-  have h2k : ENNReal.ofReal (2 * k) ≠ 0 := by
-    rw [Ne, ENNReal.ofReal_eq_zero, not_le]; positivity
+  have h2k : ENNReal.ofReal (2 * k) ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have hsplit : ENNReal.ofReal (2 * ((k : ℝ) - m)) =
       ENNReal.ofReal (2 * k) * ENNReal.ofReal (((k : ℝ) - m) / k) := by
     rw [← ENNReal.ofReal_mul (by positivity)]
