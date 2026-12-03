@@ -32,14 +32,23 @@ So `μ` is a mixture, with weights `b dμ`, of the images of `χ dρ` on the orb
 ## Main definitions
 
 * `IsBruhatFunction ρ b`: `b` is measurable and `∫ b (g⁻¹ • x) dρ(g) = 1` for every `x`.
+* `IsRightRelInvariant ν`: the right translates of `ν` are positive finite multiples of `ν`.
+* `orbitLaw ν f x`: the conditional law within the orbit of `x` for the density `f`, the
+  normalized image of `f (g • x) dν(g)` under `g ↦ g • x`; `orbitSpaceLaw` is the same law as a
+  kernel on the orbit space.
 
 ## Main statements
 
 * `IsBruhatFunction.lintegral_eq`: the Weil formula.
-* `IsBruhatFunction.of_compact`: on a compact group, `b = 1` is a Bruhat function for the Haar
+* `isBruhatFunction_one_haarProb`: on a compact group, `b = 1` is a Bruhat function for the Haar
   probability measure.
 * `CrossSectionEquiv.isBruhatFunction`: from a cross-section `x = g • s(y)` and a left invariant
   `ρ`, the function `x ↦ k (groupPart x)` is a Bruhat function whenever `∫ k (g⁻¹) dρ(g) = 1`.
+* `IsBruhatFunction.bind_orbitLawKernel`, `IsBruhatFunction.map_orbitMk_prod_eq_compProd`: for a
+  finite measure `f μ` with `μ` relatively invariant, drawing a point from `orbitLaw` gives back
+  `f μ`, so the joint law of the orbit and the point factorizes through `orbitSpaceLaw`.
+* `IsBruhatFunction.condDistrib_ae_eq_orbitSpaceLaw`: in a standard Borel space, the conditional
+  distribution of `X ∼ f μ` given its orbit is `orbitSpaceLaw`.
 
 ## References
 
@@ -84,9 +93,8 @@ theorem IsBruhatFunction.lintegral_eq {ρ : Measure G} [SFinite ρ] {b : X → �
     hb.measurable.comp (measurable_snd.inv.smul measurable_fst)
   have hF1 : Measurable fun p : X × G ↦ F p.1 * b (p.2⁻¹ • p.1) :=
     (hF.comp measurable_fst).mul hb1
-  have hF2 : Measurable fun p : X × G ↦ χ p.2 * (F (p.2 • p.1) * b p.1) :=
-    (hχ.comp measurable_snd).mul ((hF.comp (measurable_snd.smul measurable_fst)).mul
-      (hb.measurable.comp measurable_fst))
+  have hF2 : Measurable fun p : G × X ↦ χ p.1 * (F (p.1 • p.2) * b p.2) :=
+    (hχ.comp measurable_fst).mul ((hF.comp measurable_smul).mul (hb.measurable.comp measurable_snd))
   calc ∫⁻ x, F x ∂μ = ∫⁻ x, (∫⁻ g, F x * b (g⁻¹ • x) ∂ρ) ∂μ := by
         refine lintegral_congr fun x ↦ ?_
         have hx : Measurable fun g : G ↦ b (g⁻¹ • x) :=
@@ -100,10 +108,7 @@ theorem IsBruhatFunction.lintegral_eq {ρ : Measure G} [SFinite ρ] {b : X → �
         have h := hμ.lintegral_comp_smul g⁻¹ hH
         simp only [smul_inv_smul, inv_inv] at h
         rw [h, lintegral_const_mul _ hH]
-    _ = ∫⁻ y, (∫⁻ g, χ g * (F (g • y) * b y) ∂ρ) ∂μ := by
-        have hF3 : Measurable (Function.uncurry fun (g : G) (y : X) ↦ χ g * (F (g • y) * b y)) :=
-          hF2.comp measurable_swap
-        exact lintegral_lintegral_swap (μ := ρ) (ν := μ) hF3.aemeasurable
+    _ = ∫⁻ y, (∫⁻ g, χ g * (F (g • y) * b y) ∂ρ) ∂μ := lintegral_lintegral_swap hF2.aemeasurable
     _ = ∫⁻ y, b y * ∫⁻ g, F (g • y) * χ g ∂ρ ∂μ := by
         refine lintegral_congr fun y ↦ ?_
         have hy : Measurable fun g : G ↦ F (g • y) * χ g :=
@@ -146,7 +151,7 @@ variable [MeasurableMul G]
 
 /-- A measure `ν` on `G` is *relatively right invariant* if its right translates are positive
 finite multiples of it. A right Haar measure, and `ρ.withDensity χ` for a right Haar measure `ρ`
-and a multiplicative `χ`, are examples. -/
+and a multiplicative `χ` with values in `(0, ∞)`, are examples. -/
 @[to_additive IsAddRightRelInvariant
 /-- A measure on an additive group is *relatively right invariant* if its right translates are
 positive finite multiples of it. -/]
@@ -209,9 +214,7 @@ theorem orbitLaw_smul {ν : Measure G} (hν : IsRightRelInvariant ν) {f : X →
     simp only [smul_smul]
     exact hc (fun g ↦ f (g • x) * φ (g • x))
       ((hf.comp (measurable_smul_const x)).mul (hφ.comp (measurable_smul_const x)))
-  set I := ∫⁻ g, f (g • x) * φ (g • x) ∂ν
-  rw [hM, hI, ENNReal.mul_inv (Or.inl hc0) (Or.inl hctop),
-    show c⁻¹ * (orbitMass ν f x)⁻¹ * (c * I) = (c⁻¹ * c) * ((orbitMass ν f x)⁻¹ * I) by ring,
+  rw [hM, hI, ENNReal.mul_inv (Or.inl hc0) (Or.inl hctop), mul_mul_mul_comm,
     ENNReal.inv_mul_cancel hc0 hctop, one_mul]
 
 end OrbitLaw
@@ -304,15 +307,11 @@ theorem IsBruhatFunction.bind_orbitLawKernel {ρ : Measure G} [SFinite ρ] {b : 
     (hf.mul hF).comp (measurable_smul_const y)
   -- the orbit masses are finite where `b > 0`
   have hmass : ∀ᵐ y ∂μ, b y = 0 ∨ orbitMass ν f y ≠ ∞ := by
-    have h := hb.lintegral_eq_withDensity hμ hχ hf
-    rw [h] at hfin
+    rw [hb.lintegral_eq_withDensity hμ hχ hf] at hfin
     filter_upwards [ae_lt_top' ((hb.measurable.mul (measurable_orbitMass ν hf)).aemeasurable)
       hfin] with y hy
-    by_cases hb0 : b y = 0
-    · exact Or.inl hb0
-    · exact Or.inr fun ht ↦ by
-        rw [Pi.mul_apply, ht, ENNReal.mul_top hb0] at hy
-        exact lt_irrefl _ hy
+    refine or_iff_not_imp_left.2 fun hb0 ht ↦ ?_
+    simp [ht, ENNReal.mul_top hb0] at hy
   rw [Measure.lintegral_bind (orbitLawKernel ν hf).aemeasurable hF.aemeasurable]
   change ∫⁻ a, Ψ a ∂μ.withDensity f = _
   rw [lintegral_withDensity_eq_lintegral_mul _ hf hΨm,
@@ -333,8 +332,7 @@ theorem IsBruhatFunction.bind_orbitLawKernel {ρ : Measure G} [SFinite ρ] {b : 
     have hz : (fun g ↦ f (g • y)) =ᵐ[ν] 0 := (lintegral_eq_zero_iff (hfg y)).1 h0
     rw [h0, zero_mul, eq_comm, lintegral_eq_zero_iff (hFg y)]
     filter_upwards [hz] with g hg
-    simp only [Pi.zero_apply] at hg ⊢
-    rw [hg, zero_mul]
+    simp [show f (g • y) = 0 from hg]
   · rw [← mul_assoc, ENNReal.mul_inv_cancel h0 hM, one_mul]
 
 /-- The conditional law within orbits, as a kernel on the orbit space. -/
@@ -369,7 +367,6 @@ theorem IsBruhatFunction.map_orbitMk_prod_eq_compProd {ρ : Measure G} [SFinite 
     {f : X → ℝ≥0∞} (hf : Measurable f) (hfin : ∫⁻ x, f x ∂μ ≠ ∞) :
     (μ.withDensity f).map (fun x ↦ ((Quotient.mk'' x : MulAction.orbitRel.Quotient G X), x)) =
       (μ.withDensity f).map Quotient.mk'' ⊗ₘ orbitSpaceLaw (ρ.withDensity χ) hν hf := by
-  have : IsFiniteMeasure (μ.withDensity f) := isFiniteMeasure_withDensity hfin
   have hmk : Measurable (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X) :=
     measurable_quotient_mk''
   refine ext_of_lintegral _ fun F hF ↦ ?_
@@ -387,7 +384,7 @@ theorem IsBruhatFunction.map_orbitMk_prod_eq_compProd {ρ : Measure G} [SFinite 
   congr 1
   refine lintegral_congr fun g ↦ ?_
   rw [show (Quotient.mk'' (g • x) : MulAction.orbitRel.Quotient G X) = Quotient.mk'' x from
-    Quotient.sound' (MulAction.mem_orbit_iff.2 ⟨g, rfl⟩)]
+    Quotient.sound' (MulAction.mem_orbit x g)]
 
 /-- **The conditional distribution given the orbit.** In a standard Borel space, the conditional
 distribution of `X ∼ f μ` given its orbit is `orbitLaw`: the normalized image of

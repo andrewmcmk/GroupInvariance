@@ -125,18 +125,9 @@ theorem sum_add_sq (s : Fin (n + 1) → ℝ) (g : ℝ) :
   have hm : ∑ i, s i = (n + 1) * mean s := by
     rw [mean]
     field_simp
-  have e1 : ∑ i, (g + s i) ^ 2 = (n + 1) * g ^ 2 + 2 * g * ∑ i, s i + ∑ i, s i ^ 2 := by
-    simp only [add_sq, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
-    push_cast
-    ring
-  have e2 : ∑ i, (s i - mean s) ^ 2 =
-      ∑ i, s i ^ 2 - 2 * mean s * ∑ i, s i + (n + 1) * mean s ^ 2 := by
-    simp only [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul]
-    push_cast
-    ring
-  rw [e1, e2, hm]
+  simp only [add_sq, sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul, hm]
+  push_cast
   ring
 
 /-- Along the orbit of `s`, the weight `∏ᵢ φ(g + sᵢ)` is `c(s)` times the `N(-s̄, 1/(n+1))`
@@ -211,12 +202,7 @@ theorem stdNormalDensity_orbit_ne_top (y : Fin n → ℝ) :
     rw [lintegral_const_mul _ (measurable_gaussianPDF _ _), lintegral_gaussianPDF_eq_one _ hv,
       mul_one]
     exact ENNReal.ofReal_ne_top
-  · simp_rw [zero_add, stdNormalDensity_vadd]
-    set c := normalizer (translationCrossSection.sec y)
-    set q := gaussianPDF (-mean (translationCrossSection.sec y)) (n + 1 : ℝ≥0)⁻¹
-    have e (g : ℝ) : ENNReal.ofReal (g ^ 2) * (ENNReal.ofReal c * q g) =
-        ENNReal.ofReal c * (ENNReal.ofReal (g ^ 2) * q g) := mul_left_comm _ _ _
-    simp_rw [e]
+  · simp_rw [zero_add, stdNormalDensity_vadd, mul_left_comm (ENNReal.ofReal (_ ^ 2))]
     rw [lintegral_const_mul _ (by fun_prop)]
     refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_
     have hint : Integrable (fun g : ℝ ↦ g ^ 2) (gaussianReal (-mean (translationCrossSection.sec y))
@@ -279,6 +265,11 @@ instance : MulAction (Ioi (0 : ℝ)) (NonzeroVec n) where
       (r : ℝ) • (x : EuclideanSpace ℝ (Fin n)) :=
   rfl
 
+private theorem norm_smul_nonzeroVec (r : Ioi (0 : ℝ)) (x : NonzeroVec n) :
+    ‖((r • x : NonzeroVec n) : EuclideanSpace ℝ (Fin n))‖ =
+      r * ‖(x : EuclideanSpace ℝ (Fin n))‖ := by
+  rw [coe_smul_nonzeroVec, norm_smul, Real.norm_eq_abs, abs_of_pos (coe_Ioi_pos r)]
+
 instance : MeasurableConstSMul (Ioi (0 : ℝ)) (NonzeroVec n) :=
   ⟨fun r ↦ (measurable_subtypeVal.const_smul (r : ℝ)).subtype_mk⟩
 
@@ -317,24 +308,22 @@ theorem hasOrbitIntegral_polar :
   have h1 : (volume.comap Subtype.val : Measure (Ioi (0 : ℝ))).withDensity
       (fun r ↦ ENNReal.ofReal ((r : ℝ) ^ (n - 1))) = volumeIoiPow (n - 1) := rfl
   rw [h1, ← Measure.prod_swap, Measure.map_map (by fun_prop) measurable_swap]
-  have h2 :=
-    (hmp.symm (homeomorphUnitSphereProd (EuclideanSpace ℝ (Fin n))).toMeasurableEquiv).map_eq
-  exact h2.symm
-
+  exact (hmp.symm
+    (homeomorphUnitSphereProd (EuclideanSpace ℝ (Fin n))).toMeasurableEquiv).map_eq.symm
 
 /-! ### Radial moments of the normal distribution -/
 
 theorem integrableOn_pow_mul_exp (k : ℕ) :
     IntegrableOn (fun x : ℝ ↦ x ^ k * exp (-(1 / 2) * x ^ 2)) (Ioi 0) := by
   have := integrableOn_rpow_mul_exp_neg_mul_sq (b := 1 / 2) (by norm_num) (s := k)
-    (by have := k.cast_nonneg (α := ℝ); linarith)
+    (neg_one_lt_zero.trans_le k.cast_nonneg)
   simpa [Real.rpow_natCast] using this
 
 theorem integral_pow_mul_exp (k : ℕ) :
     ∫ x in Ioi 0, x ^ k * exp (-(1 / 2) * x ^ 2) =
       (1 / 2) ^ (-((k : ℝ) + 1) / 2) * (1 / 2) * Gamma (((k : ℝ) + 1) / 2) := by
   have := integral_rpow_mul_exp_neg_mul_rpow (p := 2) (q := k) (b := 1 / 2) two_pos
-    (by have := k.cast_nonneg (α := ℝ); linarith) (by norm_num)
+    (neg_one_lt_zero.trans_le k.cast_nonneg) (by norm_num)
   simpa [Real.rpow_natCast] using this
 
 theorem integral_pow_mul_exp_pos (k : ℕ) : 0 < ∫ x in Ioi 0, x ^ k * exp (-(1 / 2) * x ^ 2) := by
@@ -363,8 +352,7 @@ def varianceAction : MulAction (Ioi (0 : ℝ)) ℝ where
   smul r a := (r : ℝ) ^ 2 * a
   one_smul a := by change ((1 : Ioi (0 : ℝ)) : ℝ) ^ 2 * a = a; simp
   mul_smul r s a := by
-    change ((r * s : Ioi (0 : ℝ)) : ℝ) ^ 2 * a = (r : ℝ) ^ 2 * ((s : ℝ) ^ 2 * a)
-    simp only [coe_mul_Ioi]
+    change ((r : ℝ) * s) ^ 2 * a = (r : ℝ) ^ 2 * ((s : ℝ) ^ 2 * a)
     ring
 
 attribute [local instance] varianceAction
@@ -412,11 +400,9 @@ theorem condRisk_polar (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) (b : ℝ)
     ← lintegral_subtype_comap measurableSet_Ioi]
   refine lintegral_congr fun r ↦ ?_
   have hr := coe_Ioi_pos r
-  have hn : ‖((r • polarCrossSection.sec u : NonzeroVec n) : EuclideanSpace ℝ (Fin n))‖ = r := by
-    rw [coe_smul_nonzeroVec, norm_smul, norm_polarCrossSection_sec, Real.norm_eq_abs,
-      abs_of_pos hr, mul_one]
   have hb : b / ((r : ℝ)⁻¹) ^ 2 = b * (r : ℝ) ^ 2 := by field_simp
-  simp only [Pi.mul_apply, varianceLoss, gaussianDensity, coe_inv_Ioi, hn, hb, radialWeight]
+  simp only [Pi.mul_apply, varianceLoss, gaussianDensity, coe_inv_Ioi, norm_smul_nonzeroVec,
+    norm_polarCrossSection_sec, mul_one, hb, radialWeight]
   rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul (by positivity)]
   congr 1
@@ -427,14 +413,11 @@ theorem radialWeight_nonneg {x : ℝ} (hx : 0 < x) : 0 ≤ radialWeight n x := b
 
 theorem lintegral_ofReal_radialWeight_mul_ne_top (k : ℕ) :
     ∫⁻ x in Ioi 0, ENNReal.ofReal (radialWeight n x * x ^ k) ≠ ∞ := by
-  have h0 : IntegrableOn (fun x : ℝ ↦ (√(2 * π))⁻¹ ^ n *
-      (x ^ (n - 1 + k) * exp (-(1 / 2) * x ^ 2))) (Ioi 0) :=
-    (integrableOn_pow_mul_exp (n - 1 + k)).const_mul _
-  have h : IntegrableOn (fun x : ℝ ↦ radialWeight n x * x ^ k) (Ioi 0) := by
-    refine h0.congr_fun (fun x _ ↦ ?_) measurableSet_Ioi
-    simp only [radialWeight, pow_add]
-    ring
-  exact (Integrable.lintegral_lt_top h).ne
+  refine (Integrable.lintegral_lt_top (IntegrableOn.congr_fun
+    ((integrableOn_pow_mul_exp (n - 1 + k)).const_mul ((√(2 * π))⁻¹ ^ n)) (fun x _ ↦ ?_)
+    measurableSet_Ioi)).ne
+  simp only [radialWeight, pow_add]
+  ring
 
 instance : IsFiniteMeasure (radialMeasure n) :=
   isFiniteMeasure_withDensity (by simpa using lintegral_ofReal_radialWeight_mul_ne_top (n := n) 0)
@@ -449,6 +432,10 @@ theorem integrable_pow_radialMeasure (k : ℕ) :
     (lintegral_ofReal_radialWeight_mul_ne_top (n := n) (2 * k))
   exact (ENNReal.ofReal_mul' (hev x)).symm
 
+private theorem integrable_sq_sq_radialMeasure :
+    Integrable (fun x : ℝ ↦ (x ^ 2) ^ 2) (radialMeasure n) := by
+  simpa only [← pow_mul] using integrable_pow_radialMeasure (n := n) 2
+
 /-- The moments of the radial weight. -/
 theorem integral_pow_radialMeasure (k : ℕ) :
     ∫ x, x ^ k ∂radialMeasure n =
@@ -460,20 +447,42 @@ theorem integral_pow_radialMeasure (k : ℕ) :
   simp only [radialWeight, pow_add]
   ring
 
+/-! ### Moments of the radial weight -/
+
+private theorem radialMeasure_real_univ :
+    (radialMeasure n).real univ =
+      (√(2 * π))⁻¹ ^ n * ∫ x in Ioi 0, x ^ (n - 1) * exp (-(1 / 2) * x ^ 2) := by
+  simpa using integral_pow_radialMeasure (n := n) 0
+
+/-- The second and fourth radial moments relative to the total mass `ν(ℝ)`: `E‖X‖² = n` and
+`E‖X‖⁴ = n (n + 2)`. -/
+theorem integral_sq_radialMeasure [NeZero n] :
+    ∫ x, x ^ 2 ∂radialMeasure n = n * (radialMeasure n).real univ := by
+  rw [radialMeasure_real_univ, integral_pow_radialMeasure, integral_pow_add_two_mul_exp]
+  push_cast [Nat.cast_sub (NeZero.one_le (n := n))]
+  ring
+
+theorem integral_sq_sq_radialMeasure [NeZero n] :
+    ∫ x, (x ^ 2) ^ 2 ∂radialMeasure n = n * (n + 2) * (radialMeasure n).real univ := by
+  simp_rw [← pow_mul]
+  rw [radialMeasure_real_univ, integral_pow_radialMeasure,
+    show n - 1 + 2 * 2 = (n - 1 + 2) + 2 by omega, integral_pow_add_two_mul_exp,
+    integral_pow_add_two_mul_exp]
+  push_cast [Nat.cast_sub (NeZero.one_le (n := n))]
+  ring
+
+theorem radialMeasure_real_univ_pos : 0 < (radialMeasure n).real univ := by
+  rw [radialMeasure_real_univ]
+  have := integral_pow_mul_exp_pos (n - 1)
+  positivity
+
 /-- The optimal multiple of `‖x‖²`: `∫ r² dν / ∫ r⁴ dν = E‖X‖² / E‖X‖⁴ = 1 / (n + 2)`. -/
 theorem integral_sq_div_integral_sq_sq [NeZero n] :
     (∫ x, x ^ 2 ∂radialMeasure n) / (∫ x, (x ^ 2) ^ 2 ∂radialMeasure n) = 1 / (n + 2) := by
-  have h4 : ∫ x, (x ^ 2) ^ 2 ∂radialMeasure n = ∫ x, x ^ 4 ∂radialMeasure n := by
-    congr 1; funext x; ring
-  rw [h4, integral_pow_radialMeasure, integral_pow_radialMeasure,
-    show n - 1 + 4 = (n - 1 + 2) + 2 by omega, integral_pow_add_two_mul_exp (n - 1 + 2)]
-  have hpos := integral_pow_mul_exp_pos (n - 1 + 2)
-  have hn : ((n - 1 + 2 : ℕ) : ℝ) + 1 = n + 2 := by
-    have := NeZero.one_le (n := n)
-    push_cast [Nat.cast_sub this]
-    ring
-  have : (0 : ℝ) < (√(2 * π))⁻¹ ^ n := by positivity
-  rw [hn, mul_div_mul_left _ _ this.ne', div_mul_cancel_right₀ hpos.ne', one_div]
+  rw [integral_sq_radialMeasure, integral_sq_sq_radialMeasure]
+  have := radialMeasure_real_univ_pos (n := n)
+  have : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  field_simp
 
 /-- **`‖x‖² / (n + 2)` is the minimum risk equivariant estimator of a normal variance** under the
 loss `(a / σ² - 1)²`, from one observation `X ∼ N(0, σ² I)` of `ℝⁿ` (`X ≠ 0` almost surely). -/
@@ -485,45 +494,15 @@ theorem isMRE_normSq_div [NeZero n] :
   refine isMRE_of_ae_condRisk_le hasOrbitIntegral_polar measurable_gaussianDensity
     isInvariantLoss_varianceLoss measurable_varianceLoss_one (by fun_prop) (fun g x ↦ ?_)
     (Filter.Eventually.of_forall fun u b ↦ ?_)
-  · rw [smul_variance, coe_smul_nonzeroVec, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (coe_Ioi_pos g)]
+  · rw [smul_variance, norm_smul_nonzeroVec]
     ring
   · rw [condRisk_polar, condRisk_polar, norm_polarCrossSection_sec]
     have := lintegral_mul_sub_one_sq_le (ν := radialMeasure n) (h := fun x ↦ x ^ 2)
-      (by fun_prop) ((integrable_pow_radialMeasure (n := n) 2).congr
-        (Filter.Eventually.of_forall fun x ↦ by simp only; ring)) b
+      (by fun_prop) integrable_sq_sq_radialMeasure b
     rw [integral_sq_div_integral_sq_sq] at this
     simpa only [one_pow] using this
 
 /-! ### Exact risks -/
-
-/-- The radial moments in terms of the zeroth one `m = ∫ r^(n-1) e^(-r²/2)`:
-`E‖X‖² = n` and `E‖X‖⁴ = n (n + 2)`. -/
-theorem integral_sq_radialMeasure [NeZero n] :
-    ∫ x, x ^ 2 ∂radialMeasure n = n * (radialMeasure n).real univ := by
-  have h0 : (radialMeasure n).real univ = ∫ x, x ^ 0 ∂radialMeasure n := by simp
-  rw [h0, integral_pow_radialMeasure, integral_pow_radialMeasure, integral_pow_add_two_mul_exp]
-  have := NeZero.one_le (n := n)
-  push_cast [Nat.cast_sub this]
-  ring_nf
-
-theorem integral_sq_sq_radialMeasure [NeZero n] :
-    ∫ x, (x ^ 2) ^ 2 ∂radialMeasure n = n * (n + 2) * (radialMeasure n).real univ := by
-  have h4 : ∫ x, (x ^ 2) ^ 2 ∂radialMeasure n = ∫ x, x ^ 4 ∂radialMeasure n := by
-    congr 1; funext x; ring
-  have h0 : (radialMeasure n).real univ = ∫ x, x ^ 0 ∂radialMeasure n := by simp
-  rw [h4, h0, integral_pow_radialMeasure, integral_pow_radialMeasure,
-    show n - 1 + 4 = (n - 1 + 2) + 2 by omega, integral_pow_add_two_mul_exp (n - 1 + 2),
-    integral_pow_add_two_mul_exp (n - 1 + 0)]
-  have := NeZero.one_le (n := n)
-  push_cast [Nat.cast_sub this]
-  ring_nf
-
-theorem radialMeasure_real_univ_pos : 0 < (radialMeasure n).real univ := by
-  have h0 : (radialMeasure n).real univ = ∫ x, x ^ 0 ∂radialMeasure n := by simp
-  rw [h0, integral_pow_radialMeasure]
-  have := integral_pow_mul_exp_pos (n - 1 + 0)
-  positivity
 
 /-- The risk of `x ↦ c ‖x‖²` is `ν(ℝ) τ(S) (n (n + 2) c² - 2 n c + 1)`. -/
 theorem risk_mul_normSq [NeZero n] (c : ℝ) (θ : Ioi (0 : ℝ)) :
@@ -537,13 +516,10 @@ theorem risk_mul_normSq [NeZero n] (c : ℝ) (θ : Ioi (0 : ℝ)) :
     isInvariantLoss_varianceLoss measurable_varianceLoss_one (by fun_prop) (fun g x ↦ ?_) θ]
   · simp_rw [condRisk_polar, norm_polarCrossSection_sec, one_pow, mul_one]
     rw [lintegral_const, lintegral_mul_sub_one_sq_eq (h := fun x ↦ x ^ 2) (by fun_prop)
-      ((integrable_pow_radialMeasure (n := n) 2).congr
-        (Filter.Eventually.of_forall fun x ↦ by simp only; ring)),
-      integral_sq_radialMeasure, integral_sq_sq_radialMeasure]
+      integrable_sq_sq_radialMeasure, integral_sq_radialMeasure, integral_sq_sq_radialMeasure]
     congr 2
     ring
-  · rw [smul_variance, coe_smul_nonzeroVec, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (coe_Ioi_pos g)]
+  · rw [smul_variance, norm_smul_nonzeroVec]
     ring
 
 /-- `N(0, I)` is a probability distribution: the radial weight times the area of the sphere is
@@ -556,23 +532,12 @@ theorem ofReal_radialMeasure_mul_toSphere [NeZero n] :
       ENNReal.ofReal ((radialMeasure n).real univ) *
         (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere univ := by
     rw [hasOrbitIntegral_polar.lintegral_eq _ measurable_gaussianDensity]
+    -- the conditional risk of the action `0` is the total mass of the radial weight
     have hin (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
         ∫⁻ g : Ioi (0 : ℝ), gaussianDensity (g • polarCrossSection.sec u) *
           ENNReal.ofReal ((g : ℝ) ^ (n - 1)) ∂(volume.comap Subtype.val) =
           ENNReal.ofReal ((radialMeasure n).real univ) := by
-      rw [ofReal_measureReal (measure_ne_top _ _), radialMeasure,
-        withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-        ← lintegral_subtype_comap measurableSet_Ioi]
-      refine lintegral_congr fun r ↦ ?_
-      have hr := coe_Ioi_pos r
-      have hn : ‖((r • polarCrossSection.sec u : NonzeroVec n) :
-          EuclideanSpace ℝ (Fin n))‖ = r := by
-        rw [coe_smul_nonzeroVec, norm_smul, norm_polarCrossSection_sec, Real.norm_eq_abs,
-          abs_of_pos hr, mul_one]
-      simp only [gaussianDensity, hn, radialWeight]
-      rw [← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      ring
+      simpa [condRisk, varianceLoss, ofReal_measureReal] using condRisk_polar u 0
     simp_rw [hin]
     rw [lintegral_const]
   -- the total mass of the density is `1`, by the Gaussian integral on `ℝⁿ`
@@ -593,12 +558,9 @@ theorem ofReal_radialMeasure_mul_toSphere [NeZero n] :
         ← Real.rpow_mul (by positivity), ← Real.rpow_add (by positivity)]
       convert Real.rpow_zero (2 * π) using 2
       ring
-    rw [hF]
-    have := integral_eq_lintegral_of_nonneg_ae (μ := (volume : Measure (EuclideanSpace ℝ (Fin n))))
-      (Filter.Eventually.of_forall fun y ↦ (by positivity :
-        0 ≤ (√(2 * π))⁻¹ ^ n * exp (-(1 / 2) * ‖y‖ ^ 2))) (by fun_prop)
-    rw [hint] at this
-    exact (ENNReal.toReal_eq_one_iff _).1 this.symm
+    rw [hF, ← ofReal_integral_eq_lintegral_ofReal
+      (.of_integral_ne_zero (by rw [hint]; exact one_ne_zero))
+      (Filter.Eventually.of_forall fun y ↦ by positivity), hint, ENNReal.ofReal_one]
   rw [← h1, h2]
 
 /-- **The risk of `x ↦ c ‖x‖²`** for estimating `σ²` under the loss `(a / σ² - 1)²` is
@@ -642,39 +604,32 @@ theorem groupFamily_eq_withDensity (σ : Ioi (0 : ℝ)) :
 def scaleMLE [NeZero n] (x : NonzeroVec n) : Ioi (0 : ℝ) :=
   ⟨‖(x : EuclideanSpace ℝ (Fin n))‖ / √n, by
     have : (x : EuclideanSpace ℝ (Fin n)) ≠ 0 := Set.mem_compl_singleton_iff.1 x.property
-    have : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
+    have : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
     exact Set.mem_Ioi.2 (by positivity)⟩
 
 theorem coe_scaleMLE [NeZero n] (x : NonzeroVec n) :
     (scaleMLE x : ℝ) = ‖(x : EuclideanSpace ℝ (Fin n))‖ / √n := rfl
 
-/-- `t e^(1-t) ≤ 1` for `t ≥ 0`, with equality only at `t = 1`, in the form
-`s e^((1 - s²)/2) < 1` for `s > 0`, `s ≠ 1`. -/
+private theorem mul_exp_one_sub_sq_div_two_eq {s : ℝ} (hs : 0 < s) :
+    s * exp ((1 - s ^ 2) / 2) = exp (log s + (1 - s ^ 2) / 2) := by
+  rw [Real.exp_add, Real.exp_log hs]
+
+/-- `s e^((1 - s²)/2) ≤ 1` for `s > 0`, from `log t ≤ t - 1` at `t = s²`. -/
 theorem mul_exp_one_sub_sq_div_two_le {s : ℝ} (hs : 0 < s) :
     s * exp ((1 - s ^ 2) / 2) ≤ 1 := by
-  have h1 : (s * exp ((1 - s ^ 2) / 2)) ^ 2 ≤ 1 := by
-    have := Real.add_one_le_exp (s ^ 2 - 1)
-    rw [mul_pow, ← Real.exp_natCast_mul]
-    calc s ^ 2 * exp ((2 : ℕ) * ((1 - s ^ 2) / 2))
-        ≤ exp (s ^ 2 - 1) * exp ((2 : ℕ) * ((1 - s ^ 2) / 2)) := by gcongr; linarith
-      _ = 1 := by rw [← Real.exp_add]; push_cast; ring_nf; exact Real.exp_zero
-  have h0 : 0 ≤ s * exp ((1 - s ^ 2) / 2) := by positivity
-  nlinarith
+  have h := Real.log_le_sub_one_of_pos (pow_pos hs 2)
+  rw [Real.log_pow, Nat.cast_ofNat] at h
+  rw [mul_exp_one_sub_sq_div_two_eq hs, Real.exp_le_one_iff]
+  linarith
 
+/-- `s e^((1 - s²)/2) < 1` for `s > 0`, `s ≠ 1`: equality holds only at `s = 1`. -/
 theorem mul_exp_one_sub_sq_div_two_lt {s : ℝ} (hs : 0 < s) (hs1 : s ≠ 1) :
     s * exp ((1 - s ^ 2) / 2) < 1 := by
-  have h1 : (s * exp ((1 - s ^ 2) / 2)) ^ 2 < 1 := by
-    have hne : s ^ 2 - 1 ≠ 0 := by
-      intro h
-      have : s ^ 2 = 1 ^ 2 := by linarith
-      exact hs1 ((sq_eq_sq₀ hs.le zero_le_one).1 this)
-    have := Real.add_one_lt_exp hne
-    rw [mul_pow, ← Real.exp_natCast_mul]
-    calc s ^ 2 * exp ((2 : ℕ) * ((1 - s ^ 2) / 2))
-        < exp (s ^ 2 - 1) * exp ((2 : ℕ) * ((1 - s ^ 2) / 2)) := by gcongr; linarith
-      _ = 1 := by rw [← Real.exp_add]; push_cast; ring_nf; exact Real.exp_zero
-  have h0 : 0 ≤ s * exp ((1 - s ^ 2) / 2) := by positivity
-  nlinarith
+  have h := Real.log_lt_sub_one_of_pos (pow_pos hs 2)
+    (mt (pow_eq_one_iff_of_nonneg hs.le two_ne_zero).1 hs1)
+  rw [Real.log_pow, Nat.cast_ofNat] at h
+  rw [mul_exp_one_sub_sq_div_two_eq hs, Real.exp_lt_one_iff]
+  linarith
 
 /-- The likelihood relative to its value at `σ̂`:
 `L(σ) = L(σ̂) (s e^((1 - s²)/2))ⁿ` with `s = σ̂ / σ`. -/
@@ -683,14 +638,13 @@ theorem likelihood_eq [NeZero n] (σ : Ioi (0 : ℝ)) (x : NonzeroVec n) :
       ENNReal.ofReal (((scaleMLE x : ℝ) / σ * exp ((1 - ((scaleMLE x : ℝ) / σ) ^ 2) / 2)) ^ n) := by
   have hσ := coe_Ioi_pos σ
   have hm := coe_Ioi_pos (scaleMLE x)
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   have ha : ‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2 = n * (scaleMLE x : ℝ) ^ 2 := by
     rw [coe_scaleMLE, div_pow, Real.sq_sqrt hn.le]
     field_simp
   have hnorm (r : Ioi (0 : ℝ)) : ‖((r⁻¹ • x : NonzeroVec n) : EuclideanSpace ℝ (Fin n))‖ ^ 2 =
       ‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2 / (r : ℝ) ^ 2 := by
-    rw [coe_smul_nonzeroVec, norm_smul, coe_inv_Ioi, Real.norm_eq_abs,
-      abs_of_pos (inv_pos.2 (coe_Ioi_pos r))]
+    rw [norm_smul_nonzeroVec, coe_inv_Ioi]
     field_simp
   simp only [likelihood, gaussianDensity, hnorm, ha]
   rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
@@ -713,65 +667,55 @@ theorem likelihood_eq [NeZero n] (σ : Ioi (0 : ℝ)) (x : NonzeroVec n) :
 
 /-- **`σ̂ = ‖x‖ / √n` is the unique maximum likelihood estimator of `σ`.** -/
 theorem isMLE_scaleMLE [NeZero n] : IsMLE likelihood (scaleMLE (n := n)) := fun x ↦ by
-  have hn : n ≠ 0 := NeZero.ne n
+  have hs (σ : Ioi (0 : ℝ)) : 0 < (scaleMLE x : ℝ) / σ := div_pos (coe_Ioi_pos _) (coe_Ioi_pos σ)
   refine ⟨fun σ ↦ ?_, fun σ hσ ↦ ?_⟩
   · rw [likelihood_eq σ x]
-    calc likelihood (scaleMLE x) x *
-          ENNReal.ofReal (((scaleMLE x : ℝ) / σ * exp ((1 - ((scaleMLE x : ℝ) / σ) ^ 2) / 2)) ^ n)
-        ≤ likelihood (scaleMLE x) x * 1 := by
-          gcongr
-          rw [ENNReal.ofReal_le_one]
-          exact pow_le_one₀ (by have := coe_Ioi_pos σ; have := coe_Ioi_pos (scaleMLE x); positivity)
-            (mul_exp_one_sub_sq_div_two_le (div_pos (coe_Ioi_pos _) (coe_Ioi_pos σ)))
-      _ = _ := mul_one _
+    refine mul_le_of_le_one_right' (ENNReal.ofReal_le_one.2 (pow_le_one₀ ?_
+      (mul_exp_one_sub_sq_div_two_le (hs σ))))
+    have := hs σ
+    positivity
   · by_contra hne
-    have hs1 : (scaleMLE x : ℝ) / σ ≠ 1 := by
-      intro h
-      apply hne
-      exact Subtype.ext ((div_eq_one_iff_eq (coe_Ioi_pos σ).ne').1 h).symm
-    have hlt :=
-      mul_exp_one_sub_sq_div_two_lt (div_pos (coe_Ioi_pos (scaleMLE x)) (coe_Ioi_pos σ)) hs1
-    have hpos : 0 < likelihood (scaleMLE x) x := by
-      simp only [likelihood, gaussianDensity]
+    have hs1 : (scaleMLE x : ℝ) / σ ≠ 1 := fun h ↦
+      hne (Subtype.ext ((div_eq_one_iff_eq (coe_Ioi_pos σ).ne').1 h).symm)
+    have hlt : ENNReal.ofReal (((scaleMLE x : ℝ) / σ *
+        exp ((1 - ((scaleMLE x : ℝ) / σ) ^ 2) / 2)) ^ n) < 1 := by
+      have := hs σ
+      exact ENNReal.ofReal_lt_one.2 (pow_lt_one₀ (by positivity)
+        (mul_exp_one_sub_sq_div_two_lt (hs σ) hs1) (NeZero.ne n))
+    have hpos : likelihood (scaleMLE x) x ≠ 0 := by
       have := coe_Ioi_pos (scaleMLE x)
-      refine ENNReal.mul_pos ?_ ?_ <;> rw [Ne, ENNReal.ofReal_eq_zero, not_le] <;> positivity
+      simp only [likelihood, gaussianDensity, ne_eq, mul_eq_zero, ENNReal.ofReal_eq_zero, not_or,
+        not_le]
+      constructor <;> positivity
     have hfin : likelihood (scaleMLE x) x ≠ ∞ := by
       simp [likelihood, gaussianDensity, ENNReal.mul_eq_top]
     have hle := hσ (scaleMLE x)
     rw [likelihood_eq σ x] at hle
-    have hlt' : ENNReal.ofReal (((scaleMLE x : ℝ) / σ * exp ((1 - ((scaleMLE x : ℝ) / σ) ^ 2) / 2))
-        ^ n) < 1 := by
-      rw [ENNReal.ofReal_lt_one]
-      exact pow_lt_one₀ (by have := coe_Ioi_pos σ; have := coe_Ioi_pos (scaleMLE x); positivity)
-        hlt hn
-    have h3 := ENNReal.mul_lt_mul_left hpos.ne' hfin hlt'
-    rw [one_mul, mul_comm] at h3
-    exact absurd hle (not_le.2 h3)
+    exact hle.not_gt ((ENNReal.mul_lt_mul_right hpos hfin hlt).trans_eq (mul_one _))
 
 /-- **The MLE is equivariant**, by the general theorem `isEquivariantMap_of_isMLE` (the likelihood
 transforms with the multiplier `r ↦ rⁿ`): `σ̂(r x) = r σ̂(x)`. -/
 theorem isEquivariantMap_scaleMLE [NeZero n] :
     IsEquivariantMap (Ioi (0 : ℝ)) (scaleMLE (n := n)) := by
   refine isEquivariantMap_of_isMLE (χ := fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal ((r : ℝ) ^ n))
-    (fun g ↦ ?_) (fun g ↦ ENNReal.ofReal_ne_top) (fun g θ x ↦ ?_) isMLE_scaleMLE
-  · rw [Ne, ENNReal.ofReal_eq_zero, not_le]
-    exact pow_pos (coe_Ioi_pos g) n
-  · have hg := coe_Ioi_pos g
-    have hθ := coe_Ioi_pos θ
-    have h1 : (g • θ)⁻¹ • g • x = θ⁻¹ • x := by
-      rw [smul_smul, smul_eq_mul, mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]
-    simp only [likelihood, h1]
-    rw [mul_right_comm, ← ENNReal.ofReal_mul (pow_nonneg (inv_nonneg.2 (coe_Ioi_pos _).le) n)]
-    congr 2
-    simp only [smul_eq_mul, coe_mul_Ioi]
-    rw [← mul_pow]
-    congr 1
-    field_simp
+    (fun g ↦ (ENNReal.ofReal_pos.2 (pow_pos (coe_Ioi_pos g) n)).ne')
+    (fun g ↦ ENNReal.ofReal_ne_top) (fun g θ x ↦ ?_) isMLE_scaleMLE
+  have hg := coe_Ioi_pos g
+  have hθ := coe_Ioi_pos θ
+  have h1 : (g • θ)⁻¹ • g • x = θ⁻¹ • x := by
+    rw [smul_smul, smul_eq_mul, mul_inv_rev, inv_mul_cancel_right]
+  simp only [likelihood, h1]
+  rw [mul_right_comm, ← ENNReal.ofReal_mul (pow_nonneg (inv_nonneg.2 (coe_Ioi_pos _).le) n)]
+  congr 2
+  simp only [smul_eq_mul, coe_mul_Ioi]
+  rw [← mul_pow]
+  congr 1
+  field_simp
 
 /-- The plug-in maximum likelihood estimator of the variance is `σ̂² = ‖x‖² / n`. -/
 theorem scaleMLE_smul_one [NeZero n] (x : NonzeroVec n) :
     scaleMLE x • (1 : ℝ) = 1 / n * ‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2 := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   rw [smul_variance, coe_scaleMLE, div_pow, Real.sq_sqrt hn.le]
   ring
 
@@ -782,10 +726,7 @@ theorem risk_normSq_div_add_two [NeZero n] (θ : Ioi (0 : ℝ)) :
           gaussianDensity))
         (fun x ↦ ‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2 / (n + 2)) θ =
       ENNReal.ofReal (2 / (n + 2)) := by
-  have h : (fun x : NonzeroVec n ↦ ‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2 / (n + 2)) =
-      fun x : NonzeroVec n ↦ 1 / (n + 2) * ‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2 := by
-    funext x; ring
-  rw [h, risk_mul_normSq_eq]
+  simp_rw [div_eq_inv_mul, risk_mul_normSq_eq]
   congr 1
   field_simp
   ring
@@ -796,7 +737,7 @@ theorem risk_scaleMLE [NeZero n] (θ : Ioi (0 : ℝ)) :
         (groupFamily ((volume.comap Subtype.val : Measure (NonzeroVec n)).withDensity
           gaussianDensity))
         (fun x ↦ scaleMLE x • (1 : ℝ)) θ = ENNReal.ofReal (2 / n) := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   simp_rw [scaleMLE_smul_one]
   rw [risk_mul_normSq_eq]
   congr 1
@@ -815,7 +756,7 @@ theorem risk_normSq_div_add_two_lt_risk_scaleMLE [NeZero n] (θ : Ioi (0 : ℝ))
         (groupFamily ((volume.comap Subtype.val : Measure (NonzeroVec n)).withDensity
           gaussianDensity))
         (fun x ↦ scaleMLE x • (1 : ℝ)) θ := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   rw [risk_normSq_div_add_two, risk_scaleMLE, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
   exact div_lt_div_of_pos_left two_pos hn (by linarith)
 

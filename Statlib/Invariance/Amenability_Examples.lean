@@ -28,6 +28,11 @@ shift costs two strips of relative size `|log s| / K`, and the location shift `e
 measures of the boxes are asymptotically right invariant (`isAsympRightInvariant_cond_lsBox`). This
 is the sequence used in the Hunt–Stein theorem for location–scale families.
 
+**Strong Følner windows.** The windows `C_m = {|a| ≤ m, |log b| ≤ m}` exhaust the group
+(`eventually_mem_lsWindow`), the inner boxes `lsInner m k` satisfy `lsInner m k · C_m⁻¹ ⊆ lsBox k`
+(`mul_inv_mem_lsBox`), and they fill out the Følner boxes (`tendsto_rightHaar_lsInner_div`). These
+are used for the minimax property of the location–scale Pitman estimator.
+
 **Compact groups.** On a compact group, the (inverted) Haar probability measure is right invariant,
 so the constant sequence is asymptotically right invariant (`isAsympRightInvariant_haarProb_inv`):
 for compact groups the Hunt–Stein theorem needs no limiting argument.
@@ -40,6 +45,13 @@ open scoped ENNReal Topology Pointwise symmDiff
 
 namespace ProbabilityTheory.AmenabilityExamples
 
+/-- Two intervals differ by a subset of the intervals between their corresponding endpoints. -/
+private theorem Icc_symmDiff_Icc_subset {α : Type*} [LinearOrder α] {a b c d : α} :
+    Icc a b ∆ Icc c d ⊆ uIcc a c ∪ uIcc b d := by
+  rintro x (⟨⟨h1, h2⟩, h⟩ | ⟨⟨h1, h2⟩, h⟩) <;> rw [mem_Icc, not_and_or, not_le, not_le] at h
+  · exact h.imp (fun h ↦ mem_uIcc_of_le h1 h.le) fun h ↦ mem_uIcc_of_ge h.le h2
+  · exact h.imp (fun h ↦ mem_uIcc_of_ge h1 h.le) fun h ↦ mem_uIcc_of_le h.le h2
+
 /-! ### Translations of the real line -/
 
 /-- The interval `[-(k + 1), k + 1]`. -/
@@ -49,66 +61,47 @@ theorem volume_symmIcc (k : ℕ) : volume (symmIcc k) = ENNReal.ofReal (2 * ((k 
   rw [Real.volume_Icc]
   ring_nf
 
+private theorem volume_symmIcc_ne_zero (k : ℕ) : volume (symmIcc k) ≠ 0 := by
+  rw [volume_symmIcc]; positivity
+
 /-- Translating `[-r, r]` by `c` changes it by a subset of two intervals of length `|c|`. -/
 theorem vadd_symmIcc_symmDiff_subset (c : ℝ) (k : ℕ) :
     (AddOpposite.op c +ᵥ symmIcc k) ∆ symmIcc k ⊆
       uIcc (-((k : ℝ) + 1)) (-((k : ℝ) + 1) + c) ∪ uIcc ((k : ℝ) + 1) ((k : ℝ) + 1 + c) := by
-  intro x hx
-  have hmem (y : ℝ) : y ∈ AddOpposite.op c +ᵥ symmIcc k ↔ y - c ∈ symmIcc k := by
-    rw [Set.mem_vadd_set_iff_neg_vadd_mem, ← AddOpposite.op_neg, op_vadd_eq_add,
-      sub_eq_add_neg]
-  rcases hx with ⟨hA, hF⟩ | ⟨hF, hA⟩
-  · rw [hmem, mem_Icc] at hA
-    rw [mem_Icc, not_and_or, not_le, not_le] at hF
-    rcases hF with h | h
-    · exact Or.inl (mem_uIcc.2 (Or.inr ⟨by linarith, by linarith⟩))
-    · exact Or.inr (mem_uIcc.2 (Or.inl ⟨by linarith, by linarith⟩))
-  · rw [hmem, mem_Icc, not_and_or, not_le, not_le] at hA
-    rw [mem_Icc] at hF
-    rcases hA with h | h
-    · exact Or.inl (mem_uIcc.2 (Or.inl ⟨by linarith, by linarith⟩))
-    · exact Or.inr (mem_uIcc.2 (Or.inr ⟨by linarith, by linarith⟩))
+  have h : AddOpposite.op c +ᵥ symmIcc k = Icc (-((k : ℝ) + 1) + c) ((k : ℝ) + 1 + c) :=
+    image_add_const_Icc _ _ _
+  rw [h, symmDiff_comm]
+  exact Icc_symmDiff_Icc_subset
 
 /-- The symmetric intervals `[-(k + 1), k + 1]` are a Følner sequence for translations of `ℝ`. -/
 theorem isAddFoelner_Icc : IsAddFoelner ℝᵃᵒᵖ (volume : Measure ℝ) atTop symmIcc where
   eventually_measurableSet := Eventually.of_forall fun _ ↦ measurableSet_Icc
-  eventually_meas_ne_zero := Eventually.of_forall fun k ↦ by
-    rw [volume_symmIcc, Ne, ENNReal.ofReal_eq_zero, not_le]; positivity
-  eventually_meas_ne_top := Eventually.of_forall fun k ↦ by
-    rw [volume_symmIcc]; exact ENNReal.ofReal_ne_top
+  eventually_meas_ne_zero := Eventually.of_forall volume_symmIcc_ne_zero
+  eventually_meas_ne_top := Eventually.of_forall fun _ ↦ measure_Icc_lt_top.ne
   tendsto_meas_vadd_symmDiff g := by
+    -- the symmetric difference has measure at most `2 |c|`, while `volume (symmIcc k) → ∞`
     obtain ⟨c⟩ := g
-    have hbound (k : ℕ) : volume ((AddOpposite.op c +ᵥ symmIcc k) ∆ symmIcc k) / volume (symmIcc k)
-        ≤ ENNReal.ofReal (|c| * (1 / ((k : ℝ) + 1))) := by
-      have hk : (0 : ℝ) < 2 * ((k : ℝ) + 1) := by positivity
-      calc _ ≤ (ENNReal.ofReal |c| + ENNReal.ofReal |c|) / ENNReal.ofReal (2 * ((k : ℝ) + 1)) := by
-            rw [volume_symmIcc]
-            gcongr
-            refine (measure_mono (vadd_symmIcc_symmDiff_subset c k)).trans
-              ((measure_union_le _ _).trans ?_)
-            rw [Real.volume_interval, Real.volume_interval]
-            simp
-        _ = ENNReal.ofReal (|c| * (1 / ((k : ℝ) + 1))) := by
-            rw [← ENNReal.ofReal_add (abs_nonneg c) (abs_nonneg c),
-              ← ENNReal.ofReal_div_of_pos hk]
-            congr 1
-            field_simp
-            ring
-    have hlim : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (|c| * (1 / ((k : ℝ) + 1)))) atTop (𝓝 0) := by
-      have := (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul |c|)
-      rw [mul_zero] at this
-      simpa only [ENNReal.ofReal_zero, Function.comp_def] using
-        (ENNReal.continuous_ofReal.tendsto 0).comp this
+    have hnum (k : ℕ) : volume ((AddOpposite.op c +ᵥ symmIcc k) ∆ symmIcc k) ≤
+        ENNReal.ofReal |c| + ENNReal.ofReal |c| := by
+      refine (measure_mono (vadd_symmIcc_symmDiff_subset c k)).trans
+        ((measure_union_le _ _).trans ?_)
+      simp [Real.volume_interval]
+    have hden : Tendsto (fun k ↦ volume (symmIcc k)) atTop (𝓝 ∞) := by
+      simp_rw [volume_symmIcc]
+      exact ENNReal.tendsto_ofReal_atTop.comp ((tendsto_atTop_add_const_right _ 1
+        tendsto_natCast_atTop_atTop).const_mul_atTop two_pos)
+    have hlim := ENNReal.Tendsto.const_div (a := ENNReal.ofReal |c| + ENNReal.ofReal |c|) hden
+      (.inr (by simp))
+    rw [ENNReal.div_top] at hlim
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
-      hbound
+      fun k ↦ by gcongr; exact hnum k
 
 /-- **The uniform distributions on `[-(k + 1), k + 1]` are asymptotically invariant** under
 translations of `ℝ`. -/
 theorem isAddAsympRightInvariant_cond_Icc :
     IsAddAsympRightInvariant fun k ↦ (volume : Measure ℝ)[|symmIcc k] :=
-  isAddAsympRightInvariant_of_isAddFoelner isAddFoelner_Icc
-    (fun k ↦ by rw [volume_symmIcc, Ne, ENNReal.ofReal_eq_zero, not_le]; positivity)
-    (fun k ↦ by rw [volume_symmIcc]; exact ENNReal.ofReal_ne_top)
+  isAddAsympRightInvariant_of_isAddFoelner isAddFoelner_Icc volume_symmIcc_ne_zero
+    fun _ ↦ measure_Icc_lt_top.ne
 
 /-- For `f` with values in `[0, 1]`, the uniform averages of `f (· + c)` and `f` over
 `[-(k + 1), k + 1]` become indistinguishable. -/
@@ -161,12 +154,16 @@ theorem rightHaar_lsBox (k : ℕ) :
   ring_nf
 
 theorem rightHaar_lsBox_ne_zero (k : ℕ) : rightHaar (lsBox k) ≠ 0 := by
-  rw [rightHaar_lsBox]
-  exact mul_ne_zero (by rw [Ne, ENNReal.ofReal_eq_zero, not_le]; positivity)
-    (by rw [Ne, ENNReal.ofReal_eq_zero, not_le]; positivity)
+  rw [rightHaar_lsBox]; positivity
 
 theorem rightHaar_lsBox_ne_top (k : ℕ) : rightHaar (lsBox k) ≠ ∞ := by
   rw [rightHaar_lsBox]; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+
+theorem measurableSet_lsBox (k : ℕ) : MeasurableSet (lsBox k) :=
+  (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
+
+private theorem tendsto_boxK : Tendsto boxK atTop atTop :=
+  tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
 
 /-- A right translate of a Følner box differs from it, in logarithmic coordinates, by a subset of
 two thin horizontal strips (from the shift `log s` of the log scale) and two thin vertical strips
@@ -185,85 +182,50 @@ theorem logCoords_symm_preimage_symmDiff_subset (g : LocScale) (k : ℕ) :
   set t := Real.log g.scale
   set M := Real.exp K * |g.loc|
   set w := Real.exp u * (g.loc / g.scale)
-  have hs : g.scale = Real.exp t := (Real.exp_log g.scale_pos).symm
-  -- membership in the translate: `|a - w| ≤ R` and `|u - t| ≤ K`
+  -- the translate is `{a ∈ [-R + w, R + w], u ∈ [-K + t, K + t]}`
   have hT : logCoords.symm (a, u) ∈ MulOpposite.op g • lsBox k ↔
-      (-R ≤ a - w ∧ a - w ≤ R) ∧ (-K ≤ u - t ∧ u - t ≤ K) := by
+      a ∈ Icc (-R + w) (R + w) ∧ u ∈ Icc (-K + t) (K + t) := by
     rw [Set.mem_smul_set_iff_inv_smul_mem, ← MulOpposite.op_inv, op_smul_eq_mul,
       logCoords_symm_mul]
-    simp only [lsBox, mem_preimage, Equiv.apply_symm_apply, mem_prod, mem_Icc]
     have h1 : a + Real.exp u * g⁻¹.loc = a - w := by
       change a + Real.exp u * (-g.loc / g.scale) = a - w
-      simp only [w]; ring
+      ring
     have h2 : u + Real.log g⁻¹.scale = u - t := by
       change u + Real.log g.scale⁻¹ = u - t
-      rw [Real.log_inv]; ring
-    rw [h1, h2]
-  have hF : logCoords.symm (a, u) ∈ lsBox k ↔ (-R ≤ a ∧ a ≤ R) ∧ (-K ≤ u ∧ u ≤ K) := by
-    simp only [lsBox, mem_preimage, Equiv.apply_symm_apply, mem_prod, mem_Icc]
+      rw [Real.log_inv, sub_eq_add_neg]
+    simp only [lsBox, mem_preimage, Equiv.apply_symm_apply, mem_prod, mem_Icc, h1, h2,
+      le_sub_iff_add_le, sub_le_iff_le_add]
     exact Iff.rfl
-  -- the location shift is at most `M` while `|u - t| ≤ K`
-  have hw (h : u - t ≤ K) : -M ≤ w ∧ w ≤ M := by
-    have hw' : w = Real.exp (u - t) * g.loc := by
-      simp only [w, hs, Real.exp_sub]; ring
-    have habs : |w| ≤ M := by
-      rw [hw', abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 h) (abs_nonneg _)
-    exact abs_le.1 habs
+  have hF : logCoords.symm (a, u) ∈ lsBox k ↔ a ∈ Icc (-R) R ∧ u ∈ Icc (-K) K := by
+    simp only [lsBox, mem_preimage, Equiv.apply_symm_apply, mem_prod]
+    exact Iff.rfl
+  -- the location shift `w` is at most `M` while `u ≤ K + t`
+  have hw (h : u ∈ Icc (-K + t) (K + t)) : -M ≤ w ∧ w ≤ M := by
+    refine abs_le.1 ?_
+    rw [show w = Real.exp (u - t) * g.loc by
+      simp only [w, t, Real.exp_sub, Real.exp_log g.scale_pos]; ring,
+      abs_mul, abs_of_pos (Real.exp_pos _)]
+    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (by linarith [h.2])) (abs_nonneg _)
   have hM : 0 ≤ M := by positivity
-  simp only [mem_preimage, mem_symmDiff] at hp
-  rw [hT, hF] at hp
-  simp only [mem_union, mem_prod, mem_Icc, mem_uIcc]
-  rcases hp with ⟨⟨⟨ha1, ha2⟩, hu1, hu2⟩, hnot⟩ | ⟨⟨⟨ha1, ha2⟩, hu1, hu2⟩, hnot⟩
-  · obtain ⟨hw1, hw2⟩ := hw hu2
-    by_cases hu : -K ≤ u ∧ u ≤ K
-    · right
-      refine ⟨?_, hu⟩
-      have : ¬(-R ≤ a ∧ a ≤ R) := fun h ↦ hnot ⟨h, hu⟩
-      rw [not_and_or, not_le, not_le] at this
-      rcases this with h | h
-      · left; constructor <;> linarith
-      · right; constructor <;> linarith
-    · left
-      refine ⟨⟨by linarith, by linarith⟩, ?_⟩
-      rw [not_and_or, not_le, not_le] at hu
-      rcases hu with h | h
-      · left
-        rcases le_total t 0 with ht | ht
-        · right; constructor <;> linarith
-        · exact absurd h (by linarith)
-      · right
-        rcases le_total t 0 with ht | ht
-        · exact absurd h (by linarith)
-        · left; constructor <;> linarith
-  · by_cases hut : -K ≤ u - t ∧ u - t ≤ K
-    · obtain ⟨hw1, hw2⟩ := hw hut.2
-      right
-      refine ⟨?_, hu1, hu2⟩
-      have : ¬(-R ≤ a - w ∧ a - w ≤ R) := fun h ↦ hnot ⟨h, hut⟩
-      rw [not_and_or, not_le, not_le] at this
-      rcases this with h | h
-      · left; constructor <;> linarith
-      · right; constructor <;> linarith
-    · left
-      refine ⟨⟨by linarith, by linarith⟩, ?_⟩
-      rw [not_and_or, not_le, not_le] at hut
-      rcases hut with h | h
-      · left
-        rcases le_total t 0 with ht | ht
-        · exact absurd h (by linarith)
-        · left; constructor <;> linarith
-      · right
-        rcases le_total t 0 with ht | ht
-        · right; constructor <;> linarith
-        · exact absurd h (by linarith)
+  rw [mem_preimage, symmDiff_comm, mem_symmDiff, hT, hF] at hp
+  by_cases hu : u ∈ Icc (-K) K ∧ u ∈ Icc (-K + t) (K + t)
+  · -- a vertical strip, from the location shift
+    have ha : a ∈ Icc (-R) R ∆ Icc (-R + w) (R + w) := by rw [mem_symmDiff]; tauto
+    obtain ⟨hw1, hw2⟩ := hw hu.2
+    refine Or.inr ⟨union_subset_union (uIcc_subset_Icc ?_ ?_) (uIcc_subset_Icc ?_ ?_)
+      (Icc_symmDiff_Icc_subset ha), hu.1⟩ <;> constructor <;> linarith
+  · -- a horizontal strip, from the log-scale shift
+    refine Or.inl ⟨?_, Icc_symmDiff_Icc_subset (by rw [mem_symmDiff]; tauto)⟩
+    rcases hp with ⟨⟨⟨ha1, ha2⟩, -⟩, -⟩ | ⟨⟨⟨ha1, ha2⟩, hu'⟩, -⟩
+    · constructor <;> linarith
+    · obtain ⟨hw1, hw2⟩ := hw hu'
+      constructor <;> linarith
 
 /-- **The location–scale group is amenable**: the boxes `|a| ≤ exp (2 K)`, `|log b| ≤ K`, in
 logarithmic coordinates, are a Følner sequence for its right action on itself and the right Haar
 measure. -/
 theorem isFoelner_lsBox : IsFoelner LocScaleᵐᵒᵖ rightHaar atTop lsBox where
-  eventually_measurableSet := Eventually.of_forall fun k ↦
-    (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
+  eventually_measurableSet := Eventually.of_forall measurableSet_lsBox
   eventually_meas_ne_zero := Eventually.of_forall rightHaar_lsBox_ne_zero
   eventually_meas_ne_top := Eventually.of_forall rightHaar_lsBox_ne_top
   tendsto_meas_smul_symmDiff g := by
@@ -273,73 +235,38 @@ theorem isFoelner_lsBox : IsFoelner LocScaleᵐᵒᵖ rightHaar atTop lsBox wher
     -- the real bound `X k = t (1 + c exp (-K)) / K + 2 c exp (-K)` tends to `0`
     set X : ℕ → ℝ := fun k ↦
       t * (1 + c * Real.exp (-boxK k)) * (boxK k)⁻¹ + 2 * (c * Real.exp (-boxK k))
-    have hK : Tendsto boxK atTop atTop :=
-      tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
     have hX : Tendsto X atTop (𝓝 0) := by
       have he : Tendsto (fun k ↦ c * Real.exp (-boxK k)) atTop (𝓝 0) := by
-        simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp hK).const_mul c
-      have hi : Tendsto (fun k ↦ (boxK k)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero.comp hK
-      have h := (((tendsto_const_nhds (x := t)).mul
-        ((tendsto_const_nhds (x := (1 : ℝ))).add he)).mul hi).add (he.const_mul 2)
-      rw [show (0 : ℝ) = t * (1 + 0) * 0 + 2 * 0 by ring]
-      exact h
+        simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_boxK).const_mul c
+      simpa only [add_zero, mul_zero, Function.comp_apply] using
+        (((he.const_add 1).const_mul t).mul (tendsto_inv_atTop_zero.comp tendsto_boxK)).add
+        (he.const_mul 2)
     have hbound (k : ℕ) : rightHaar ((MulOpposite.op g • lsBox k) ∆ lsBox k) /
         rightHaar (lsBox k) ≤ ENNReal.ofReal (X k) := by
-      have hKpos : 0 < boxK k := by positivity
       have hRpos : 0 < boxR k := Real.exp_pos _
-      set M := Real.exp (boxK k) * c
-      have hM : 0 ≤ M := by positivity
-      have hnum : rightHaar ((MulOpposite.op g • lsBox k) ∆ lsBox k) ≤
-          ENNReal.ofReal (2 * (boxR k + M) * (2 * t) + 4 * M * (2 * boxK k)) := by
-        rw [rightHaar_apply]
-        refine (measure_mono (logCoords_symm_preimage_symmDiff_subset g k)).trans
-          ((measure_union_le _ _).trans ?_)
-        rw [Measure.volume_eq_prod, Measure.prod_prod, Measure.prod_prod]
-        refine (add_le_add (mul_le_mul' le_rfl (measure_union_le _ _))
-          (mul_le_mul' (measure_union_le _ _) le_rfl)).trans (le_of_eq ?_)
-        have e1 : volume (Icc (-boxR k - Real.exp (boxK k) * |g.loc|)
-            (boxR k + Real.exp (boxK k) * |g.loc|)) = ENNReal.ofReal (2 * (boxR k + M)) := by
-          rw [Real.volume_Icc]; congr 1; simp only [M, c]; ring
-        have e2 : volume (uIcc (-boxK k) (-boxK k + Real.log g.scale)) = ENNReal.ofReal t := by
-          rw [Real.volume_interval]; congr 1; simp only [t]; ring_nf
-        have e3 : volume (uIcc (boxK k) (boxK k + Real.log g.scale)) = ENNReal.ofReal t := by
-          rw [Real.volume_interval]; congr 1; simp only [t]; ring_nf
-        have e4 : volume (Icc (-boxR k - Real.exp (boxK k) * |g.loc|)
-            (-boxR k + Real.exp (boxK k) * |g.loc|)) = ENNReal.ofReal (2 * M) := by
-          rw [Real.volume_Icc]; congr 1; simp only [M, c]; ring
-        have e5 : volume (Icc (boxR k - Real.exp (boxK k) * |g.loc|)
-            (boxR k + Real.exp (boxK k) * |g.loc|)) = ENNReal.ofReal (2 * M) := by
-          rw [Real.volume_Icc]; congr 1; simp only [M, c]; ring
-        have e6 : volume (Icc (-boxK k) (boxK k)) = ENNReal.ofReal (2 * boxK k) := by
-          rw [Real.volume_Icc]; congr 1; ring
-        have ht : 0 ≤ t := abs_nonneg _
-        rw [e1, e2, e3, e4, e5, e6, ← ENNReal.ofReal_add ht ht,
-          ← ENNReal.ofReal_add (by positivity) (by positivity),
-          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-          ← ENNReal.ofReal_add (by positivity) (by positivity)]
-        congr 1
-        ring
-      have hden : rightHaar (lsBox k) = ENNReal.ofReal (2 * boxR k * (2 * boxK k)) := by
-        rw [rightHaar_lsBox, ← ENNReal.ofReal_mul (by positivity)]
-      rw [hden]
-      refine ENNReal.div_le_of_le_mul (hnum.trans (le_of_eq ?_))
-      rw [← ENNReal.ofReal_mul (by
-        simp only [X]; positivity)]
+      have hM : 0 ≤ Real.exp (boxK k) * |g.loc| := by positivity
+      have hK0 : 0 < boxK k := by positivity
+      rw [rightHaar_lsBox, ← ENNReal.ofReal_mul (by positivity), rightHaar_apply]
+      refine ENNReal.div_le_of_le_mul ((measure_mono
+        (logCoords_symm_preimage_symmDiff_subset g k)).trans ((measure_union_le _ _).trans ?_))
+      rw [Measure.volume_eq_prod, Measure.prod_prod, Measure.prod_prod]
+      refine (add_le_add (mul_le_mul' le_rfl (measure_union_le _ _))
+        (mul_le_mul' (measure_union_le _ _) le_rfl)).trans (le_of_eq ?_)
+      simp only [Real.volume_Icc, Real.volume_interval, add_sub_cancel_left]
+      rw [← ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _),
+        ← ENNReal.ofReal_add (by linarith) (by linarith), ← ENNReal.ofReal_mul (by linarith),
+        ← ENNReal.ofReal_mul (by linarith),
+        ← ENNReal.ofReal_add (mul_nonneg (by linarith) (by positivity))
+          (mul_nonneg (by linarith) (by linarith)),
+        ← ENNReal.ofReal_mul (by positivity)]
       congr 1
-      have hMR : M / boxR k = c * Real.exp (-boxK k) := by
-        simp only [M, boxR]
-        rw [div_eq_iff (Real.exp_pos _).ne', mul_assoc, ← Real.exp_add,
-          show -boxK k + 2 * boxK k = boxK k by ring]
-        ring
-      simp only [X]
-      rw [← hMR]
+      have hR : boxR k = Real.exp (boxK k) * Real.exp (boxK k) := by
+        rw [boxR, two_mul, Real.exp_add]
+      simp only [X, t, c, Real.exp_neg, hR]
       field_simp
       ring
-    have hlim : Tendsto (fun k ↦ ENNReal.ofReal (X k)) atTop (𝓝 0) := by
-      simpa only [ENNReal.ofReal_zero, Function.comp_def] using
-        (ENNReal.continuous_ofReal.tendsto 0).comp hX
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
-      hbound
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.tendsto_ofReal hX) (fun _ ↦ bot_le) hbound
 
 /-- **The normalized right Haar measures of the boxes are asymptotically right invariant** on the
 location–scale group. -/
@@ -363,9 +290,6 @@ theorem measurableSet_lsWindow (m : ℕ) : MeasurableSet (lsWindow m) :=
   (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
 
 theorem measurableSet_lsInner (m k : ℕ) : MeasurableSet (lsInner m k) :=
-  (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
-
-theorem measurableSet_lsBox (k : ℕ) : MeasurableSet (lsBox k) :=
   (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
 
 /-- Every element lies in the windows `C_m` for `m` large. -/
@@ -397,7 +321,7 @@ theorem mul_inv_mem_lsBox {m k : ℕ} {h c : LocScale} (hh : h ∈ lsInner m k)
     exact Real.exp_le_exp.2 (by linarith)
   simp only [lsBox, mem_preimage, logCoords_apply, mem_prod, mem_Icc, hscale, hloc, hlog]
   obtain ⟨hs1, hs2⟩ := abs_le.1 hshift
-  refine ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+  exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
 
 theorem rightHaar_lsInner (m k : ℕ) :
     rightHaar (lsInner m k) = ENNReal.ofReal (2 * (boxR k - m * Real.exp (boxK k))) *
@@ -410,42 +334,24 @@ theorem rightHaar_lsInner (m k : ℕ) :
 the Følner boxes, `ρ_R(inner box) / ρ_R(box) → 1`. -/
 theorem tendsto_rightHaar_lsInner_div (m : ℕ) :
     Tendsto (fun k ↦ rightHaar (lsInner m k) / rightHaar (lsBox k)) atTop (𝓝 1) := by
-  have hK : Tendsto boxK atTop atTop :=
-    tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
   -- the real ratio `(1 - m e^(-K)) (1 - m / K)` tends to `1`
-  have hX : Tendsto (fun k ↦ (1 - m * Real.exp (-boxK k)) * (1 - m * (boxK k)⁻¹)) atTop
-      (𝓝 1) := by
-    have he := (Real.tendsto_exp_neg_atTop_nhds_zero.comp hK).const_mul (m : ℝ)
-    have hi := (tendsto_inv_atTop_zero.comp hK).const_mul (m : ℝ)
-    have h := ((tendsto_const_nhds (x := (1 : ℝ))).sub he).mul
-      ((tendsto_const_nhds (x := (1 : ℝ))).sub hi)
-    simpa using h
-  have h' := (ENNReal.continuous_ofReal.tendsto 1).comp hX
-  rw [ENNReal.ofReal_one] at h'
-  refine h'.congr' ?_
-  -- eventually both half-widths of the inner box are nonnegative
-  have hev : ∀ᶠ k : ℕ in atTop, (m : ℝ) ≤ boxK k := hK.eventually_ge_atTop _
-  have hev2 : ∀ᶠ k : ℕ in atTop, (m : ℝ) * Real.exp (-boxK k) ≤ 1 := by
-    have he := (Real.tendsto_exp_neg_atTop_nhds_zero.comp hK).const_mul (m : ℝ)
-    rw [mul_zero] at he
-    exact he.eventually_le_const one_pos
-  filter_upwards [hev, hev2] with k hk hk2
-  have hKpos : 0 < boxK k := by positivity
-  have hRpos : 0 < boxR k := Real.exp_pos _
-  have hRK : boxR k = Real.exp (boxK k) * Real.exp (boxK k) := by
-    simp only [boxR, two_mul, Real.exp_add]
-  have hexp : Real.exp (-boxK k) * Real.exp (boxK k) = 1 := by
-    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  simp only [Function.comp_apply]
+  have he := (Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_boxK).const_mul (m : ℝ)
+  have hi := (tendsto_inv_atTop_zero.comp tendsto_boxK).const_mul (m : ℝ)
+  have hX := ENNReal.tendsto_ofReal ((he.const_sub 1).mul (hi.const_sub 1))
+  simp only [mul_zero, sub_zero, mul_one, ENNReal.ofReal_one, Function.comp_apply] at hX
+  refine hX.congr' ?_
+  -- eventually the location half-width `R - m e^K` of the inner box is nonnegative
+  filter_upwards [(Real.tendsto_exp_atTop.comp tendsto_boxK).eventually_ge_atTop (m : ℝ)]
+    with k hkE
+  have hR : boxR k = Real.exp (boxK k) * Real.exp (boxK k) := by
+    rw [boxR, two_mul, Real.exp_add]
   rw [rightHaar_lsInner, rightHaar_lsBox,
-    ← ENNReal.ofReal_mul (by nlinarith [Real.exp_pos (boxK k)]),
+    ← ENNReal.ofReal_mul (mul_nonneg two_pos.le (sub_nonneg.2 (hR ▸
+      mul_le_mul_of_nonneg_right hkE (Real.exp_pos _).le))),
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
   congr 1
-  rw [hRK]
+  rw [hR, Real.exp_neg]
   field_simp
-  have : (m : ℝ) * Real.exp (-boxK k) * Real.exp (boxK k) = m := by
-    rw [mul_assoc, hexp, mul_one]
-  nlinarith [this]
 
 end LocScale
 

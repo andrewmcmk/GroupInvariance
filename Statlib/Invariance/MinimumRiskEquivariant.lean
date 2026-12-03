@@ -186,14 +186,11 @@ theorem genPosteriorRisk_eq (hℓ : IsInvariantLoss G ℓ) (hχ : ∀ g k, χ (g
     refine lintegral_congr fun h ↦ ?_
     rw [MeasurableEquiv.inv_apply, inv_inv, hx, smul_smul]
   -- Right translation by `γ` multiplies left Haar measure by `Δ γ`.
-  have h2 : ∀ H : G → ℝ≥0∞, ∫⁻ h, H (h * γ) ∂ρ = modularCharacterFun γ * ∫⁻ k, H k ∂ρ := by
-    intro H
-    have hmap : ρ.map ⇑(MeasurableEquiv.mulRight γ) = modularCharacterFun γ • ρ := by
-      rw [MeasurableEquiv.coe_mulRight, map_right_mul_eq_modularCharacterFun_smul]
+  have h2 (H : G → ℝ≥0∞) : ∫⁻ h, H (h * γ) ∂ρ = modularCharacterFun γ * ∫⁻ k, H k ∂ρ := by
     have h := lintegral_map_equiv H (MeasurableEquiv.mulRight γ) (μ := ρ)
-    rw [hmap, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] at h
-    rw [h]
-    rfl
+    rw [MeasurableEquiv.coe_mulRight, map_right_mul_eq_modularCharacterFun_smul,
+      lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] at h
+    exact h.symm
   rw [h1]
   have h3 : (fun h ↦ ℓ h⁻¹ b * (χ h * f ((h * γ) • e.sec y))) = fun h ↦
       (fun k ↦ ℓ (γ * k⁻¹) b * (χ (k * γ⁻¹) * f (k • e.sec y))) (h * γ) := by
@@ -284,9 +281,7 @@ theorem lintegral_risk_eq_lintegral_genPosteriorRisk [MeasurableMul G] [Measurab
   simp_rw [hdens]
   rw [lintegral_lintegral_swap (f := fun θ x ↦ (χ θ⁻¹ * f (θ⁻¹ • x)) * ℓ θ (δ x))
     (hdensm.mul hℓm).aemeasurable]
-  refine lintegral_congr fun x ↦ ?_
-  simp only [genPosteriorRisk]
-  exact lintegral_congr fun θ ↦ mul_comm _ _
+  exact lintegral_congr fun x ↦ lintegral_congr fun θ ↦ mul_comm _ _
 
 /-- **For a compact group, an equivariant generalized Bayes rule is minimax** among all measurable
 rules: its constant risk is at most the supremum of the risk of any rule (Girshick and Savage;
@@ -321,7 +316,7 @@ theorem risk_le_iSup_risk_of_isGeneralizedBayes [TopologicalSpace G] [IsTopologi
     _ = ∫⁻ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ ∂(haarProb G).inv :=
         (lintegral_risk_eq_lintegral_genPosteriorRisk h hχ hχtop hχm hf hℓ hδ).symm
     _ ≤ ∫⁻ _θ, ⨆ θ', risk ℓ (groupFamily (μ.withDensity f)) δ θ' ∂(haarProb G).inv :=
-        lintegral_mono fun θ ↦ le_iSup (fun θ' ↦ risk ℓ (groupFamily (μ.withDensity f)) δ θ') θ
+        lintegral_mono fun θ ↦ le_iSup (risk ℓ (groupFamily (μ.withDensity f)) δ) θ
     _ = ⨆ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ := by
         rw [lintegral_const, measure_univ, mul_one]
 

@@ -66,7 +66,6 @@ def standardizedSqLoss (θ : LocScale) (a : ℝ) : ℝ≥0∞ :=
 theorem isInvariantLoss_standardizedSqLoss :
     IsInvariantLoss LocScale standardizedSqLoss := fun g θ a ↦ by
   have hb := g.scale_pos.ne'
-  have hs := θ.scale_pos.ne'
   simp only [standardizedSqLoss, smul_def, smul_eq_mul, mul_loc, mul_scale]
   congr 1
   field_simp
@@ -98,26 +97,19 @@ example (n : ℕ) (θ θ' : LocScale) :
 
 theorem gaussianPDF_le_self (v : ℝ≥0) (μ x : ℝ) : gaussianPDF μ v x ≤ gaussianPDF x v x := by
   refine ENNReal.ofReal_le_ofReal ?_
-  simp only [gaussianPDFReal, sub_self]
-  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
-  have : 0 ≤ (x - μ) ^ 2 / (2 * v) := by positivity
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, zero_div]
-  linarith [neg_div (2 * (v : ℝ)) ((x - μ) ^ 2)]
+  simp only [gaussianPDFReal, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+    neg_zero, zero_div, Real.exp_zero, mul_one]
+  exact mul_le_of_le_one_right (by positivity) (Real.exp_le_one_iff.2
+    (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _)) (by positivity)))
 
 theorem eq_of_gaussianPDF_le {v : ℝ≥0} (hv : v ≠ 0) {μ x : ℝ}
     (h : gaussianPDF x v x ≤ gaussianPDF μ v x) : μ = x := by
-  have hv' : (0 : ℝ) < v := lt_of_le_of_ne v.property (Ne.symm (by exact_mod_cast hv))
-  have hc : 0 < (√(2 * Real.pi * v))⁻¹ := by positivity
+  have hv' : (0 : ℝ) < v := by positivity
   rw [gaussianPDF, gaussianPDF, ENNReal.ofReal_le_ofReal_iff (gaussianPDFReal_nonneg _ _ _)] at h
   simp only [gaussianPDFReal, sub_self] at h
-  have h' := le_of_mul_le_mul_left h hc
-  rw [Real.exp_le_exp] at h'
-  have h0 : 0 ≤ -(x - μ) ^ 2 / (2 * v) := by simpa using h'
-  rcases div_nonneg_iff.1 h0 with ⟨h1, -⟩ | ⟨-, h1⟩
-  · have hsq : (x - μ) ^ 2 = 0 := le_antisymm (by linarith) (sq_nonneg _)
-    have := (pow_eq_zero_iff two_ne_zero).1 hsq
-    linarith
-  · linarith
+  have h' := Real.exp_le_exp.1 (le_of_mul_le_mul_left h (by positivity))
+  rw [div_le_div_iff_of_pos_right (by positivity)] at h'
+  nlinarith [sq_nonneg (x - μ)]
 
 theorem gaussianPDF_vadd_vadd (v : ℝ≥0) (g μ x : ℝ) :
     gaussianPDF (g +ᵥ μ) v (g +ᵥ x) * 1 = gaussianPDF μ v x := by

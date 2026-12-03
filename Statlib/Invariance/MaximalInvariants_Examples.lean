@@ -39,13 +39,10 @@ def residuals {n : ℕ} (x : Fin (n + 1) → ℝ) : Fin (n + 1) → ℝ := fun i
 /-- The residuals form a maximal invariant for translation. -/
 theorem isAddMaximalInvariant_residuals (n : ℕ) :
     IsAddMaximalInvariant ℝ (residuals (n := n)) where
-  invariant g x := by
-    funext i
-    simp [residuals, Pi.vadd_apply]
+  invariant g x := funext fun i ↦ by simp [residuals]
   exists_vadd_eq x y hxy := by
     refine ⟨y 0 - x 0, funext fun i ↦ ?_⟩
-    have := congrFun hxy i
-    simp only [residuals] at this
+    have : x i - x 0 = y i - y 0 := congrFun hxy i
     simp only [Pi.vadd_apply, vadd_eq_add]
     linarith
 
@@ -74,36 +71,25 @@ theorem isMaximalInvariant_direction :
     IsMaximalInvariant (Units.posSubgroup ℝ) (direction (E := E)) where
   invariant c x := by
     have hc := posSubgroup_pos c
-    simp only [direction, posSubgroup_smul_def, norm_smul, Real.norm_eq_abs, abs_of_pos hc,
-      smul_smul, mul_inv_rev]
-    rw [mul_assoc, inv_mul_cancel₀ hc.ne', mul_one]
+    simp [direction, posSubgroup_smul_def, norm_smul, abs_of_pos hc, smul_smul, hc.ne']
   exists_smul_eq x y hxy := by
     simp only [direction] at hxy
     by_cases hx : x = 0
     · subst hx
-      have hy : y = 0 := by
-        by_contra hy
-        have : ‖y‖⁻¹ • y ≠ 0 := smul_ne_zero (inv_ne_zero (norm_ne_zero_iff.2 hy)) hy
-        exact this (by simpa using hxy.symm)
+      have hy : y = 0 := by simpa using hxy.symm
       exact ⟨1, by simp [hy]⟩
     · have hy : y ≠ 0 := by
         rintro rfl
-        have : ‖x‖⁻¹ • x ≠ 0 := smul_ne_zero (inv_ne_zero (norm_ne_zero_iff.2 hx)) hx
-        exact this (by simpa using hxy)
+        simp [hx] at hxy
       have hpos : (0 : ℝ) < ‖y‖ / ‖x‖ := div_pos (norm_pos_iff.2 hy) (norm_pos_iff.2 hx)
       refine ⟨⟨Units.mk0 _ hpos.ne', hpos⟩, ?_⟩
-      rw [posSubgroup_smul_def]
-      simp only [Units.val_mk0]
-      calc (‖y‖ / ‖x‖) • x = ‖y‖ • (‖x‖⁻¹ • x) := by rw [smul_smul, div_eq_mul_inv]
-        _ = ‖y‖ • (‖y‖⁻¹ • y) := by rw [hxy]
-        _ = y := by rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.2 hy), one_smul]
+      rw [posSubgroup_smul_def, Units.val_mk0, div_eq_mul_inv, mul_smul, hxy, smul_smul,
+        mul_inv_cancel₀ (norm_ne_zero_iff.2 hy), one_smul]
 
 theorem direction_direction (x : E) : direction (direction x) = direction x := by
   by_cases hx : x = 0
   · simp [direction, hx]
-  · have h1 : ‖direction x‖ = 1 := by
-      simp [direction, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
-    rw [direction, h1, inv_one, one_smul]
+  · rw [direction, show ‖direction x‖ = 1 by simp [direction, norm_smul, hx], inv_one, one_smul]
 
 /-- Every scale-invariant statistic is a function of the direction: `S x = S (x / ‖x‖)`. -/
 example {S : E → ℝ} (hS : IsInvariantStatistic (Units.posSubgroup ℝ) S) :
@@ -132,10 +118,7 @@ theorem isEquivariantFamily_gaussianReal_units (v : ℝ≥0) :
     IsEquivariantFamily ℤˣ (fun μ : ℝ ↦ gaussianReal μ v) := fun u μ ↦ by
   rcases Int.units_eq_one_or u with rfl | rfl
   · simp
-  · have : (fun x : ℝ ↦ (-1 : ℤˣ) • x) = fun x ↦ -x := by
-      funext x; simp
-    rw [this, gaussianReal_map_neg]
-    simp
+  · simpa using (gaussianReal_map_neg (μ := μ) (v := v)).symm
 
 /-- **The law of `|X|` depends on `μ` only through `|μ|`.** For `X ∼ N(μ, v)`, `|X|` is invariant
 under sign flips, and `|μ|` is a maximal invariant of the sign group acting on the mean, so the

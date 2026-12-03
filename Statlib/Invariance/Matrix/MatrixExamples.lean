@@ -23,15 +23,15 @@ independent of every invariant statistic (`map_prod_eq_of_ae_mem_orbit`).
 
 * **The sphere.** For `X ∼ N(0, Iₙ)`, the direction `X / ‖X‖` is uniformly distributed on the unit
   sphere and independent of `‖X‖` (`map_direction_prod_norm`).
-* **The Stiefel manifold (singular value decomposition in law).** For an `n × p` Gaussian matrix
+* **The Stiefel manifold (polar decomposition in law).** For an `n × p` Gaussian matrix
   `Z` (`p ≤ n`, independent `N(0, Iₙ)` columns):
   - the columns are almost surely linearly independent, by Eaton's column argument
     (`ae_linearIndependent_gaussianFrame`);
   - the polar factor `Z (ZᵀZ)^(-1/2)` is equivariant and has orthonormal columns
     (`polar_smul`, `orthonormal_polar`);
   - hence **it is uniformly distributed on the Stiefel manifold of orthonormal `p`-frames and
-    independent of `ZᵀZ`** (`map_polar_prod_gram`). Writing `Z = polar(Z) (ZᵀZ)^(1/2)`, this is the
-    singular value decomposition in law.
+    independent of `ZᵀZ`** (`map_polar_prod_gram`): in the polar decomposition
+    `Z = polar(Z) (ZᵀZ)^(1/2)` the two factors are independent.
 * **Eigenvectors of a Gaussian sample covariance matrix.** The sample covariance matrix
   `S = ∑ᵢ rᵢ rᵢᵀ` of `n` independent `N(0, Iₚ)` observations has a conjugation-invariant law
   (`wishart`). Given its conjugation orbit, that is, its eigenvalues, `S` is uniform on the orbit
@@ -63,8 +63,8 @@ theorem norm_direction {x : E n} (hx : x ≠ 0) : ‖direction x‖ = 1 := by
 theorem direction_mem_orbit [NeZero n] {x : E n} (hx : x ≠ 0) :
     direction x ∈ MulAction.orbit (O n) (stdVec 0) := by
   have hp : 1 ≤ n := NeZero.one_le
-  have hv : Orthonormal ℝ (fun _ : Fin 1 ↦ direction x) := by
-    refine ⟨fun _ ↦ norm_direction hx, fun i j hij ↦ absurd (Subsingleton.elim i j) hij⟩
+  have hv : Orthonormal ℝ (fun _ : Fin 1 ↦ direction x) :=
+    ⟨fun _ ↦ norm_direction hx, fun i j hij ↦ absurd (Subsingleton.elim i j) hij⟩
   obtain ⟨Q, hQ⟩ := exists_smul_frame_eq hp hv
   refine MulAction.mem_orbit_iff.2 ⟨Q, ?_⟩
   have h0 : Fin.castLE hp (0 : Fin 1) = 0 := Fin.ext rfl
@@ -90,18 +90,18 @@ instance : MeasurableSMul₂ (O n) (Fin p → E n) := ContinuousSMul.measurableS
 /-- **A Gaussian matrix is left `O(n)`-invariant.** -/
 instance smulInvariantMeasure_gaussianFrame :
     SMulInvariantMeasure (O n) (Fin p → E n) (gaussianFrame n p) :=
-  ⟨fun Q s hs ↦ by
+  ⟨fun Q _ hs ↦ by
     have h : (gaussianFrame n p).map (fun Z ↦ Q • Z) = gaussianFrame n p := by
       have := Measure.pi_map_pi (μ := fun _ : Fin p ↦ stdGaussian (E n))
         (f := fun _ (x : E n) ↦ Q • x) (fun _ ↦ (measurable_const_smul Q).aemeasurable)
       simp only [MeasureTheory.map_smul] at this
       exact this
-    conv_rhs => rw [← h]
-    rw [Measure.map_apply (measurable_const_smul Q) hs]⟩
+    exact (MeasurePreserving.mk (measurable_const_smul Q) h).measure_preimage
+      hs.nullMeasurableSet⟩
 
 theorem linearIndependent_iff_det_gram_ne_zero {Z : Fin p → E n} :
     LinearIndependent ℝ Z ↔ (gram ℝ Z).det ≠ 0 :=
-  ⟨fun h ↦ (posDef_gram_of_linearIndependent h).det_pos.ne', linearIndependent_of_det_gram_ne_zero⟩
+  det_gram_ne_zero_iff_linearIndependent.symm
 
 theorem continuous_gram : Continuous fun Z : Fin p → E n ↦ gram ℝ Z :=
   continuous_matrix fun i j ↦ by simp only [gram, Matrix.of_apply]; fun_prop
@@ -175,39 +175,32 @@ theorem smul_sum_smul (Q : O n) (c : Fin p → ℝ) (Z : Fin p → E n) :
 /-- The polar factor is equivariant: `polar (Q Z) = Q polar Z`. -/
 theorem polar_smul (Q : O n) (Z : Fin p → E n) : polar (Q • Z) = Q • polar Z := by
   funext j
-  simp only [polar, gram_smul, Pi.smul_apply]
-  rw [smul_sum_smul]
+  simp only [polar, gram_smul, Pi.smul_apply, smul_sum_smul]
 
 /-- If the columns are linearly independent, the polar factor has orthonormal columns:
 `(G^(-1/2))ᵀ G G^(-1/2) = I` for the Gram matrix `G = ZᵀZ`. -/
 theorem orthonormal_polar {Z : Fin p → E n} (hZ : LinearIndependent ℝ Z) :
     Orthonormal ℝ (polar Z) := by
   have hG := posDef_gram_of_linearIndependent hZ
-  set G := gram ℝ Z with hGdef
+  set G := gram ℝ Z
   set S := CFC.sqrt G
   have hS0 : 0 ≤ S := CFC.sqrt_nonneg G
   have hSS : S * S = G := CFC.sqrt_mul_sqrt_self G hG.posSemidef.nonneg
   have hSsym : Sᵀ = S := by
     have := hS0.posSemidef.isHermitian
     rwa [IsHermitian, conjTranspose_eq_transpose_of_trivial] at this
-  have hdet : S.det ≠ 0 := by
-    intro h
-    have := congrArg det hSS
-    rw [det_mul, h, zero_mul] at this
-    exact hG.det_pos.ne' this.symm
-  have hunit : IsUnit S.det := isUnit_iff_ne_zero.2 hdet
+  have hunit : IsUnit S.det := by
+    refine isUnit_iff_ne_zero.2 fun h ↦ hG.det_pos.ne' ?_
+    rw [← hSS, det_mul, h, zero_mul]
   have key : (S⁻¹)ᵀ * G * S⁻¹ = 1 := by
     rw [transpose_nonsing_inv, hSsym, ← hSS, ← mul_assoc, nonsing_inv_mul S hunit, one_mul,
       mul_nonsing_inv S hunit]
-  rw [orthonormal_iff_ite]
-  intro i j
-  have h := congrFun (congrFun key i) j
-  rw [Matrix.one_apply] at h
-  rw [← h]
+  rw [← gram_eq_one_iff_orthonormal, ← key]
+  ext i j
   have hc : invSqrt (gram ℝ Z) = S⁻¹ := rfl
   have hGkl (k l : Fin p) : G k l = inner ℝ (Z k) (Z l) := rfl
-  simp only [polar, hc, sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right,
-    Matrix.mul_apply, Matrix.transpose_apply, hGkl, Finset.sum_mul]
+  simp only [gram_apply, polar, hc, sum_inner, inner_sum, real_inner_smul_left,
+    real_inner_smul_right, Matrix.mul_apply, Matrix.transpose_apply, hGkl, Finset.sum_mul]
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
   ring
 
@@ -234,8 +227,8 @@ theorem polar_mem_orbit (hp : p ≤ n) {Z : Fin p → E n} (hZ : LinearIndepende
   exact MulAction.mem_orbit_iff.2 ⟨Q, funext hQ⟩
 
 /-- **The polar factor of a Gaussian matrix is uniformly distributed on the Stiefel manifold and
-independent of `ZᵀZ`** (`p ≤ n`). With `Z = polar(Z) (ZᵀZ)^(1/2)` this is the singular value
-decomposition in law. -/
+independent of `ZᵀZ`** (`p ≤ n`): in the polar decomposition `Z = polar(Z) (ZᵀZ)^(1/2)` the two
+factors are independent. -/
 theorem map_polar_prod_gram (hp : p ≤ n) :
     (gaussianFrame n p).map (fun Z ↦ (polar Z, gram ℝ Z)) =
       (orbitKernel (O n) (stdFrame hp)).prod ((gaussianFrame n p).map (gram ℝ)) := by
@@ -270,13 +263,9 @@ instance instMulAction : MulAction (O p) (ConjMatrix p) where
   one_smul A := by
     change toMatrix.symm (((1 : O p) : Matrix (Fin p) (Fin p) ℝ) * toMatrix A *
       star ((1 : O p) : Matrix (Fin p) (Fin p) ℝ)) = A
-    simp [toMatrix]
-    rfl
-  mul_smul Q R A := by
-    change toMatrix.symm (((Q * R : O p) : Matrix (Fin p) (Fin p) ℝ) * toMatrix A *
-      star ((Q * R : O p) : Matrix (Fin p) (Fin p) ℝ)) = toMatrix.symm
-      ((Q : Matrix (Fin p) (Fin p) ℝ) * toMatrix (toMatrix.symm ((R : Matrix (Fin p) (Fin p) ℝ) *
-        toMatrix A * star (R : Matrix (Fin p) (Fin p) ℝ))) * star (Q : Matrix (Fin p) (Fin p) ℝ))
+    simp
+  mul_smul Q R A := congrArg toMatrix.symm <| by
+    dsimp only [HSMul.hSMul, SMul.smul]
     simp only [Submonoid.coe_mul, star_mul, Equiv.apply_symm_apply, Matrix.mul_assoc]
 
 theorem toMatrix_smul (Q : O p) (A : ConjMatrix p) :
@@ -302,8 +291,7 @@ def sampleCov (R : Fin n → E p) : ConjMatrix p :=
 theorem measurable_sampleCov : Measurable (sampleCov : (Fin n → E p) → ConjMatrix p) := by
   change Measurable fun R : Fin n → E p ↦
     (∑ i, vecMulVec (WithLp.ofLp (R i)) (WithLp.ofLp (R i)) : Matrix (Fin p) (Fin p) ℝ)
-  refine Continuous.measurable ?_
-  refine continuous_finsetSum _ fun i _ ↦ continuous_matrix fun a b ↦ ?_
+  refine (continuous_finsetSum _ fun i _ ↦ continuous_matrix fun a b ↦ ?_).measurable
   simp only [vecMulVec_apply]
   fun_prop
 

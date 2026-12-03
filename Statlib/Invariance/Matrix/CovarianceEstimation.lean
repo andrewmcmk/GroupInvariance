@@ -65,12 +65,8 @@ theorem integral_pow_two_mul_gaussianReal (m : ℕ) :
   ring
 
 theorem integral_sq_gaussianReal : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by
-  have h0 : ∫ x, x ^ (2 * 0) ∂gaussianReal 0 1 = 1 := by simp
-  have h2 := integral_pow_two_mul_gaussianReal 1
-  rw [integral_pow_two_mul_gaussianReal 0] at h0
-  rw [show 2 * 1 = 0 + 2 by rfl, PitmanEstimatorExamples.integral_pow_add_two_mul_exp] at h2
-  simp only [Nat.cast_zero, zero_add, one_mul, mul_zero] at h0 h2 ⊢
-  rw [h2, h0]
+  simpa [variance_eq_integral aemeasurable_id', integral_id_gaussianReal] using
+    variance_fun_id_gaussianReal (μ := 0) (v := 1)
 
 theorem integral_pow_four_gaussianReal : ∫ x, x ^ 4 ∂gaussianReal 0 1 = 3 := by
   have h2 := integral_pow_two_mul_gaussianReal 1
@@ -98,15 +94,12 @@ abbrev coordGaussian (n : ℕ) : Measure (Fin n → ℝ) := Measure.pi fun _ ↦
 
 theorem integral_coord_comp (i : Fin n) {f : ℝ → ℝ}
     (hf : AEStronglyMeasurable f (gaussianReal 0 1)) :
-    ∫ y, f (y i) ∂coordGaussian n = ∫ x, f x ∂gaussianReal 0 1 := by
-  have h := (measurePreserving_eval (fun _ : Fin n ↦ gaussianReal 0 1) i).map_eq
-  rw [← h, integral_map (measurable_pi_apply i).aemeasurable]
-  rwa [h]
+    ∫ y, f (y i) ∂coordGaussian n = ∫ x, f x ∂gaussianReal 0 1 :=
+  integral_comp_eval hf
 
 theorem integrable_coord_comp (i : Fin n) {f : ℝ → ℝ} (hf : Integrable f (gaussianReal 0 1)) :
-    Integrable (fun y ↦ f (y i)) (coordGaussian n) := by
-  rw [← (measurePreserving_eval (fun _ : Fin n ↦ gaussianReal 0 1) i).map_eq] at hf
-  exact hf.comp_measurable (measurable_pi_apply i)
+    Integrable (fun y ↦ f (y i)) (coordGaussian n) :=
+  integrable_comp_eval hf
 
 theorem indepFun_coord {i j : Fin n} (hij : i ≠ j) {f g : ℝ → ℝ} (hf : Measurable f)
     (hg : Measurable g) : IndepFun (fun y ↦ f (y i)) (fun y ↦ g (y j)) (coordGaussian n) := by
@@ -143,18 +136,11 @@ theorem integral_coord_sq_mul_coord_sq (i j : Fin n) :
 
 theorem integrable_coord_mul (i j : Fin n) {a b : ℕ} :
     Integrable (fun y ↦ y i ^ a * y j ^ b) (coordGaussian n) := by
-  have hi := integrable_coord_comp (n := n) i (integrable_pow_gaussianReal (2 * a))
-  have hj := integrable_coord_comp (n := n) j (integrable_pow_gaussianReal (2 * b))
-  refine ((hi.add hj).div_const 2).mono' (by fun_prop) (Filter.Eventually.of_forall fun y ↦ ?_)
-  rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_pow]
-  have h1 : 0 ≤ (|y i| ^ a - |y j| ^ b) ^ 2 := sq_nonneg _
-  have h2 : y i ^ (2 * a) = (|y i| ^ a) ^ 2 := by rw [pow_mul, ← sq_abs, ← pow_mul, ← pow_mul,
-    mul_comm]
-  have h3 : y j ^ (2 * b) = (|y j| ^ b) ^ 2 := by rw [pow_mul, ← sq_abs, ← pow_mul, ← pow_mul,
-    mul_comm]
-  simp only [Pi.add_apply]
-  rw [h2, h3]
-  nlinarith
+  have h (i : Fin n) (a : ℕ) : MemLp (fun y : Fin n → ℝ ↦ y i ^ a) 2 (coordGaussian n) := by
+    rw [memLp_two_iff_integrable_sq ((measurable_pi_apply i).pow_const a).aestronglyMeasurable]
+    simpa only [← pow_mul, mul_comm a] using
+      integrable_coord_comp i (integrable_pow_gaussianReal (2 * a))
+  exact (h i a).integrable_mul (h j b)
 
 theorem integral_stdGaussian {f : E n → ℝ} (hf : AEStronglyMeasurable f (stdGaussian (E n))) :
     ∫ x, f x ∂stdGaussian (E n) = ∫ y, f (WithLp.toLp 2 y) ∂coordGaussian n := by
@@ -177,53 +163,41 @@ theorem norm_sq_toLp (y : Fin n → ℝ) : ‖(WithLp.toLp 2 y : E n)‖ ^ 2 = �
 /-- `E ⟪X, u⟫² = ‖u‖²` for `X ∼ N(0, Iₙ)`. -/
 theorem integral_inner_sq_stdGaussian (u : E n) :
     ∫ x, inner ℝ x u ^ 2 ∂stdGaussian (E n) = ‖u‖ ^ 2 := by
-  rw [integral_stdGaussian (by fun_prop)]
-  have hexp (y : Fin n → ℝ) : inner ℝ (WithLp.toLp 2 y : E n) u ^ 2 =
-      ∑ i, ∑ j, u i * u j * (y i * y j) := by
-    rw [inner_toLp, sq, Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  have hint (i j : Fin n) : Integrable (fun y : Fin n → ℝ ↦ u i * u j * (y i * y j))
-      (coordGaussian n) :=
-    ((integrable_coord_mul (a := 1) (b := 1) i j).const_mul (u i * u j)).congr
-      (Filter.Eventually.of_forall fun y ↦ by simp)
-  simp_rw [hexp]
-  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
-  rw [Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hint i j]
-  simp_rw [integral_const_mul, integral_coord_mul_coord, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  rw [EuclideanSpace.norm_sq_eq]
-  simp [sq]
+  have h := variance_dual_stdGaussian (E := E n) (innerSL ℝ u)
+  rw [variance_eq_integral (by fun_prop), integral_strongDual_stdGaussian, innerSL_apply_norm] at h
+  simpa [real_inner_comm] using h
 
 /-- `E ‖X‖² = n` for `X ∼ N(0, Iₙ)`. -/
 theorem integral_norm_sq_stdGaussian : ∫ x, ‖x‖ ^ 2 ∂stdGaussian (E n) = n := by
   rw [integral_stdGaussian (by fun_prop)]
   simp_rw [norm_sq_toLp]
-  rw [integral_finsetSum _ fun i _ ↦ by
-    simpa using integrable_coord_mul (n := n) (a := 2) (b := 0) i i]
-  simp_rw [show ∀ (y : Fin n → ℝ) (i : Fin n), y i ^ 2 = y i * y i from fun y i ↦ sq _,
-    integral_coord_mul_coord, ite_true, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, mul_one]
+  rw [integral_finsetSum _ fun i _ ↦ integrable_coord_comp i (integrable_pow_gaussianReal 2)]
+  simp_rw [integral_coord_comp _ (f := fun x ↦ x ^ 2) (by fun_prop), integral_sq_gaussianReal]
+  simp
+
+/-- `∑ⱼ (if i = j then a else b) = a + (p - 1) b`. -/
+private theorem sum_ite_eq_add (i : Fin p) (a b : ℝ) :
+    ∑ j, (if i = j then a else b) = a + (p - 1) * b := by
+  simp_rw [show ∀ j, (if i = j then a else b) = b + if i = j then a - b else 0 from fun j ↦ by
+    split_ifs <;> ring, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  ring
+
+/-- `‖x‖⁴` in coordinates: `∑ᵢⱼ yᵢ² yⱼ²`. -/
+private theorem norm_pow_four_toLp (y : Fin n → ℝ) :
+    ‖(WithLp.toLp 2 y : E n)‖ ^ 4 = ∑ i, ∑ j, y i ^ 2 * y j ^ 2 := by
+  rw [show 4 = 2 * 2 by rfl, pow_mul, norm_sq_toLp, sq, Finset.sum_mul_sum]
 
 /-- `E ‖X‖⁴ = n (n + 2)` for `X ∼ N(0, Iₙ)`. -/
 theorem integral_norm_pow_four_stdGaussian :
     ∫ x, ‖x‖ ^ 4 ∂stdGaussian (E n) = n * (n + 2) := by
   rw [integral_stdGaussian (by fun_prop)]
-  simp_rw [show ∀ x : E n, ‖x‖ ^ 4 = (‖x‖ ^ 2) ^ 2 from fun x ↦ by ring, norm_sq_toLp, sq,
-    Finset.sum_mul_sum]
-  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
-    (integrable_coord_mul (a := 2) (b := 2) i j).congr
-      (Filter.Eventually.of_forall fun y ↦ by simp [sq])]
-  rw [Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦
-    (integrable_coord_mul (a := 2) (b := 2) i j).congr
-      (Filter.Eventually.of_forall fun y ↦ by simp [sq])]
-  simp_rw [show ∀ (y : Fin n → ℝ) (i j : Fin n), y i * y i * (y j * y j) = y i ^ 2 * y j ^ 2
-    from fun y i j ↦ by ring, integral_coord_sq_mul_coord_sq]
-  have (i : Fin n) : ∑ j, (if i = j then (3 : ℝ) else 1) = n + 2 := by
-    have h : ∀ j, (if i = j then (3 : ℝ) else 1) = 1 + if i = j then 2 else 0 := by
-      intro j; split_ifs <;> norm_num
-    simp_rw [h, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-  simp_rw [this, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  simp_rw [norm_pow_four_toLp]
+  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ integrable_coord_mul i j,
+    Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ integrable_coord_mul i j]
+  simp_rw [integral_coord_sq_mul_coord_sq, sum_ite_eq_add, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
+  ring
 
 /-! ### Matrices commuting with the orthogonal group are scalar -/
 
@@ -371,22 +345,11 @@ def covLoss (A : GL (Fin p) ℝ) (M : CovMatrix p) : ℝ≥0∞ :=
 
 theorem isInvariantLoss_covLoss : IsInvariantLoss (CovGroup n p) (covLoss (p := p)) :=
   fun g A M ↦ by
-    have h1 : ((g.2⁻¹ : GL (Fin p) ℝ) : Matrix (Fin p) (Fin p) ℝ) *
-        (g.2 : Matrix (Fin p) (Fin p) ℝ) = 1 := by
-      rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-    have h2 : (g.2 : Matrix (Fin p) (Fin p) ℝ)ᵀ *
-        ((g.2⁻¹ : GL (Fin p) ℝ) : Matrix (Fin p) (Fin p) ℝ)ᵀ = 1 := by
-      rw [← transpose_mul, h1, transpose_one]
-    have key : (((g • A)⁻¹ : GL (Fin p) ℝ) : Matrix (Fin p) (Fin p) ℝ) * toMatrix (g • M) *
-        (((g • A)⁻¹ : GL (Fin p) ℝ) : Matrix (Fin p) (Fin p) ℝ)ᵀ =
-        ((A⁻¹ : GL (Fin p) ℝ) : Matrix (Fin p) (Fin p) ℝ) * toMatrix M *
-          ((A⁻¹ : GL (Fin p) ℝ) : Matrix (Fin p) (Fin p) ℝ)ᵀ := by
-      rw [covGroup_smul_GL, toMatrix_smul, _root_.mul_inv_rev, Units.val_mul, transpose_mul]
-      simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc ((g.2⁻¹ : GL (Fin p) ℝ) : Matrix (Fin p) (Fin p) ℝ), h1,
-        Matrix.one_mul, ← Matrix.mul_assoc (g.2 : Matrix (Fin p) (Fin p) ℝ)ᵀ, h2, Matrix.one_mul]
-    simp only [covLoss]
-    rw [key]
+    have h (X : Matrix (Fin p) (Fin p) ℝ) : (g.2 : Matrix (Fin p) (Fin p) ℝ)ᵀ *
+        (((g.2⁻¹ : GL (Fin p) ℝ) : Matrix (Fin p) (Fin p) ℝ)ᵀ * X) = X := by
+      rw [← Matrix.mul_assoc, ← transpose_mul, Units.inv_mul, transpose_one, Matrix.one_mul]
+    simp only [covLoss, covGroup_smul_GL, toMatrix_smul, _root_.mul_inv_rev, Units.val_mul,
+      transpose_mul, Matrix.mul_assoc, Units.inv_mul_cancel_left, h]
 
 /-- **The model**: the data matrix is `X = Z Aᵀ` with `Z` an `n × p` Gaussian matrix, so that the
 rows of `X` are independent `N(0, A Aᵀ)` observations. -/
@@ -417,10 +380,7 @@ theorem isInvariantDecisionProblem_cov :
   ⟨isEquivariantFamily_covFamily, isInvariantLoss_covLoss⟩
 
 theorem covFamily_one : covFamily (n := n) (p := p) 1 = gaussianFrame n p := by
-  have h : (fun Z : Fin p → E n ↦ (((1 : O n), (1 : GL (Fin p) ℝ)) : CovGroup n p) • Z) = id := by
-    funext Z
-    exact one_smul (CovGroup n p) Z
-  rw [covFamily, h, Measure.map_id]
+  simp only [covFamily, Prod.mk_one_one, one_smul, Measure.map_id']
 
 /-! ### Equivariant estimators are multiples of `XᵀX` -/
 
@@ -481,19 +441,15 @@ theorem eq_smul_gram_of_isEquivariantMap (hp : p ≤ n) (hp0 : 0 < p)
   have hM := eq_smul_one_of_forall_conj (conj_eq_of_isEquivariantMap hp hδ) ⟨0, hp0⟩
   -- the square root of the Gram matrix
   have hG := posDef_gram_of_linearIndependent hX
-  set G := gram ℝ X with hGdef
+  set G := gram ℝ X
   set S := CFC.sqrt G
   have hS0 : 0 ≤ S := CFC.sqrt_nonneg G
   have hSS : S * S = G := CFC.sqrt_mul_sqrt_self G hG.posSemidef.nonneg
   have hSsym : Sᵀ = S := by
     have := hS0.posSemidef.isHermitian
     rwa [IsHermitian, conjTranspose_eq_transpose_of_trivial] at this
-  have hdet : S.det ≠ 0 := by
-    intro h
-    have := congrArg det hSS
-    rw [det_mul, h, zero_mul] at this
-    exact hG.det_pos.ne' this.symm
-  have hunit : IsUnit S.det := isUnit_iff_ne_zero.2 hdet
+  have hunit : IsUnit S.det := isUnit_iff_ne_zero.2 fun h ↦
+    hG.det_pos.ne' (by rw [← hSS, det_mul, h, zero_mul])
   set S' : GL (Fin p) ℝ := Matrix.nonsingInvUnit S hunit
   have hS' : (S' : Matrix (Fin p) (Fin p) ℝ) = S := rfl
   -- `X = Q E₀ Sᵀ` with `Q` from the polar factor
@@ -524,29 +480,22 @@ theorem integrable_norm_sq_stdGaussian :
     Integrable (fun x : E n ↦ ‖x‖ ^ 2) (stdGaussian (E n)) := by
   rw [integrable_stdGaussian_iff (by fun_prop)]
   simp_rw [norm_sq_toLp]
-  exact integrable_finsetSum _ fun i _ ↦ by
-    simpa using integrable_coord_mul (n := n) (a := 2) (b := 0) i i
+  exact integrable_finsetSum _ fun i _ ↦ integrable_coord_comp i (integrable_pow_gaussianReal 2)
 
 theorem integrable_norm_pow_four_stdGaussian :
     Integrable (fun x : E n ↦ ‖x‖ ^ 4) (stdGaussian (E n)) := by
   rw [integrable_stdGaussian_iff (by fun_prop)]
-  simp_rw [show ∀ x : E n, ‖x‖ ^ 4 = (‖x‖ ^ 2) ^ 2 from fun x ↦ by ring, norm_sq_toLp, sq,
-    Finset.sum_mul_sum]
-  exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
-    (integrable_coord_mul (a := 2) (b := 2) i j).congr
-      (Filter.Eventually.of_forall fun y ↦ by simp [sq])
+  simp_rw [norm_pow_four_toLp]
+  exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ integrable_coord_mul i j
 
 theorem integral_frame_comp (i : Fin p) {f : E n → ℝ}
     (hf : AEStronglyMeasurable f (stdGaussian (E n))) :
-    ∫ Z, f (Z i) ∂gaussianFrame n p = ∫ x, f x ∂stdGaussian (E n) := by
-  have h := (measurePreserving_eval (fun _ : Fin p ↦ stdGaussian (E n)) i).map_eq
-  rw [← h, integral_map (measurable_pi_apply i).aemeasurable]
-  rwa [h]
+    ∫ Z, f (Z i) ∂gaussianFrame n p = ∫ x, f x ∂stdGaussian (E n) :=
+  integral_comp_eval hf
 
 theorem integrable_frame_comp (i : Fin p) {f : E n → ℝ} (hf : Integrable f (stdGaussian (E n))) :
-    Integrable (fun Z ↦ f (Z i)) (gaussianFrame n p) := by
-  rw [← (measurePreserving_eval (fun _ : Fin p ↦ stdGaussian (E n)) i).map_eq] at hf
-  exact hf.comp_measurable (measurable_pi_apply i)
+    Integrable (fun Z ↦ f (Z i)) (gaussianFrame n p) :=
+  integrable_comp_eval hf
 
 /-- Two distinct columns of a Gaussian matrix are independent. -/
 theorem map_pair_gaussianFrame {i j : Fin p} (hij : i ≠ j) :
@@ -573,10 +522,7 @@ theorem integral_inner_sq_gaussianFrame {i j : Fin p} (hij : i ≠ j) :
   rw [← integral_map (φ := fun Z : Fin p → E n ↦ (Z i, Z j)) (f := fun q ↦ inner ℝ q.1 q.2 ^ 2)
     hm (by fun_prop), map_pair_gaussianFrame hij, integral_prod _ integrable_inner_sq_prod]
   have h (x : E n) : ∫ y, inner ℝ x y ^ 2 ∂stdGaussian (E n) = ‖x‖ ^ 2 := by
-    rw [← integral_inner_sq_stdGaussian x]
-    congr 1
-    funext y
-    rw [real_inner_comm]
+    simpa only [real_inner_comm x] using integral_inner_sq_stdGaussian x
   simp only [h]
   exact integral_norm_sq_stdGaussian
 
@@ -656,26 +602,20 @@ theorem risk_scaledGram (c : ℝ) (A : GL (Fin p) ℝ) :
     integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hsq i j
   have hB : Integrable (fun X : Fin p → E n ↦ ∑ i, gram ℝ X i i) (gaussianFrame n p) :=
     integrable_finsetSum _ fun i _ ↦ integrable_gram_diag_gaussianFrame i
+  have h12 : Integrable (fun X : Fin p → E n ↦ c ^ 2 * ∑ i, ∑ j, gram ℝ X i j ^ 2 -
+      2 * c * ∑ i, gram ℝ X i i) (gaussianFrame n p) := (hA.const_mul _).sub (hB.const_mul _)
   have hint : Integrable (fun X : Fin p → E n ↦ ∑ i, ∑ j, ((c • gram ℝ X - 1) i j) ^ 2)
       (gaussianFrame n p) := by
     simp_rw [sum_sq_smul_sub_one]
-    exact ((hA.const_mul _).sub (hB.const_mul _)).add (integrable_const _)
+    exact h12.add (integrable_const _)
   rw [← ofReal_integral_eq_lintegral_ofReal hint
     (Filter.Eventually.of_forall fun X ↦ by positivity)]
   congr 1
   have hIA : ∫ X, ∑ i, ∑ j, gram ℝ X i j ^ 2 ∂gaussianFrame n p = n * p * (n + p + 1) := by
-    rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hsq i j]
-    rw [Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hsq i j]
-    simp_rw [integral_gram_sq_gaussianFrame]
-    have hs (i : Fin p) :
-        ∑ j, (if i = j then (n : ℝ) * (n + 2) else n) = n * (n + 2) + (p - 1) * n := by
-      have h : ∀ j, (if i = j then (n : ℝ) * (n + 2) else n) =
-          n + if i = j then (n : ℝ) * (n + 1) else 0 := by
-        intro j; split_ifs <;> ring
-      simp_rw [h, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
-        Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      ring
-    simp_rw [hs, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hsq i j,
+      Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hsq i j]
+    simp_rw [integral_gram_sq_gaussianFrame, sum_ite_eq_add, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul]
     ring
   have hIB : ∫ X, ∑ i, gram ℝ X i i ∂gaussianFrame n p = n * p := by
     rw [integral_finsetSum _ fun i _ ↦ integrable_gram_diag_gaussianFrame i]
@@ -683,21 +623,14 @@ theorem risk_scaledGram (c : ℝ) (A : GL (Fin p) ℝ) :
       Fintype.card_fin, nsmul_eq_mul]
     ring
   simp_rw [sum_sq_smul_sub_one]
-  have h1 : Integrable (fun X : Fin p → E n ↦ c ^ 2 * ∑ i, ∑ j, gram ℝ X i j ^ 2)
-      (gaussianFrame n p) := hA.const_mul _
-  have h2 : Integrable (fun X : Fin p → E n ↦ 2 * c * ∑ i, gram ℝ X i i) (gaussianFrame n p) :=
-    hB.const_mul _
-  have h12 : Integrable (fun X : Fin p → E n ↦ c ^ 2 * ∑ i, ∑ j, gram ℝ X i j ^ 2 -
-      2 * c * ∑ i, gram ℝ X i i) (gaussianFrame n p) := h1.sub h2
-  rw [integral_add h12 (integrable_const _), integral_sub h1 h2, integral_const_mul,
-    integral_const_mul, hIA, hIB, integral_const, probReal_univ, one_smul]
+  rw [integral_add h12 (integrable_const _), integral_sub (hA.const_mul _) (hB.const_mul _),
+    integral_const_mul, integral_const_mul, hIA, hIB, integral_const, probReal_univ, one_smul]
 
 /-- The minimum risk is attained by `c = 1 / (n + p + 1)`. -/
 theorem quadratic_le (hn : 0 < n) (hp0 : 0 < p) (c : ℝ) :
     (1 / (n + p + 1 : ℝ)) ^ 2 * (n * p * (n + p + 1)) - 2 * (1 / (n + p + 1)) * (n * p) + p ≤
       c ^ 2 * (n * p * (n + p + 1)) - 2 * c * (n * p) + p := by
   have hN : (0 : ℝ) < n + p + 1 := by positivity
-  have hnp : (0 : ℝ) < n * p := by positivity
   have key : c ^ 2 * (n * p * (n + p + 1)) - 2 * c * (n * p) + p -
       ((1 / (n + p + 1 : ℝ)) ^ 2 * (n * p * (n + p + 1)) - 2 * (1 / (n + p + 1)) * (n * p) + p) =
       n * p * (n + p + 1) * (c - 1 / (n + p + 1)) ^ 2 := by

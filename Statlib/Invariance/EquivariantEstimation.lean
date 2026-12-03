@@ -37,9 +37,8 @@ be compared by a single number, and a *minimum risk equivariant* (MRE) rule is o
   the risk of an equivariant rule is constant on orbits, and constant under a transitive action.
 * `IsInvariantDecisionProblem.kernelRisk_smul`: the same for randomized equivariant rules.
 * `IsInvariantDecisionProblem.comp_smul_const`, `isMRE_comp_smul_const_iff`: a problem with a
-  transitive parameter space
-  can be lifted to one whose parameter space is the group itself, without changing risks or MRE
-  rules.
+  transitive parameter space can be lifted to one whose parameter space is the group itself,
+  without changing risks or MRE rules.
 * `isEquivariantMap_of_isMLE`: under Eaton's density rule, a unique maximum likelihood estimator
   is equivariant.
 
@@ -122,10 +121,8 @@ variable [MulAction G 𝓨] [MeasurableConstSMul G Ω] {P : Θ → Measure Ω} {
 @[to_additive /-- **The risk of an equivariant rule is constant on parameter orbits.** -/]
 theorem risk_smul (hD : IsInvariantDecisionProblem G P ℓ) {d : Ω → 𝓨}
     (hd : IsEquivariantMap G d) (g : G) (θ : Θ) : risk ℓ P d (g • θ) = risk ℓ P d θ := by
-  have hmap : (fun x : Ω ↦ g • x) = ⇑(MeasurableEquiv.smul g : Ω ≃ᵐ Ω) := rfl
-  rw [risk, hD.family g θ, hmap, lintegral_map_equiv, risk]
-  refine lintegral_congr fun x ↦ ?_
-  rw [MeasurableEquiv.smul_apply, hd g x, hD.loss]
+  simp only [risk, hD.family g θ, (measurableEmbedding_const_smul g).lintegral_map, hd g,
+    hD.loss g]
 
 /-- **The risk of an equivariant rule is constant** when the group acts transitively on the
 parameter space. -/
@@ -147,10 +144,7 @@ theorem kernelRisk_smul [MeasurableSpace 𝓨] [MeasurableConstSMul G 𝓨]
       κ.measurable.aemeasurable, Measure.map_bind κ.measurable.aemeasurable
       (measurable_const_smul g).aemeasurable]
     simp_rw [hκ g]
-  have hmap : (fun a : 𝓨 ↦ g • a) = ⇑(MeasurableEquiv.smul g : 𝓨 ≃ᵐ 𝓨) := rfl
-  rw [kernelRisk, hcomp, hmap, lintegral_map_equiv, kernelRisk]
-  refine lintegral_congr fun a ↦ ?_
-  rw [MeasurableEquiv.smul_apply, hD.loss]
+  simp only [kernelRisk, hcomp, (measurableEmbedding_const_smul g).lintegral_map, hD.loss g]
 
 end IsInvariantDecisionProblem
 
@@ -211,9 +205,7 @@ theorem IsInvariantDecisionProblem.comp_smul_const (hD : IsInvariantDecisionProb
     (θ₀ : Θ) :
     IsInvariantDecisionProblem G (fun g : G ↦ P (g • θ₀)) (fun g a ↦ ℓ (g • θ₀) a) where
   family g h := by simp only [smul_eq_mul, mul_smul, hD.family g (h • θ₀)]
-  loss g h a := by
-    simp only [smul_eq_mul, mul_smul]
-    exact hD.loss g (h • θ₀) a
+  loss g h a := by simp only [smul_eq_mul, mul_smul, hD.loss g (h • θ₀) a]
 
 omit [MulAction G Ω] [MulAction G 𝓨] in
 /-- The lifted problem has the same risks: the risk at `g` is the risk at `g • θ₀`. -/

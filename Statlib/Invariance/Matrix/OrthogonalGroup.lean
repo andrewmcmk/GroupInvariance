@@ -49,15 +49,12 @@ instance : SecondCountableTopology (Matrix (Fin n) (Fin n) ℝ) :=
 instance : SecondCountableTopology (O n) := TopologicalSpace.Subtype.secondCountableTopology _
 
 theorem abs_apply_le_one (Q : O n) (i j : Fin n) : |(Q : Matrix (Fin n) (Fin n) ℝ) i j| ≤ 1 := by
+  -- the squared entries of the `i`-th row sum to `1`
   have h := congrFun (congrFun (Matrix.mem_unitaryGroup_iff.1 Q.property) i) i
-  simp only [Matrix.mul_apply, Matrix.star_apply, star_trivial, Matrix.one_apply_eq] at h
-  have hle : (Q : Matrix (Fin n) (Fin n) ℝ) i j ^ 2 ≤ ∑ k, (Q : Matrix (Fin n) (Fin n) ℝ) i k ^ 2 :=
-    Finset.single_le_sum (f := fun k ↦ (Q : Matrix (Fin n) (Fin n) ℝ) i k ^ 2)
-      (fun k _ ↦ sq_nonneg _) (Finset.mem_univ j)
-  have : ∑ k, (Q : Matrix (Fin n) (Fin n) ℝ) i k ^ 2 = 1 := by
-    rw [← h]; congr 1; funext k; ring
-  rw [this] at hle
-  exact abs_le.2 ⟨by nlinarith, by nlinarith⟩
+  simp only [Matrix.mul_apply, Matrix.star_apply, star_trivial, Matrix.one_apply_eq, ← sq] at h
+  rw [← sq_le_one_iff_abs_le_one, ← h]
+  exact Finset.single_le_sum (f := fun k ↦ (Q : Matrix (Fin n) (Fin n) ℝ) i k ^ 2)
+    (fun k _ ↦ sq_nonneg _) (Finset.mem_univ j)
 
 theorem isCompact_orthogonalGroup :
     IsCompact (Matrix.orthogonalGroup (Fin n) ℝ : Set (Matrix (Fin n) (Fin n) ℝ)) := by
@@ -72,12 +69,9 @@ theorem isCompact_orthogonalGroup :
     isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc
   refine hK.of_isClosed_subset hcl fun A hA ↦ ?_
   simp only [Set.mem_pi, Set.mem_univ, Set.mem_Icc, forall_const]
-  intro i j
-  exact abs_le.1 (abs_apply_le_one ⟨A, hA⟩ i j)
+  exact fun i j ↦ abs_le.1 (abs_apply_le_one ⟨A, hA⟩ i j)
 
 instance : CompactSpace (O n) := isCompact_iff_compactSpace.1 isCompact_orthogonalGroup
-
-example : BorelSpace (O n) := inferInstance
 
 /-! ### The action on `ℝⁿ` -/
 
@@ -136,11 +130,8 @@ instance : MeasurableSMul₂ (O n) (E n) := ContinuousSMul.measurableSMul₂
 
 /-- **The standard Gaussian distribution on `ℝⁿ` is invariant under `O(n)`.** -/
 instance smulInvariantMeasure_stdGaussian : SMulInvariantMeasure (O n) (E n) (stdGaussian (E n)) :=
-  ⟨fun Q s hs ↦ by
-    have h := stdGaussian_map (toLinearIsometryEquiv Q)
-    conv_rhs => rw [← h]
-    rw [Measure.map_apply (toLinearIsometryEquiv Q).continuous.measurable hs]
-    rfl⟩
+  ⟨fun Q _ hs ↦ (MeasurePreserving.mk (toLinearIsometryEquiv Q).continuous.measurable
+    (stdGaussian_map _)).measure_preimage hs.nullMeasurableSet⟩
 
 /-! ### Transitivity on orthonormal frames -/
 
@@ -165,11 +156,8 @@ theorem exists_smul_frame_eq {p : ℕ} (hp : p ≤ n) {v : Fin p → E n} (hv : 
   let w : Fin n → E n := fun i ↦ if h : (i : ℕ) < p then v ⟨i, h⟩ else 0
   let s : Set (Fin n) := {i | (i : ℕ) < p}
   have hw : Orthonormal ℝ (s.domRestrict w) := by
-    have hinj : Function.Injective (fun x : s ↦ (⟨(x : Fin n), x.property⟩ : Fin p)) := by
-      intro x y hxy
-      apply Subtype.ext
-      apply Fin.ext
-      simpa using congrArg Fin.val hxy
+    have hinj : Function.Injective (fun x : s ↦ (⟨(x : Fin n), x.property⟩ : Fin p)) :=
+      fun x y hxy ↦ Subtype.ext (Fin.ext (by simpa using congrArg Fin.val hxy))
     convert hv.comp _ hinj using 1
     funext x
     simp [w, Set.domRestrict, show ((x : Fin n) : ℕ) < p from x.property]
@@ -189,15 +177,8 @@ theorem stdGaussian_submodule_eq_zero (V : Submodule ℝ (E n)) (hV : V ≠ ⊤)
     stdGaussian (E n) V = 0 := by
   classical
   -- a unit vector orthogonal to `V`
-  obtain ⟨w, hw, hw0⟩ : ∃ w ∈ Vᗮ, w ≠ 0 := by
-    by_contra h
-    simp only [not_exists, not_and, not_not] at h
-    exact hV (Submodule.orthogonal_eq_bot_iff.1 ((Submodule.eq_bot_iff _).2 h))
-  have hn : 0 < n := by
-    by_contra h0
-    simp only [not_lt] at h0
-    obtain rfl : n = 0 := by omega
-    exact hw0 (Subsingleton.elim _ _)
+  obtain ⟨w, hw, hw0⟩ := Vᗮ.ne_bot_iff.1 (mt Submodule.orthogonal_eq_bot_iff.1 hV)
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hw0 (by subst h; exact Subsingleton.elim _ _)
   set i₀ : Fin n := ⟨0, hn⟩
   set u : E n := ‖w‖⁻¹ • w
   have hu : ‖u‖ = 1 := by
@@ -205,9 +186,7 @@ theorem stdGaussian_submodule_eq_zero (V : Submodule ℝ (E n)) (hV : V ≠ ⊤)
   have huV : u ∈ Vᗮ := Vᗮ.smul_mem _ hw
   -- an orthonormal basis starting with `u`
   have horth : Orthonormal ℝ (({i₀} : Set (Fin n)).domRestrict fun _ ↦ u) := by
-    refine ⟨fun i ↦ hu, fun i j hij ↦ ?_⟩
-    exact absurd (Subtype.ext ((Set.mem_singleton_iff.1 i.property).trans
-      (Set.mem_singleton_iff.1 j.property).symm)) hij
+    exact ⟨fun _ ↦ hu, fun i j hij ↦ (hij (Subsingleton.elim i j)).elim⟩
   obtain ⟨b, hb⟩ := horth.exists_orthonormalBasis_extension_of_card_eq (by simp)
   have hb0 : b i₀ = u := hb i₀ rfl
   rw [stdGaussian_eq_map_pi_orthonormalBasis b,
@@ -224,11 +203,6 @@ theorem stdGaussian_submodule_eq_zero (V : Submodule ℝ (E n)) (hV : V ≠ ⊤)
   simpa using h1
 
 theorem stdGaussian_singleton_zero [NeZero n] : stdGaussian (E n) {0} = 0 := by
-  have h := stdGaussian_submodule_eq_zero (⊥ : Submodule ℝ (E n)) (by
-    intro h
-    have : (EuclideanSpace.single (0 : Fin n) (1 : ℝ) : E n) ∈ (⊥ : Submodule ℝ (E n)) := by
-      rw [h]; trivial
-    simp at this)
-  simpa using h
+  simpa using stdGaussian_submodule_eq_zero (⊥ : Submodule ℝ (E n)) bot_ne_top
 
 end ProbabilityTheory.OrthogonalGroup

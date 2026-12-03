@@ -17,9 +17,8 @@ The *location–scale group* consists of the increasing affine maps `x ↦ a + b
 `ℝⁿ`), and on itself, where it parametrizes location–scale families by `θ = (μ, σ)` with
 `σ > 0`. A location–scale family is a group transformation family for this group.
 
-This file sets up the group and its actions. Its topology and its left and right Haar
-measures, which differ (the group is not unimodular), are needed only for minimum risk
-equivariant estimation in location–scale models.
+This file sets up the group and its actions. Its topology and its left and right Haar measures,
+which differ (the group is not unimodular), are in `Statlib.Invariance.LocationScaleHaar`.
 
 ## Main definitions
 
@@ -82,27 +81,19 @@ instance : Group LocScale where
   mul_assoc g h k := by ext <;> simp <;> ring
   one_mul g := by ext <;> simp
   mul_one g := by ext <;> simp
-  inv_mul_cancel g := by
-    have := g.scale_pos.ne'
-    ext
-    · simp; field_simp; ring
-    · simp; field_simp
+  inv_mul_cancel g := by ext <;> simp [neg_div, inv_mul_eq_div, g.scale_pos.ne']
 
 /-- The location–scale group acts on the real line by `g • x = g.loc + g.scale * x`. -/
 instance : MulAction LocScale ℝ where
   smul g x := g.loc + g.scale * x
-  one_smul x := by simp [HSMul.hSMul]
-  mul_smul g h x := by
-    change (g * h).loc + (g * h).scale * x = g.loc + g.scale * (h.loc + h.scale * x)
-    simp only [mul_loc, mul_scale]
-    ring
+  one_smul x := (zero_add _).trans (one_mul x)
+  mul_smul g h x := show g.loc + g.scale * h.loc + g.scale * h.scale * x =
+    g.loc + g.scale * (h.loc + h.scale * x) by ring
 
 theorem smul_def (g : LocScale) (x : ℝ) : g • x = g.loc + g.scale * x := rfl
 
 instance instMeasurableConstSMul : MeasurableConstSMul LocScale ℝ where
-  measurable_const_smul g := by
-    simp only [smul_def]
-    fun_prop
+  measurable_const_smul g := (measurable_const_mul g.scale).const_add g.loc
 
 /-- The coordinatewise action on samples: `(g • x) i = g.loc + g.scale * x i`. -/
 theorem smul_pi_apply {ι : Type*} (g : LocScale) (x : ι → ℝ) (i : ι) :
@@ -130,12 +121,7 @@ def locSubgroup : Subgroup LocScale where
 
 /-- The translations form a normal subgroup. -/
 instance : locSubgroup.Normal where
-  conj_mem n hn g := by
-    change n.scale = 1 at hn
-    change (g * n * g⁻¹).scale = 1
-    have := g.scale_pos.ne'
-    simp [hn]
-    field_simp
+  conj_mem n (hn : n.scale = 1) g := show (g * n * g⁻¹).scale = 1 by simp [hn, g.scale_pos.ne']
 
 theorem ofScale_mem_scaleSubgroup (b : ℝ) (hb : 0 < b) : ofScale b hb ∈ scaleSubgroup := rfl
 

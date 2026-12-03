@@ -81,148 +81,6 @@ theorem measurable_squaredErrorLoss (θ : ℝ) : Measurable (squaredErrorLoss θ
 (and `0` if the integrals do not converge). -/
 def weightedMean (w : ℝ → ℝ≥0∞) : ℝ := (∫ g, g * (w g).toReal) / ∫ g, (w g).toReal
 
-/-- **The centre minimizes the weighted squared error.** If the weight `w` has finite mass and
-`∫ (b₀ + g)² w(g) dg < ∞` for some `b₀`, then `b = -m(w)` minimizes `b ↦ ∫ (b + g)² w(g) dg`. -/
-theorem lintegral_sq_neg_weightedMean_add_le {w : ℝ → ℝ≥0∞} (hw : Measurable w)
-    (h1 : ∫⁻ g, w g ≠ ∞) {b₀ : ℝ} (h2 : ∫⁻ g, ENNReal.ofReal ((b₀ + g) ^ 2) * w g ≠ ∞) (b : ℝ) :
-    ∫⁻ g, ENNReal.ofReal ((-weightedMean w + g) ^ 2) * w g ≤
-      ∫⁻ g, ENNReal.ofReal ((b + g) ^ 2) * w g := by
-  set ν : Measure ℝ := volume.withDensity w with hν_def
-  have hν (F : ℝ → ℝ≥0∞) (hF : Measurable F) : ∫⁻ g, F g * w g = ∫⁻ g, F g ∂ν := by
-    rw [hν_def, lintegral_withDensity_eq_lintegral_mul _ hw hF]
-    simp only [Pi.mul_apply, mul_comm]
-  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity h1
-  have hfin : ∀ᵐ g, w g < ∞ := ae_lt_top hw h1
-  -- integrability of `(b₀ + g)²`, `g` and `g²` against `ν`
-  have hsq₀ : Integrable (fun g ↦ (b₀ + g) ^ 2) ν := by
-    rw [← lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
-      (Filter.Eventually.of_forall fun g ↦ sq_nonneg _), ← hν _ (by fun_prop)]
-    exact h2
-  have hlin₀ : Integrable (fun g ↦ b₀ + g) ν := by
-    refine (hsq₀.add (integrable_const 1)).mono' (by fun_prop)
-      (Filter.Eventually.of_forall fun g ↦ ?_)
-    rw [Real.norm_eq_abs, Pi.add_apply]
-    nlinarith [abs_mul_abs_self (b₀ + g), abs_nonneg (b₀ + g)]
-  have hid : Integrable (fun g : ℝ ↦ g) ν :=
-    (hlin₀.sub (integrable_const b₀)).congr (Filter.Eventually.of_forall fun g ↦ by simp)
-  have hsq : Integrable (fun g : ℝ ↦ g ^ 2) ν :=
-    ((hsq₀.sub (hlin₀.const_mul (2 * b₀))).add (integrable_const (b₀ ^ 2))).congr
-      (Filter.Eventually.of_forall fun g ↦ by simp only [Pi.add_apply, Pi.sub_apply]; ring)
-  -- the weighted squared error is a quadratic in `b`
-  set M := ν.real Set.univ
-  set S := ∫ g, g ∂ν
-  set Q := ∫ g, g ^ 2 ∂ν
-  have key (c : ℝ) :
-      ∫⁻ g, ENNReal.ofReal ((c + g) ^ 2) * w g = ENNReal.ofReal (c ^ 2 * M + 2 * c * S + Q) := by
-    have hc : Integrable (fun g ↦ (c + g) ^ 2) ν :=
-      ((integrable_const (c ^ 2)).add ((hid.const_mul (2 * c)).add hsq)).congr
-        (Filter.Eventually.of_forall fun g ↦ by simp only [Pi.add_apply]; ring)
-    rw [hν _ (by fun_prop), ← ofReal_integral_eq_lintegral_ofReal hc
-      (Filter.Eventually.of_forall fun g ↦ sq_nonneg _)]
-    congr 1
-    calc ∫ g, (c + g) ^ 2 ∂ν = ∫ g, (c ^ 2 + (2 * c * g + g ^ 2)) ∂ν :=
-          integral_congr_ae (Filter.Eventually.of_forall fun g ↦ by ring)
-      _ = c ^ 2 * M + 2 * c * S + Q := by
-        have hA : Integrable (fun g ↦ 2 * c * g + g ^ 2) ν := (hid.const_mul (2 * c)).add hsq
-        have hB : Integrable (fun g : ℝ ↦ 2 * c * g) ν := hid.const_mul (2 * c)
-        rw [integral_add (integrable_const _) hA, integral_add hB hsq, integral_const,
-          integral_const_mul, smul_eq_mul]
-        ring
-  -- the centre of `w` is `S / M`
-  have hS : ∫ g, g * (w g).toReal = S := by
-    change _ = ∫ g, g ∂(volume.withDensity w)
-    rw [integral_withDensity_eq_integral_toReal_smul hw hfin]
-    simp only [smul_eq_mul, mul_comm]
-  have hM : ∫ g, (w g).toReal = M := by
-    change _ = (volume.withDensity w).real Set.univ
-    rw [integral_toReal hw.aemeasurable hfin, measureReal_def,
-      withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-  have hmean : weightedMean w = S / M := by rw [weightedMean, hS, hM]
-  rw [key, key, hmean]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rcases measureReal_nonneg.eq_or_lt with hM0 | hMpos
-  · have hν0 : ν = 0 := by
-      rw [← measure_univ_eq_zero]
-      rcases (ENNReal.toReal_eq_zero_iff _).1 hM0.symm with h | h
-      · exact h
-      · exact absurd h (measure_ne_top _ _)
-    have hS0 : S = 0 := by simp [S, hν0]
-    have hM' : 0 ≤ M := measureReal_nonneg
-    rw [hS0]
-    nlinarith [mul_nonneg (sq_nonneg b) hM']
-  · have hMne : M ≠ 0 := hMpos.ne'
-    have h1 : (-(S / M)) ^ 2 * M + 2 * -(S / M) * S = -(S ^ 2 / M) := by
-      field_simp
-      ring
-    have h2 : b ^ 2 * M + 2 * b * S + S ^ 2 / M = (b * M + S) ^ 2 / M := by
-      field_simp
-      ring
-    have h3 : 0 ≤ (b * M + S) ^ 2 / M := by positivity
-    linarith
-
-/-- The weighted squared error `∫ (c h - 1)² dν` is the quadratic `c² ∫ h² - 2 c ∫ h + ν(univ)`. -/
-theorem lintegral_mul_sub_one_sq_eq {α : Type*} [MeasurableSpace α] {ν : Measure α}
-    [IsFiniteMeasure ν] {h : α → ℝ} (hm : Measurable h)
-    (hsq : Integrable (fun x ↦ h x ^ 2) ν) (c : ℝ) :
-    ∫⁻ x, ENNReal.ofReal ((c * h x - 1) ^ 2) ∂ν =
-      ENNReal.ofReal (c ^ 2 * ∫ x, h x ^ 2 ∂ν - 2 * c * ∫ x, h x ∂ν + ν.real Set.univ) := by
-  have hint : Integrable h ν := by
-    refine (hsq.add (integrable_const 1)).mono' hm.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun x ↦ ?_)
-    rw [Real.norm_eq_abs, Pi.add_apply]
-    nlinarith [abs_mul_abs_self (h x), abs_nonneg (h x)]
-  have hc : Integrable (fun x ↦ (c * h x - 1) ^ 2) ν :=
-    (((hsq.const_mul (c ^ 2)).sub (hint.const_mul (2 * c))).add (integrable_const 1)).congr
-      (Filter.Eventually.of_forall fun x ↦ by simp only [Pi.add_apply, Pi.sub_apply]; ring)
-  rw [← ofReal_integral_eq_lintegral_ofReal hc
-    (Filter.Eventually.of_forall fun x ↦ sq_nonneg _)]
-  congr 1
-  calc ∫ x, (c * h x - 1) ^ 2 ∂ν = ∫ x, (c ^ 2 * h x ^ 2 - 2 * c * h x + 1) ∂ν :=
-        integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by ring)
-    _ = _ := by
-      have h1 : Integrable (fun x ↦ c ^ 2 * h x ^ 2) ν := hsq.const_mul _
-      have h2 : Integrable (fun x ↦ 2 * c * h x) ν := hint.const_mul _
-      have h12 : Integrable (fun x ↦ c ^ 2 * h x ^ 2 - 2 * c * h x) ν := h1.sub h2
-      rw [integral_add h12 (integrable_const 1), integral_sub h1 h2,
-        integral_const_mul, integral_const_mul, integral_const, smul_eq_mul, mul_one]
-
-/-- **Least squares through the origin.** For a finite measure `ν` and a function `h` with
-`∫ h² dν < ∞`, the coefficient `b = ∫ h dν / ∫ h² dν` minimizes `b ↦ ∫ (b h - 1)² dν`. This is
-the conditional risk minimization behind the Pitman estimator of a scale parameter, with
-`h = g^r` and loss `(a / σ^r - 1)²`. -/
-theorem lintegral_mul_sub_one_sq_le {α : Type*} [MeasurableSpace α] {ν : Measure α}
-    [IsFiniteMeasure ν] {h : α → ℝ} (hm : Measurable h)
-    (hsq : Integrable (fun x ↦ h x ^ 2) ν) (b : ℝ) :
-    ∫⁻ x, ENNReal.ofReal (((∫ x, h x ∂ν) / (∫ x, h x ^ 2 ∂ν) * h x - 1) ^ 2) ∂ν ≤
-      ∫⁻ x, ENNReal.ofReal ((b * h x - 1) ^ 2) ∂ν := by
-  have key (c : ℝ) := lintegral_mul_sub_one_sq_eq hm hsq c
-  set A := ∫ x, h x ^ 2 ∂ν
-  set B := ∫ x, h x ∂ν
-  set M := ν.real Set.univ
-  rw [key, key]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hA : 0 ≤ A := integral_nonneg fun x ↦ sq_nonneg _
-  rcases hA.eq_or_lt with hA0 | hApos
-  · -- `h = 0` almost everywhere, so `B = 0`
-    have hh : ∀ᵐ x ∂ν, h x = 0 := by
-      have := (integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg (h x)) hsq).1 hA0.symm
-      filter_upwards [this] with x hx
-      simpa using hx
-    have hB0 : B = 0 := by
-      simp only [B]
-      rw [integral_congr_ae hh, integral_zero]
-    rw [← hA0, hB0]
-    simp
-  · have hAne : A ≠ 0 := hApos.ne'
-    have h1 : (B / A) ^ 2 * A - 2 * (B / A) * B = -(B ^ 2 / A) := by
-      field_simp
-      ring
-    have h2 : b ^ 2 * A - 2 * b * B + B ^ 2 / A = (b * A - B) ^ 2 / A := by
-      field_simp
-      ring
-    have h3 : 0 ≤ (b * A - B) ^ 2 / A := by positivity
-    linarith
-
 /-- **Least squares.** If `u²` and `v²` are integrable, `b = -∫ u v / ∫ u²` minimizes
 `b ↦ ∫ (b u + v)² dν`. -/
 theorem lintegral_mul_add_sq_le {α : Type*} [MeasurableSpace α] {ν : Measure α} {u v : α → ℝ}
@@ -276,6 +134,80 @@ theorem lintegral_mul_add_sq_le {α : Type*} [MeasurableSpace α] {ν : Measure 
     have h3 : 0 ≤ (b * A + B) ^ 2 / A := by positivity
     linarith
 
+/-- **The centre minimizes the weighted squared error.** If the weight `w` has finite mass and
+`∫ (b₀ + g)² w(g) dg < ∞` for some `b₀`, then `b = -m(w)` minimizes `b ↦ ∫ (b + g)² w(g) dg`. -/
+theorem lintegral_sq_neg_weightedMean_add_le {w : ℝ → ℝ≥0∞} (hw : Measurable w)
+    (h1 : ∫⁻ g, w g ≠ ∞) {b₀ : ℝ} (h2 : ∫⁻ g, ENNReal.ofReal ((b₀ + g) ^ 2) * w g ≠ ∞) (b : ℝ) :
+    ∫⁻ g, ENNReal.ofReal ((-weightedMean w + g) ^ 2) * w g ≤
+      ∫⁻ g, ENNReal.ofReal ((b + g) ^ 2) * w g := by
+  set ν : Measure ℝ := volume.withDensity w with hν_def
+  have hν (F : ℝ → ℝ≥0∞) (hF : Measurable F) : ∫⁻ g, F g * w g = ∫⁻ g, F g ∂ν := by
+    rw [hν_def, lintegral_withDensity_eq_lintegral_mul _ hw hF]
+    simp only [Pi.mul_apply, mul_comm]
+  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity h1
+  have hfin : ∀ᵐ g, w g < ∞ := ae_lt_top hw h1
+  -- integrability of `(b₀ + g)²`, hence of `g²`, against `ν`
+  have hsq₀ : Integrable (fun g ↦ (b₀ + g) ^ 2) ν := by
+    rw [← lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+      (Filter.Eventually.of_forall fun g ↦ sq_nonneg _), ← hν _ (by fun_prop)]
+    exact h2
+  have hlin₀ : Integrable (fun g ↦ b₀ + g) ν := by
+    refine (hsq₀.add (integrable_const 1)).mono' (by fun_prop)
+      (Filter.Eventually.of_forall fun g ↦ ?_)
+    rw [Real.norm_eq_abs, Pi.add_apply]
+    nlinarith [abs_mul_abs_self (b₀ + g), abs_nonneg (b₀ + g)]
+  have hsq : Integrable (fun g : ℝ ↦ g ^ 2) ν :=
+    ((hsq₀.sub (hlin₀.const_mul (2 * b₀))).add (integrable_const (b₀ ^ 2))).congr
+      (Filter.Eventually.of_forall fun g ↦ by simp only [Pi.add_apply, Pi.sub_apply]; ring)
+  -- the centre of `w` is the mean of `ν`
+  have hmean : weightedMean w = (∫ g, g ∂ν) / ν.real Set.univ := by
+    rw [weightedMean, hν_def, integral_withDensity_eq_integral_toReal_smul hw hfin,
+      integral_toReal hw.aemeasurable hfin, measureReal_def, withDensity_apply _ MeasurableSet.univ,
+      Measure.restrict_univ]
+    simp only [smul_eq_mul, mul_comm]
+  -- least squares with `u = 1` and `v = id`
+  rw [hν _ (by fun_prop), hν _ (by fun_prop), hmean]
+  simpa [neg_div] using lintegral_mul_add_sq_le (u := fun _ ↦ 1) (v := id) measurable_const
+    measurable_id (integrable_const _) hsq b
+
+/-- The weighted squared error `∫ (c h - 1)² dν` is the quadratic `c² ∫ h² - 2 c ∫ h + ν(univ)`. -/
+theorem lintegral_mul_sub_one_sq_eq {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    [IsFiniteMeasure ν] {h : α → ℝ} (hm : Measurable h)
+    (hsq : Integrable (fun x ↦ h x ^ 2) ν) (c : ℝ) :
+    ∫⁻ x, ENNReal.ofReal ((c * h x - 1) ^ 2) ∂ν =
+      ENNReal.ofReal (c ^ 2 * ∫ x, h x ^ 2 ∂ν - 2 * c * ∫ x, h x ∂ν + ν.real Set.univ) := by
+  have hint : Integrable h ν := by
+    refine (hsq.add (integrable_const 1)).mono' hm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x ↦ ?_)
+    rw [Real.norm_eq_abs, Pi.add_apply]
+    nlinarith [abs_mul_abs_self (h x), abs_nonneg (h x)]
+  have hc : Integrable (fun x ↦ (c * h x - 1) ^ 2) ν :=
+    (((hsq.const_mul (c ^ 2)).sub (hint.const_mul (2 * c))).add (integrable_const 1)).congr
+      (Filter.Eventually.of_forall fun x ↦ by simp only [Pi.add_apply, Pi.sub_apply]; ring)
+  rw [← ofReal_integral_eq_lintegral_ofReal hc
+    (Filter.Eventually.of_forall fun x ↦ sq_nonneg _)]
+  congr 1
+  calc ∫ x, (c * h x - 1) ^ 2 ∂ν = ∫ x, (c ^ 2 * h x ^ 2 - 2 * c * h x + 1) ∂ν :=
+        integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by ring)
+    _ = _ := by
+      have h1 : Integrable (fun x ↦ c ^ 2 * h x ^ 2) ν := hsq.const_mul _
+      have h2 : Integrable (fun x ↦ 2 * c * h x) ν := hint.const_mul _
+      have h12 : Integrable (fun x ↦ c ^ 2 * h x ^ 2 - 2 * c * h x) ν := h1.sub h2
+      rw [integral_add h12 (integrable_const 1), integral_sub h1 h2,
+        integral_const_mul, integral_const_mul, integral_const, smul_eq_mul, mul_one]
+
+/-- **Least squares through the origin.** For a finite measure `ν` and a function `h` with
+`∫ h² dν < ∞`, the coefficient `b = ∫ h dν / ∫ h² dν` minimizes `b ↦ ∫ (b h - 1)² dν`. This is
+the conditional risk minimization behind the Pitman estimator of a scale parameter, with
+`h = g^r` and loss `(a / σ^r - 1)²`. -/
+theorem lintegral_mul_sub_one_sq_le {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    [IsFiniteMeasure ν] {h : α → ℝ} (hm : Measurable h)
+    (hsq : Integrable (fun x ↦ h x ^ 2) ν) (b : ℝ) :
+    ∫⁻ x, ENNReal.ofReal (((∫ x, h x ∂ν) / (∫ x, h x ^ 2 ∂ν) * h x - 1) ^ 2) ∂ν ≤
+      ∫⁻ x, ENNReal.ofReal ((b * h x - 1) ^ 2) ∂ν := by
+  simpa [integral_neg, sub_eq_add_neg] using
+    lintegral_mul_add_sq_le (v := fun _ ↦ -1) hm measurable_const hsq (integrable_const _) b
+
 /-! ### The Pitman estimator -/
 
 namespace AddCrossSectionEquiv
@@ -299,9 +231,7 @@ theorem isAddEquivariantMap_pitman : IsAddEquivariantMap ℝ (e.pitman f) := fun
   ring
 
 theorem measurable_vadd_sec : Measurable fun p : Y × ℝ ↦ p.2 +ᵥ e.sec p.1 := by
-  have : (fun p : Y × ℝ ↦ p.2 +ᵥ e.sec p.1) = fun p ↦ e.equiv (p.2, p.1) := by
-    funext p; rw [e.equiv_apply]
-  rw [this]
+  simp_rw [← e.equiv_apply]
   exact e.equiv.measurable.comp measurable_swap
 
 theorem measurable_pitman (hf : Measurable f) : Measurable (e.pitman f) := by

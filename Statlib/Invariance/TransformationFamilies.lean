@@ -115,21 +115,20 @@ theorem isEquivariantMap_id : IsEquivariantMap G (id : X → X) := fun _ _ ↦ r
 
 @[to_additive]
 theorem IsEquivariantMap.comp {f : X → Y} {h : Y → Z} (hh : IsEquivariantMap G h)
-    (hf : IsEquivariantMap G f) : IsEquivariantMap G (h ∘ f) := fun g x ↦ by
-  simp only [Function.comp_apply, hf g x, hh g (f x)]
+    (hf : IsEquivariantMap G f) : IsEquivariantMap G (h ∘ f) := fun g x ↦
+  (congrArg h (hf g x)).trans (hh g (f x))
 
 /-- A function of an invariant statistic is invariant. -/
 @[to_additive /-- A function of an invariant statistic is invariant. -/]
 theorem IsInvariantStatistic.comp_left {𝓤 : Type*} {T : X → 𝓣} (hT : IsInvariantStatistic G T)
-    (u : 𝓣 → 𝓤) : IsInvariantStatistic G (u ∘ T) := fun g x ↦ by
-  simp only [Function.comp_apply, hT g x]
+    (u : 𝓣 → 𝓤) : IsInvariantStatistic G (u ∘ T) := fun g x ↦ congrArg u (hT g x)
 
 /-- An invariant statistic composed with an equivariant map is invariant. -/
 @[to_additive IsAddInvariantStatistic.comp_isAddEquivariantMap
 /-- An invariant statistic composed with an equivariant map is invariant. -/]
 theorem IsInvariantStatistic.comp_isEquivariantMap {T : Y → 𝓣} (hT : IsInvariantStatistic G T)
-    {f : X → Y} (hf : IsEquivariantMap G f) : IsInvariantStatistic G (T ∘ f) := fun g x ↦ by
-  simp only [Function.comp_apply, hf g x, hT g (f x)]
+    {f : X → Y} (hf : IsEquivariantMap G f) : IsInvariantStatistic G (T ∘ f) := fun g x ↦
+  (congrArg T (hf g x)).trans (hT g (f x))
 
 /-- A constant statistic is invariant. -/
 @[to_additive isAddInvariantStatistic_const /-- A constant statistic is invariant. -/]
@@ -161,9 +160,8 @@ of `MeasureTheory.SMulInvariantMeasure`. -/
 /-- A family is invariant exactly when each of its members is an invariant measure in
 the sense of `MeasureTheory.VAddInvariantMeasure`. -/]
 theorem isInvariantFamily_iff_forall_smulInvariantMeasure {P : Θ → Measure Ω} :
-    IsInvariantFamily G P ↔ ∀ θ, SMulInvariantMeasure G Ω (P θ) := by
-  refine forall_comm.trans (forall_congr' fun θ ↦ ?_)
-  exact ((smulInvariantMeasure_tfae G (P θ)).out 1 6).symm
+    IsInvariantFamily G P ↔ ∀ θ, SMulInvariantMeasure G Ω (P θ) :=
+  forall_comm.trans (forall_congr' fun θ ↦ ((smulInvariantMeasure_tfae G (P θ)).out 1 6).symm)
 
 end InvariantFamily
 
@@ -183,8 +181,7 @@ theorem IsEquivariantFamily.map_invariant [MeasurableSpace 𝓣] {P : Θ → Mea
     (P (g • θ)).map T = (P θ).map T := by
   rw [hP g θ, Measure.map_map hTm (measurable_const_smul g)]
   congr 1
-  funext x
-  exact hT g x
+  exact funext (hT g)
 
 omit [MeasurableConstSMul G Ω] in
 /-- If the group acts transitively on the parameter space, every member of a group
@@ -216,12 +213,11 @@ theorem IsEquivariantFamily.map_equivariant [MulAction G Ω'] [MeasurableConstSM
     {P : Θ → Measure Ω} (hP : IsEquivariantFamily G P) {f : Ω → Ω'} (hf : Measurable f)
     (hfe : IsEquivariantMap G f) :
     IsEquivariantFamily G (fun θ ↦ (P θ).map f) := fun g θ ↦ by
-  simp only
+  dsimp only
   rw [hP g θ, Measure.map_map hf (measurable_const_smul g),
     Measure.map_map (measurable_const_smul g) hf]
   congr 1
-  funext x
-  exact hfe g x
+  exact funext (hfe g)
 
 omit [MeasurableConstSMul G Ω] in
 /-- A group transformation family for `G` is also one for every subgroup of `G`. -/
@@ -275,11 +271,9 @@ the group on itself by left multiplication. -/
 family, for the action of the group on itself by left addition. -/]
 theorem isEquivariantFamily_groupFamily (P₀ : Measure Ω) :
     IsEquivariantFamily G (groupFamily (G := G) P₀) := fun g h ↦ by
-  simp only [groupFamily, smul_eq_mul,
-    Measure.map_map (measurable_const_smul g) (measurable_const_smul h)]
+  rw [groupFamily, groupFamily, Measure.map_map (measurable_const_smul g) (measurable_const_smul h)]
   congr 1
-  funext x
-  exact mul_smul g h x
+  exact funext (mul_smul g h)
 
 /-- A family indexed by the group is a group transformation family exactly when it is generated
 by its member at the identity. -/

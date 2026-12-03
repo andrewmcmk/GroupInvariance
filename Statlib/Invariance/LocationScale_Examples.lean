@@ -46,17 +46,13 @@ instance (θ : LocScale) : IsProbabilityMeasure (gaussianLocScale θ) :=
 `a + b X ∼ N(a + b μ, (b σ)²)`. -/
 theorem isEquivariantFamily_gaussianLocScale :
     IsEquivariantFamily LocScale gaussianLocScale := fun g θ ↦ by
-  have hmap : (fun x : ℝ ↦ g • x) = (fun x ↦ g.loc + x) ∘ (fun x ↦ g.scale * x) := by
-    funext x; rfl
-  simp only [gaussianLocScale]
-  rw [hmap, ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
-    gaussianReal_map_const_add]
+  have hmap : (fun x : ℝ ↦ g • x) = (fun x ↦ g.loc + x) ∘ (fun x ↦ g.scale * x) := rfl
+  rw [gaussianLocScale, gaussianLocScale, hmap, ← Measure.map_map (by fun_prop) (by fun_prop),
+    gaussianReal_map_const_mul, gaussianReal_map_const_add]
   congr 1
-  · change g.loc + g.scale * θ.loc = g.scale * θ.loc + g.loc
-    ring
+  · exact add_comm _ _
   · ext
-    change (g.scale * θ.scale) ^ 2 = g.scale ^ 2 * θ.scale ^ 2
-    ring
+    exact mul_pow _ _ _
 
 /-- An i.i.d. normal sample is a location–scale family on `ℝⁿ`. -/
 theorem isEquivariantFamily_gaussianLocScale_pi (n : ℕ) :
@@ -108,19 +104,15 @@ theorem isInvariantStatistic_tStat : IsInvariantStatistic scaleSubgroup (tStat (
     have hloc : (g : LocScale).loc = 0 := g.property
     have hb : (g : LocScale).scale ≠ 0 := (g : LocScale).scale_pos.ne'
     change tStat ((g : LocScale) • x) = tStat x
-    rw [tStat, sampleMean_smul, sampleSD_smul, hloc, zero_add,
-      show √(n + 1) * ((g : LocScale).scale * sampleMean x) =
-        (g : LocScale).scale * (√(n + 1) * sampleMean x) by ring,
+    rw [tStat, sampleMean_smul, sampleSD_smul, hloc, zero_add, mul_left_comm,
       mul_div_mul_left _ _ hb, tStat]
 
 /-- The standardized residuals are invariant under the whole location–scale group. -/
 theorem isInvariantStatistic_stdResiduals :
     IsInvariantStatistic LocScale (stdResiduals (n := n)) := fun g x ↦ by
-  have hb : g.scale ≠ 0 := g.scale_pos.ne'
   funext i
-  simp only [stdResiduals, sampleMean_smul, sampleSD_smul, smul_pi_apply]
-  rw [show g.loc + g.scale * x i - (g.loc + g.scale * sampleMean x) =
-    g.scale * (x i - sampleMean x) by ring, mul_div_mul_left _ _ hb]
+  simp only [stdResiduals, sampleMean_smul, sampleSD_smul, smul_pi_apply,
+    add_sub_add_left_eq_sub, ← mul_sub, mul_div_mul_left _ _ g.scale_pos.ne']
 
 @[fun_prop]
 theorem measurable_sampleMean : Measurable (sampleMean (n := n)) := by

@@ -20,8 +20,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 * **Eaton's density rule** recovers the normal location family: the densities
   `x ↦ φ((x - μ)/σ)/σ` transform correctly under translation, so `μ ↦ N(μ, v)` is a group
   transformation family.
-* **Abelian groups are unimodular**, so for the location and scale groups left and right Haar
-  measures coincide.
+* **Abelian groups are unimodular**; for example the location group `ℝ`.
 * **Orbit integrals.** Lebesgue measure on `ℝ` integrates along the single orbit of the
   translation action; the law of the (trivial) base point under a density is the total mass.
 -/
@@ -81,9 +80,7 @@ theorem hasAddOrbitIntegral_volume_real :
   measurable_base := measurable_const
   base_vadd _ _ := rfl
   base_section _ := rfl
-  lintegral_eq f hf := by
-    rw [lintegral_dirac]
-    simp [vadd_eq_add]
+  lintegral_eq f hf := by simp
 
 /-- The law of the trivial base point under a density is its total mass. -/
 example {p : ℝ → ℝ≥0∞} (hp : Measurable p) :

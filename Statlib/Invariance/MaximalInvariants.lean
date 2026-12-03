@@ -190,11 +190,7 @@ theorem IsMaximalInvariant.apply_smul_eq_of_normal {H : Subgroup G} [H.Normal] {
     (hT : IsMaximalInvariant H T) (g : G) {x y : X} (hxy : T x = T y) :
     T (g • x) = T (g • y) := by
   obtain ⟨⟨h, hH⟩, rfl⟩ := hT.exists_smul_eq x y hxy
-  have hconj : g * h * g⁻¹ ∈ H := Subgroup.Normal.conj_mem h hH g
-  have : g • (h • x) = (g * h * g⁻¹) • (g • x) := by
-    simp [mul_smul, inv_smul_smul]
-  rw [Subgroup.mk_smul, this]
-  exact (hT.invariant ⟨_, hconj⟩ (g • x)).symm
+  simpa [mul_smul] using (hT.invariant ⟨_, Subgroup.Normal.conj_mem h hH g⟩ (g • x)).symm
 
 /-- **Invariance by stages (Lehmann–Romano, Theorem 6.2.2).** Let `T` be a maximal invariant for a
 subgroup `H ≤ G`, and suppose `G` acts on the values of `T` so that `T` is equivariant. If `V` is
@@ -211,7 +207,7 @@ theorem IsMaximalInvariant.comp_of_isEquivariantMap [MulAction G 𝓣] {H : Subg
     obtain ⟨g, hg⟩ := hV.exists_smul_eq (T x) (T y) hxy
     rw [← hTe g x] at hg
     obtain ⟨h, rfl⟩ := hT.exists_smul_eq (g • x) y hg
-    exact ⟨h * g, by rw [mul_smul]; rfl⟩
+    exact ⟨h * g, mul_smul _ _ _⟩
 
 end Stages
 
@@ -232,9 +228,8 @@ the parameter space. -/]
 theorem IsEquivariantFamily.map_invariant_eq_of_isMaximalInvariant (hP : IsEquivariantFamily G P)
     {T : Ω → 𝓣} (hT : IsInvariantStatistic G T) (hTm : Measurable T) {v : Θ → 𝓥}
     (hv : IsMaximalInvariant G v) {θ θ' : Θ} (h : v θ = v θ') :
-    (P θ).map T = (P θ').map T := by
-  obtain ⟨g, rfl⟩ := hv.exists_smul_eq θ θ' h
-  exact (hP.map_invariant hT hTm g θ).symm
+    (P θ).map T = (P θ').map T :=
+  hv.factorsThrough (S := fun θ ↦ (P θ).map T) (hP.map_invariant hT hTm) h
 
 /-- In a group transformation family, the law of a measurable invariant statistic is a function
 of a maximal invariant of the parameter: `(P θ).map T = h (v θ)`. -/
@@ -242,12 +237,9 @@ of a maximal invariant of the parameter: `(P θ).map T = h (v θ)`. -/
 statistic is a function of an additive maximal invariant of the parameter. -/]
 theorem IsEquivariantFamily.exists_map_invariant_eq_comp (hP : IsEquivariantFamily G P)
     {T : Ω → 𝓣} (hT : IsInvariantStatistic G T) (hTm : Measurable T) {v : Θ → 𝓥}
-    (hv : IsMaximalInvariant G v) : ∃ h : 𝓥 → Measure 𝓣, ∀ θ, (P θ).map T = h (v θ) := by
-  classical
-  have hf : (fun θ ↦ (P θ).map T).FactorsThrough v := fun θ θ' h ↦
-    hP.map_invariant_eq_of_isMaximalInvariant hT hTm hv h
-  exact ⟨Function.extend v (fun θ ↦ (P θ).map T) (fun _ ↦ 0),
-    fun θ ↦ (hf.extend_apply _ θ).symm⟩
+    (hv : IsMaximalInvariant G v) : ∃ h : 𝓥 → Measure 𝓣, ∀ θ, (P θ).map T = h (v θ) :=
+  let ⟨h, hh⟩ := hv.exists_eq_comp (S := fun θ ↦ (P θ).map T) (hP.map_invariant hT hTm)
+  ⟨h, congrFun hh⟩
 
 /-- If the group acts transitively on the parameter space, the law of a maximal invariant (indeed
 of any measurable invariant statistic) does not depend on the parameter. -/

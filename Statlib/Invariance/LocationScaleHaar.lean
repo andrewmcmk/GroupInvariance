@@ -110,11 +110,8 @@ theorem continuous_log_scale : Continuous fun g : LocScale ↦ Real.log g.scale 
   continuous_snd.comp logCoordsHomeomorph.continuous
 
 @[fun_prop]
-theorem continuous_scale : Continuous LocScale.scale := by
-  have : LocScale.scale = fun g ↦ Real.exp (Real.log g.scale) := by
-    funext g; rw [Real.exp_log g.scale_pos]
-  rw [this]
-  fun_prop
+theorem continuous_scale : Continuous LocScale.scale :=
+  (Real.continuous_exp.comp continuous_log_scale).congr fun g ↦ Real.exp_log g.scale_pos
 
 theorem logCoords_mul (g h : LocScale) :
     logCoords (g * h) = (g.loc + g.scale * h.loc, Real.log g.scale + Real.log h.scale) := by
@@ -125,21 +122,13 @@ theorem logCoords_inv (g : LocScale) :
   simp [div_eq_mul_inv, Real.log_inv]
 
 instance instIsTopologicalGroup : IsTopologicalGroup LocScale where
-  continuous_mul := by
-    rw [continuous_iff]
-    have : (logCoords ∘ fun p : LocScale × LocScale ↦ p.1 * p.2) = fun p ↦
-        (p.1.loc + p.1.scale * p.2.loc, Real.log p.1.scale + Real.log p.2.scale) := by
-      funext p; exact logCoords_mul p.1 p.2
-    rw [this]
+  continuous_mul := continuous_iff.2 <| by
+    simp only [Function.comp_def, logCoords_mul]
     exact ((continuous_loc.comp continuous_fst).add ((continuous_scale.comp continuous_fst).mul
       (continuous_loc.comp continuous_snd))).prodMk
       ((continuous_log_scale.comp continuous_fst).add (continuous_log_scale.comp continuous_snd))
-  continuous_inv := by
-    rw [continuous_iff]
-    have : (logCoords ∘ fun g : LocScale ↦ g⁻¹) = fun g ↦
-        (-g.loc * g.scale⁻¹, -Real.log g.scale) := by
-      funext g; exact logCoords_inv g
-    rw [this]
+  continuous_inv := continuous_iff.2 <| by
+    simp only [Function.comp_def, logCoords_inv]
     exact (continuous_loc.neg.mul (continuous_scale.inv₀ fun g ↦ g.scale_pos.ne')).prodMk
       continuous_log_scale.neg
 
@@ -200,11 +189,8 @@ theorem logCoords_symm_inv (p : ℝ × ℝ) :
 /-- Lebesgue measure on `ℝ` under the dilation `x ↦ k x`. -/
 theorem _root_.Real.lintegral_comp_mul_left (f : ℝ → ℝ≥0∞) {k : ℝ} (hk : k ≠ 0) :
     ∫⁻ x, f (k * x) = ENNReal.ofReal |k⁻¹| * ∫⁻ x, f x := by
-  have h : (volume : Measure ℝ).map (MeasurableEquiv.mulLeft₀ k hk) =
-      ENNReal.ofReal |k⁻¹| • volume := Real.map_volume_mul_left hk
-  calc ∫⁻ x, f (k * x) = ∫⁻ x, f x ∂(volume.map (MeasurableEquiv.mulLeft₀ k hk)) :=
-        (lintegral_map_equiv f (MeasurableEquiv.mulLeft₀ k hk)).symm
-    _ = _ := by rw [h, lintegral_smul_measure, smul_eq_mul]
+  rw [← (measurableEmbedding_mulLeft₀ hk).lintegral_map, Real.map_volume_mul_left hk,
+    lintegral_smul_measure, smul_eq_mul]
 
 /-! ### The right Haar measure -/
 
@@ -256,10 +242,8 @@ theorem lintegral_rightHaar_eq (F : ℝ → ℝ → ℝ≥0∞) (hF : Measurable
       (fun x _ ↦ (Real.hasDerivAt_exp x).hasDerivWithinAt) Real.exp_injective.injOn,
     Measure.restrict_univ]
   refine lintegral_congr fun u ↦ ?_
-  have h1 : ENNReal.ofReal (Real.exp u) * ENNReal.ofReal (Real.exp u)⁻¹ = 1 := by
-    rw [← ENNReal.ofReal_mul (Real.exp_pos u).le, mul_inv_cancel₀ (Real.exp_pos u).ne',
-      ENNReal.ofReal_one]
-  rw [abs_of_pos (Real.exp_pos u), mul_left_comm, h1, mul_one]
+  rw [abs_of_pos (Real.exp_pos u), mul_left_comm, ← ENNReal.ofReal_mul (Real.exp_pos u).le,
+    mul_inv_cancel₀ (Real.exp_pos u).ne', ENNReal.ofReal_one, mul_one]
 
 /-! ### The left Haar measure -/
 
@@ -365,11 +349,8 @@ theorem not_isMulRightInvariant_leftHaar : ¬ IsMulRightInvariant leftHaar := by
   norm_num [ofScale] at h2
 
 /-- The left and right Haar measures of the location–scale group differ. -/
-theorem leftHaar_ne_rightHaar : leftHaar ≠ rightHaar := by
-  intro h
-  apply not_isMulRightInvariant_leftHaar
-  rw [h]
-  infer_instance
+theorem leftHaar_ne_rightHaar : leftHaar ≠ rightHaar := fun h ↦
+  not_isMulRightInvariant_leftHaar (h ▸ inferInstance)
 
 end LocScale
 

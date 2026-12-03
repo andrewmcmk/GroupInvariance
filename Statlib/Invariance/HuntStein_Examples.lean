@@ -62,8 +62,8 @@ def ShapeLocation (ι : Type*) := ι × ℝ
 /-- Translations act on the location only. -/
 instance : AddAction ℝ (ShapeLocation ι) where
   vadd c p := (p.1, c + p.2)
-  zero_vadd p := by change (p.1, 0 + p.2) = p; rw [zero_add]; rfl
-  add_vadd c d p := by change (p.1, c + d + p.2) = (p.1, c + (d + p.2)); rw [add_assoc]
+  zero_vadd p := Prod.ext rfl (zero_add p.2)
+  add_vadd c d p := Prod.ext rfl (add_assoc c d p.2)
 
 theorem ShapeLocation.vadd_def (c : ℝ) (p : ShapeLocation ι) :
     c +ᵥ p = ((p.1, c + p.2) : ι × ℝ) := rfl
@@ -161,8 +161,8 @@ def ShapeLocScale (ι : Type*) := ι × LocScale
 /-- The location–scale group acts on the location–scale part only. -/
 instance : MulAction LocScale (ShapeLocScale ι) where
   smul g p := (p.1, g * p.2)
-  one_smul p := by change (p.1, 1 * p.2) = p; rw [one_mul]; rfl
-  mul_smul g h p := by change (p.1, g * h * p.2) = (p.1, g * (h * p.2)); rw [mul_assoc]
+  one_smul p := Prod.ext rfl (one_mul p.2)
+  mul_smul g h p := Prod.ext rfl (mul_assoc g h p.2)
 
 theorem ShapeLocScale.smul_def (g : LocScale) (p : ShapeLocScale ι) :
     g • p = ((p.1, g * p.2) : ι × LocScale) := rfl

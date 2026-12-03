@@ -88,13 +88,11 @@ theorem tendsto_integral_sub_of_tendsto_measureReal_sub {μ ν : ℕ → Measure
     rw [hlayer, hlayer, integral_sub (hDint _) (hDint _)]
   simp_rw [heq]
   rw [show (𝓝 (0 : ℝ)) = 𝓝 (∫ t in Ioc (0 : ℝ) 1, (0 : ℝ)) by simp]
-  refine tendsto_integral_of_dominated_convergence (fun _ ↦ 2)
-    (fun k ↦ ((hD_meas _).sub (hD_meas _)).aestronglyMeasurable)
-    (integrable_const (μ := volume.restrict (Ioc (0 : ℝ) 1)) (2 : ℝ))
-    (fun k ↦ Eventually.of_forall fun t ↦ ?_)
+  exact tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
+    (fun k ↦ ((hD_meas _).sub (hD_meas _)).aestronglyMeasurable) (integrable_const 1)
+    (fun k ↦ Eventually.of_forall fun t ↦ abs_sub_le_of_nonneg_of_le measureReal_nonneg
+      measureReal_le_one measureReal_nonneg measureReal_le_one)
     (Eventually.of_forall fun t ↦ h _ (measurableSet_lt measurable_const hf))
-  exact (abs_sub_le_of_nonneg_of_le measureReal_nonneg measureReal_le_one measureReal_nonneg
-    measureReal_le_one).trans one_le_two
 
 end Setwise
 
@@ -171,7 +169,6 @@ theorem isAsympRightInvariant_of_isFoelner {μ : Measure G} [IsMulRightInvariant
     have hA (k : ℕ) : A k = MulOpposite.op g • F k := by
       ext x
       simp [A, Set.mem_smul_set_iff_inv_smul_mem]
-    have hμA (k : ℕ) : μ (A k) = μ (F k) := measure_preimage_mul_right μ _ _
     have hval (k : ℕ) {X : Set G} (hX : MeasurableSet X) :
         μ[|F k].real X = μ.real (X ∩ F k) / μ.real (F k) := by
       rw [measureReal_def, cond_apply' hX, ENNReal.toReal_mul, ENNReal.toReal_inv, inter_comm,
@@ -180,26 +177,24 @@ theorem isAsympRightInvariant_of_isFoelner {μ : Measure G} [IsMulRightInvariant
       have : (· * g) ⁻¹' B ∩ F k = (· * g) ⁻¹' (B ∩ A k) := by
         ext x; simp [A, mul_inv_cancel_right]
       rw [this, measureReal_def, measure_preimage_mul_right, measureReal_def]
-    have hfin (k : ℕ) (X : Set G) (hX : X ⊆ A k ∪ F k) : μ X ≠ ∞ :=
-      ne_top_of_le_ne_top (measure_union_ne_top ((hμA k).trans_ne (htop k)) (htop k))
-        (measure_mono hX)
-    have hle (k : ℕ) {X Y : Set G} (hY : Y ⊆ A k ∪ F k) (hXY : X ⊆ Y ∪ A k ∆ F k) :
-        μ.real X ≤ μ.real Y + μ.real (A k ∆ F k) :=
-      (measureReal_mono hXY (measure_union_ne_top (hfin k _ hY)
-        (hfin k _ symmDiff_subset_union))).trans (measureReal_union_le _ _)
-    have hbound (k : ℕ) : |μ.real (B ∩ A k) - μ.real (B ∩ F k)| ≤ μ.real (A k ∆ F k) := by
-      refine abs_sub_le_iff.2 ⟨sub_le_iff_le_add'.2 (hle k (fun x hx ↦ Or.inr hx.2) ?_),
-        sub_le_iff_le_add'.2 (hle k (fun x hx ↦ Or.inl hx.2) ?_)⟩
-      · exact fun x ⟨hxB, hxA⟩ ↦ (em (x ∈ F k)).imp (⟨hxB, ·⟩) (Or.inl ⟨hxA, ·⟩)
-      · exact fun x ⟨hxB, hxF⟩ ↦ (em (x ∈ A k)).imp (⟨hxB, ·⟩) (Or.inr ⟨hxF, ·⟩)
     have hlim : Tendsto (fun k ↦ (μ (A k ∆ F k) / μ (F k)).toReal) atTop (𝓝 0) := by
       simpa only [← hA, ENNReal.toReal_zero, Function.comp_def] using
         (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hF.tendsto_meas_smul_symmDiff (.op g))
-    refine squeeze_zero_norm (fun k ↦ ?_) hlim
+    refine squeeze_zero_norm' ?_ hlim
+    filter_upwards [hF.eventually_measurableSet] with k hFk
+    -- `|μ (B ∩ A k) - μ (B ∩ F k)| ≤ μ ((B ∩ A k) ∆ (B ∩ F k)) ≤ μ (A k ∆ F k)`
+    have hAk : μ (A k) ≠ ∞ := (measure_preimage_mul_right μ _ _).trans_ne (htop k)
+    have hbound : |μ.real (B ∩ A k) - μ.real (B ∩ F k)| ≤ μ.real (A k ∆ F k) := by
+      refine (abs_measureReal_sub_le_measureReal_symmDiff'
+        (hB.inter (hFk.preimage (measurable_mul_const _))).nullMeasurableSet
+        (hB.inter hFk).nullMeasurableSet (measure_ne_top_of_subset inter_subset_right hAk)
+        (measure_ne_top_of_subset inter_subset_right (htop k))).trans ?_
+      rw [← inter_symmDiff_distrib_left]
+      exact measureReal_mono inter_subset_right (measure_symmDiff_ne_top hAk (htop k))
     rw [hval k (measurable_mul_const g hB), hval k hB, hpre, Real.norm_eq_abs, ← sub_div,
       abs_div, abs_of_nonneg measureReal_nonneg, ENNReal.toReal_div, ← measureReal_def,
       ← measureReal_def]
-    exact div_le_div_of_nonneg_right (hbound k) measureReal_nonneg
+    exact div_le_div_of_nonneg_right hbound measureReal_nonneg
 
 end Group
 

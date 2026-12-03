@@ -86,8 +86,8 @@ theorem lintegral_orbitKernel (x : X) {f : X → ℝ≥0∞} (hf : Measurable f)
 invariance of Haar measure on a compact group. -/
 theorem orbitKernel_smul (h : G) (x : X) : orbitKernel G (h • x) = orbitKernel G x := by
   rw [orbitKernel_apply, orbitKernel_apply]
-  have : (fun g : G ↦ g • h • x) = (fun g ↦ g • x) ∘ (fun g ↦ g * h) := by
-    funext g; simp [mul_smul]
+  have : (fun g : G ↦ g • h • x) = (fun g ↦ g • x) ∘ (fun g ↦ g * h) :=
+    funext fun g ↦ (mul_smul g h x).symm
   rw [this, ← map_map (measurable_smul_const x) (measurable_mul_const h), map_mul_right_eq_self]
 
 theorem orbitKernel_eq_of_mem_orbit {x y : X} (h : y ∈ MulAction.orbit G x) :
@@ -149,8 +149,8 @@ theorem orbitSpaceKernel_mk (x : X) :
   rfl
 
 instance : IsMarkovKernel (orbitSpaceKernel G (X := X)) :=
-  ⟨fun q ↦ Quotient.inductionOn' q fun x ↦ by
-    rw [orbitSpaceKernel_mk]; infer_instance⟩
+  ⟨fun q ↦ Quotient.inductionOn' q fun x ↦
+    inferInstanceAs (IsProbabilityMeasure (orbitKernel G x))⟩
 
 /-- **Orbit factorization.** For an invariant `P`, the joint law of the orbit `⟦X⟧` and of `X` is
 the law of `⟦X⟧` composed with the uniform distribution on the orbit. -/
@@ -172,7 +172,7 @@ theorem map_orbitMk_prod_eq_compProd (P : Measure X) [SFinite P] [SMulInvariantM
     (hF.comp measurable_prodMk_left)]
   refine lintegral_congr fun g ↦ ?_
   rw [show (Quotient.mk'' (g • x) : MulAction.orbitRel.Quotient G X) = Quotient.mk'' x from
-    Quotient.sound' (MulAction.mem_orbit_iff.2 ⟨g, rfl⟩)]
+    Quotient.sound' (MulAction.mem_orbit x g)]
 
 /-- **Given its orbit, an invariant random element is uniform on the orbit**: in a standard Borel
 space, the conditional distribution of `X` given its orbit is the uniform distribution on the
@@ -226,8 +226,7 @@ theorem hasOrbitIntegral_of_compact (P : Measure X) [SFinite P] [SMulInvariantMe
   base_smul := hTinv
   base_section := hTs
   lintegral_eq f hf := by
-    simp only [mul_one]
-    exact lintegral_eq_lintegral_map_section G P hT hs hsT hf
+    simpa only [mul_one] using lintegral_eq_lintegral_map_section G P hT hs hsT hf
 
 /-! ### Uniqueness, and laws of equivariant maps -/
 
@@ -238,11 +237,7 @@ theorem smulInvariantMeasure_map {Z : Type*} [MulAction G Z] [MeasurableSpace Z]
     [MeasurableSMul₂ G Z] (P : Measure X) [SMulInvariantMeasure G X P]
     {h : X → Z} (hm : Measurable h) (he : IsEquivariantMap G h) :
     SMulInvariantMeasure G Z (P.map h) :=
-  ⟨fun g s hs ↦ by
-    rw [map_apply hm (measurable_const_smul g hs), map_apply hm hs]
-    have : h ⁻¹' ((fun z ↦ g • z) ⁻¹' s) = (fun x ↦ g • x) ⁻¹' (h ⁻¹' s) := by
-      ext x; simp [he g x]
-    rw [this, measure_preimage_smul P g (h ⁻¹' s)]⟩
+  MeasureTheory.smulInvariantMeasure_map P h he hm
 
 /-- **The law of an equivariant map landing in one orbit.** If `h` is equivariant and `h X` lies
 almost surely in the orbit of `z₀`, then `h X` is uniformly distributed on that orbit. No
@@ -264,9 +259,8 @@ theorem map_eq_orbitKernel_of_ae_mem_orbit {Z : Type*} [MulAction G Z] [Measurab
 /-- **Uniqueness of the invariant distribution for a transitive compact action.** -/
 theorem eq_orbitKernel_of_isPretransitive [MulAction.IsPretransitive G X] (P : Measure X)
     [IsProbabilityMeasure P] [SMulInvariantMeasure G X P] (x : X) : P = orbitKernel G x := by
-  have h := map_eq_orbitKernel_of_ae_mem_orbit G P measurable_id (fun _ _ ↦ rfl) (z₀ := x)
+  simpa using map_eq_orbitKernel_of_ae_mem_orbit G P measurable_id (fun _ _ ↦ rfl) (z₀ := x)
     (Filter.Eventually.of_forall fun y ↦ MulAction.mem_orbit_iff.2 (MulAction.exists_smul_eq G x y))
-  rwa [Measure.map_id] at h
 
 /-- **An equivariant map landing in one orbit is uniform on it and independent of every invariant
 statistic.** If `h` is equivariant, `h X` lies almost surely in the orbit of `z₀`, and `T` is
