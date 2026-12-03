@@ -109,13 +109,6 @@ def IsGeneralizedBayes (d : Ω → 𝓨) : Prop :=
 
 variable {e ρ χ f ℓ}
 
-omit [MeasurableSpace G] [MeasurableSpace 𝓨] in
-/-- For an invariant loss, `ℓ 1 (g • b) = ℓ g⁻¹ b`. -/
-@[to_additive]
-theorem IsInvariantLoss.apply_one_smul (hℓ : IsInvariantLoss G ℓ) (g : G) (b : 𝓨) :
-    ℓ 1 (g • b) = ℓ g⁻¹ b := by
-  rw [← hℓ g⁻¹, smul_eq_mul, mul_one, inv_smul_smul]
-
 /-- **The risk of an equivariant rule is an average of conditional risks.** For an equivariant
 rule `d`, the risk at every parameter is `∫⁻ y, condRisk y (d (s y)) ∂τ`. -/
 @[to_additive risk_eq_lintegral_addCondRisk]

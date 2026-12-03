@@ -119,6 +119,20 @@ def IsEquivariantKernel [MeasurableSpace 𝓨] [MulAction G 𝓨] (κ : Kernel �
 
 variable {G}
 
+omit [MeasurableSpace Ω] in
+/-- For an invariant loss on the group, `ℓ 1 (g • b) = ℓ g⁻¹ b`. -/
+@[to_additive]
+theorem IsInvariantLoss.apply_one_smul [MulAction G 𝓨] {ℓ : G → 𝓨 → ℝ≥0∞}
+    (hℓ : IsInvariantLoss G ℓ) (g : G) (b : 𝓨) : ℓ 1 (g • b) = ℓ g⁻¹ b := by
+  rw [← hℓ g⁻¹, smul_eq_mul, mul_one, inv_smul_smul]
+
+omit [MeasurableSpace Ω] in
+/-- For an invariant loss on the group, `ℓ θ a = ℓ 1 (θ⁻¹ • a)`. -/
+@[to_additive]
+theorem IsInvariantLoss.apply_eq_apply_one_inv_smul [MulAction G 𝓨] {ℓ : G → 𝓨 → ℝ≥0∞}
+    (hℓ : IsInvariantLoss G ℓ) (θ : G) (a : 𝓨) : ℓ θ a = ℓ 1 (θ⁻¹ • a) := by
+  rw [hℓ.apply_one_smul, inv_inv]
+
 /-- The risk of a non-randomized rule is the risk of the corresponding deterministic kernel. -/
 theorem kernelRisk_deterministic [MeasurableSpace 𝓨] (ℓ : Θ → 𝓨 → ℝ≥0∞) (P : Θ → Measure Ω)
     {d : Ω → 𝓨} (hd : Measurable d) (hℓ : ∀ θ, Measurable (ℓ θ)) (θ : Θ) :

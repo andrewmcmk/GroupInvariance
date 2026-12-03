@@ -143,6 +143,12 @@ theorem measurable_basePart : Measurable e.basePart :=
 theorem measurable_sec : Measurable e.sec :=
   e.equiv.measurable.comp measurable_prodMk_left
 
+@[to_additive]
+theorem measurable_smul_sec {α : Type*} [MeasurableSpace α] {a : α → G} {b : α → Y}
+    (ha : Measurable a) (hb : Measurable b) : Measurable fun x ↦ a x • e.sec (b x) := by
+  simp_rw [← equiv_apply]
+  exact e.equiv.measurable.comp (ha.prodMk hb)
+
 /-- The base coordinate is a maximal invariant. -/
 @[to_additive isAddMaximalInvariant_basePart
 /-- The base coordinate is an additive maximal invariant. -/]

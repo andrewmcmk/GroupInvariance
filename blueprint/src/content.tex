@@ -1620,7 +1620,8 @@ Lean file:
     ProbabilityTheory.LocationScalePitman.leftHaar_inv,
     ProbabilityTheory.LocationScalePitman.isGeneralizedBayes_lsPitman}
   \leanok
-  \uses{thm:mre-cond-risk, thm:gen-bayes-equivariant, thm:locscale-left-haar, def:cross-section}
+  \uses{thm:mre-cond-risk, thm:gen-bayes-equivariant, thm:locscale-left-haar, def:cross-section,
+    lem:least-squares}
   Observe $m+2$ values $x = \mu + \sigma x^0$ with $x^0$ of density $f$, and estimate $\mu$ under
   the loss $(a - \mu)^2/\sigma^2$.
   \begin{itemize}
@@ -1676,21 +1677,40 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator.le
   function $w \ge 0$ on $\mathbb{R}$ is $m(w) = \int g\, w(g)\, dg \big/ \int w(g)\, dg$.
 \end{definition}
 
+\begin{lemma}[Least squares]
+  \label{lem:least-squares}
+  \lean{ProbabilityTheory.lsqCoeff, ProbabilityTheory.lintegral_ofReal_mul_add_sq,
+    ProbabilityTheory.lintegral_mul_add_sq_le}
+  \leanok
+  If $u^2$ and $v^2$ are $\nu$-integrable, then $\int (b u + v)^2\, d\nu = A b^2 + 2 B b + \int v^2$
+  with $A = \int u^2$ and $B = \int u v$, and this is minimized at the least squares coefficient
+  $b = -B / A$ (which is $0$ if $A = 0$).
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Expand the square; $u v$ is integrable by the Cauchy--Schwarz inequality. If $A > 0$, the
+  quadratic exceeds its value at $-B/A$ by $A (b + B/A)^2 \ge 0$; if $A = 0$, then $u = 0$ almost
+  everywhere, so $B = 0$ and the quadratic is constant.
+\end{proof}
+
 \begin{lemma}[The centre minimizes the weighted squared error]
   \label{lem:pitman-quadratic}
-  \lean{ProbabilityTheory.lintegral_sq_neg_weightedMean_add_le}
+  \lean{ProbabilityTheory.neg_weightedMean_eq_lsqCoeff,
+    ProbabilityTheory.integrable_sq_withDensity,
+    ProbabilityTheory.lintegral_sq_neg_weightedMean_add_le}
   \leanok
-  \uses{def:pitman-centre}
+  \uses{def:pitman-centre, lem:least-squares}
   Suppose $\int w < \infty$, and $\int (b_0 + g)^2 w(g)\, dg < \infty$ for some $b_0$.
   Then $b = -m(w)$ minimizes $b \mapsto \int (b + g)^2 w(g)\, dg$.
 \end{lemma}
 
 \begin{proof}
   \leanok
-  The hypotheses give $\int g^2 w < \infty$ and $\int |g| w < \infty$, so the integral is the
-  quadratic $M b^2 + 2Sb + Q$ with $M = \int w$, $S = \int g w$, $Q = \int g^2 w$. If
-  $M > 0$, it exceeds its value at $-S/M$ by $(Mb + S)^2/M \ge 0$; if $M = 0$, both $S$ and the
-  linear term vanish.
+  Let $\nu = w(g)\, dg$, a finite measure. The hypotheses give $\int g^2\, d\nu < \infty$, since
+  $g = (b_0 + g) - b_0$ is the difference of two functions in $L^2(\nu)$. The integral is the least
+  squares risk with $u = 1$ and $v(g) = g$, whose least squares coefficient is
+  $-\int g\, d\nu / \nu(\mathbb{R}) = -m(w)$; apply Lemma~\ref{lem:least-squares}.
 \end{proof}
 
 \begin{definition}[The Pitman estimator]
@@ -1759,6 +1779,7 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator.le
   \lean{ProbabilityTheory.lintegral_mul_sub_one_sq_eq,
     ProbabilityTheory.lintegral_mul_sub_one_sq_le}
   \leanok
+  \uses{lem:least-squares}
   For a finite measure $\nu$ and $h$ with $\int h^2\, d\nu < \infty$,
   $\int (c h - 1)^2\, d\nu = c^2 \int h^2 - 2c \int h + \nu(\text{all})$, and this is minimized at
   $c = \int h \big/ \int h^2$. This is the conditional risk minimization for a scale
@@ -1767,8 +1788,7 @@ Lean file: \texttt{Statlib/\allowbreak Invariance/\allowbreak PitmanEstimator.le
 
 \begin{proof}
   \leanok
-  Expand the square. If $\int h^2 > 0$ the quadratic exceeds its minimum by
-  $(c A - B)^2 / A$; otherwise $h = 0$ almost everywhere.
+  This is Lemma~\ref{lem:least-squares} with $u = h$ and $v = -1$.
 \end{proof}
 
 \section{Example: the normal mean}
@@ -2215,106 +2235,25 @@ $P$ be a group transformation family of probability measures
   $P_\theta$, so it has the same expectations, and it is still bounded by $1$.
 \end{proof}
 
-\section{The estimation counterpart: the Pitman estimator is minimax}
+\section{Hunt--Stein for estimation}
 
-The averaging argument also works for estimation. For the translation group, average the risk
-over the Følner intervals $[-k, k]$ of the parameter instead of averaging a test over the group.
-
-\begin{lemma}[The window inequality]
-  \label{lem:window-inequality}
-  \lean{ProbabilityTheory.lintegral_indicator_risk_ge}
-  \leanok
-  Let $D : \mathbb{R} \to \mathbb{R}$ and a weight $w \ge 0$ be measurable, and suppose
-  $r \le \int_{-m}^{m} (b + v)^2 w(v)\, dv$ for every $b$. Then
-  \[
-    2(k - m)\, r \le \int_{-k}^{k} \int (D(\theta + g) - \theta)^2\, w(g)\, dg\, d\theta .
-  \]
-\end{lemma}
-
-\begin{proof}
-  \leanok
-  Substitute $h = \theta + g$, exchange the integrals, and substitute $\theta = h - v$. For
-  $|h| \le k - m$ the range $\theta \in [-k, k]$ covers $v \in [-m, m]$, and the inner integral
-  is the window risk of the action $D(h) - h$, which is at least $r$.
-\end{proof}
-
-\begin{lemma}[Windows of a weight]
-  \label{lem:windows}
-  \lean{ProbabilityTheory.tendsto_weightedMean_indicator,
-    ProbabilityTheory.lintegral_window_le, ProbabilityTheory.lintegral_sq_le_liminf_window}
-  \leanok
-  Let $w \ge 0$ have finite mass and finite second moment, and let $w_m = w \mathbf{1}_{[-m, m]}$.
-  The window centre $-m(w_m)$ minimizes the window risk $b \mapsto \int (b + v)^2 w_m(v)\, dv$; the
-  centres $m(w_m)$ converge to $m(w)$; and the risk of the centre of $w$ is at most the lower limit
-  of the window risks of the window centres.
-\end{lemma}
-
-\begin{proof}
-  \leanok
-  Minimality is the least squares lemma for $w_m$. The convergence of the centres follows from
-  dominated convergence for the mass and the first moment; a null weight is handled separately.
-  The last claim is Fatou's lemma.
-\end{proof}
-
-\begin{theorem}[The Pitman estimator is minimax]
-  \label{thm:pitman-minimax}
-  \lean{ProbabilityTheory.AddCrossSectionEquiv.risk_eq_lintegral_orbit,
-    ProbabilityTheory.AddCrossSectionEquiv.lintegral_windowRisk_le_iSup_risk,
-    ProbabilityTheory.AddCrossSectionEquiv.risk_pitman_le_iSup_risk}
-  \leanok
-  \uses{thm:pitman-mre, lem:window-inequality, lem:windows}
-  In the location model of Theorem~\ref{thm:pitman-mre}, with an s-finite base measure on the
-  cross-section, suppose that for almost every point of the cross-section the conditional weight
-  has finite mass and a finite second moment. Then for every measurable estimator $\delta$ and
-  every $\theta$,
-  \[
-    R(\theta, \text{Pitman}) \le \sup_{\theta'} R(\theta', \delta) .
-  \]
-  So the Pitman estimator is minimax as well as minimum risk equivariant (Girshick and Savage;
-  Lehmann and Casella, \S5.4).
-\end{theorem}
-
-\begin{proof}
-  \leanok
-  Write the risk of $\delta$ along orbits. By Lemma~\ref{lem:window-inequality} on each orbit,
-  $2(k - m) \int r_m\, d\tau \le \int_{-k}^{k} R(\theta, \delta)\, d\theta \le 2k \sup R(\cdot,
-  \delta)$, where $r_m$ is the window risk at the window centre. Letting $k \to \infty$ gives
-  $\int r_m\, d\tau \le \sup R(\cdot, \delta)$ for every $m$. By Lemma~\ref{lem:windows} and
-  Fatou's lemma, the Pitman risk $\int r\, d\tau$ is at most $\liminf_m \int r_m\, d\tau$.
-\end{proof}
-
-\begin{example}[The sample mean is minimax]
-  \label{ex:mean-minimax}
-  \lean{ProbabilityTheory.PitmanEstimatorExamples.stdNormalDensity_orbit_ne_top,
-    ProbabilityTheory.MinimaxExamples.risk_mean_le_iSup_risk}
-  \leanok
-  \uses{thm:pitman-minimax, ex:pitman-normal}
-  For $n + 1$ independent observations from $N(\theta, 1)$ the Pitman estimator is $\bar x$, so no
-  measurable estimator has a smaller maximum risk than $\bar x$ under squared error loss.
-\end{example}
-
-\section{Hunt--Stein for estimation on general groups}
-
-The argument of the previous section extends to any group acting freely with a cross-section,
-with no unimodularity: average the risk of an arbitrary rule against the normalized
-\emph{right} Haar measure of a growing set $F_k$, while $\rho$ remains the measure along the
-orbits.
-
-\begin{definition}[Window conditional risk]
-  \label{def:window-cond-risk}
-  \lean{ProbabilityTheory.windowCondRisk}
-  \leanok
-  \uses{def:cond-risk}
-  For a set $C \subseteq G$, the conditional risk restricted to the window $C$ is
-  $\int_C \ell(g^{-1}, b)\, f(g\, s(y))\, \chi(g)\, d\rho(g)$.
-\end{definition}
+The averaging argument also works for estimation, on any group acting freely with a
+cross-section and with no unimodularity: average the risk of an arbitrary rule against the
+normalized \emph{right} Haar measure of a growing set $F_k$, while $\rho$ remains the measure along
+the orbits. Every result of this section also holds for additive groups; the translations of
+$\mathbb{R}$, averaged over the Følner intervals $[-k, k]$, give the minimaxity of the Pitman
+estimator.
 
 \begin{lemma}[The window bound on one orbit]
   \label{lem:window-bound-orbit}
   \lean{ProbabilityTheory.risk_eq_lintegral_orbit_smul,
-    ProbabilityTheory.measure_mul_iInf_windowCondRisk_le}
+    ProbabilityTheory.measure_mul_iInf_condRisk_restrict_le,
+    ProbabilityTheory.risk_eq_lintegral_orbit_vadd,
+    ProbabilityTheory.measure_mul_iInf_addCondRisk_restrict_le}
   \leanok
-  \uses{def:window-cond-risk, def:risk, def:invariant-loss}
+  \uses{def:cond-risk, def:risk, def:invariant-loss}
+  For a set $C \subseteq G$ (a \emph{window}), the window risk of the action $b$ is the conditional
+  risk for $\rho$ restricted to $C$, $\int_C \ell(g^{-1}, b)\, f(g\, s(y))\, \chi(g)\, d\rho(g)$.
   Let $\rho_R$ be right invariant, and suppose $h c^{-1} \in F$ for all $h \in S$ and
   $c \in C$. Then $\rho_R(S) \inf_b (\text{window risk on } C \text{ at } b)$ is at most the
   $\rho_R$-integral over $\theta \in F$ of the risk of $\delta$ along the orbit of $y$.
@@ -2331,7 +2270,8 @@ orbits.
 
 \begin{theorem}[The window bound]
   \label{thm:window-bound}
-  \lean{ProbabilityTheory.lintegral_iInf_windowCondRisk_le_iSup_risk}
+  \lean{ProbabilityTheory.lintegral_iInf_condRisk_restrict_le_iSup_risk,
+    ProbabilityTheory.lintegral_iInf_addCondRisk_restrict_le_iSup_risk}
   \leanok
   \uses{lem:window-bound-orbit}
   Suppose the sets $S_k$ fill out the sets $F_k$ in right Haar measure,
@@ -2352,7 +2292,8 @@ orbits.
 
 \begin{corollary}[Minimaxity of an equivariant rule]
   \label{cor:minimax-windows}
-  \lean{ProbabilityTheory.risk_le_iSup_risk_of_windows}
+  \lean{ProbabilityTheory.risk_le_iSup_risk_of_windows,
+    ProbabilityTheory.risk_le_iSup_risk_of_addWindows}
   \leanok
   \uses{thm:window-bound, thm:constant-risk}
   If the integrated minimal window risks of windows $C_m$ approach the risk of an equivariant
@@ -2364,6 +2305,69 @@ orbits.
   The risk of $d$ is the integrated conditional risk, which is at most the supremum over $m$ of
   the integrated window risks; each of these is at most $\sup_\theta R(\theta, \delta)$.
 \end{proof}
+
+\begin{lemma}[Windowed least squares]
+  \label{lem:windowed-least-squares}
+  \lean{ProbabilityTheory.tendsto_lsqCoeff_restrict,
+    ProbabilityTheory.lintegral_sq_le_liminf_restrict,
+    ProbabilityTheory.lintegral_lsq_le_iSup_lintegral_iInf}
+  \leanok
+  \uses{lem:least-squares}
+  If $u^2$ and $v^2$ are integrable and the windows $C_j$ eventually contain every point, the least
+  squares coefficients $-\int_{C_j} u v / \int_{C_j} u^2$ converge to $-\int u v / \int u^2$, and the
+  least squares risk is at most the lower limit of the window least squares risks. Consequently, for
+  a measurable family of weighted measures $\nu_y = w_y\, \rho$ such that $u^2$ and $v^2$ are
+  $\nu_y$-integrable for almost every $y$,
+  \[
+    \int \min_b \int (b u + v)^2\, d\nu_y\, d\tau(y) \le
+      \sup_j \int \inf_b \int_{C_j} (b u + v)^2\, d\nu_y\, d\tau(y) .
+  \]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+  Dominated convergence for the two integrals (a null denominator is handled separately), then
+  Fatou's lemma. For the last claim, the window risk at the window coefficient is measurable in
+  $y$; apply Fatou's lemma in $y$ and bound each window risk at the window coefficient by the
+  minimal window risk (Lemma~\ref{lem:least-squares}).
+\end{proof}
+
+\begin{theorem}[The Pitman estimator is minimax]
+  \label{thm:pitman-minimax}
+  \lean{ProbabilityTheory.AddCrossSectionEquiv.risk_pitman_le_iSup_risk}
+  \leanok
+  \uses{thm:pitman-mre, cor:minimax-windows, lem:windowed-least-squares}
+  In the location model of Theorem~\ref{thm:pitman-mre}, with an s-finite base measure on the
+  cross-section, suppose that for almost every point of the cross-section the conditional weight
+  has finite mass and a finite second moment. Then for every measurable estimator $\delta$ and
+  every $\theta$,
+  \[
+    R(\theta, \text{Pitman}) \le \sup_{\theta'} R(\theta', \delta) .
+  \]
+  So the Pitman estimator is minimax as well as minimum risk equivariant (Girshick and Savage;
+  Lehmann and Casella, \S5.4).
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Apply the additive version of Corollary~\ref{cor:minimax-windows} with $F_k = [-(k + 1), k + 1]$,
+  $C_m = [-m, m]$ and $S_{m,k} = [-(k + 1 - m), k + 1 - m]$: then $S_{m,k} - C_m \subseteq F_k$,
+  and $\lambda(S_{m,k}) / \lambda(F_k) = 1 - m / (k + 1) \to 1$. The window risk of the action
+  $b$ is $\int_{-m}^{m} (b + g)^2 w_y(g)\, dg$, the least squares risk with $u = 1$ and $v(g) = g$
+  against $\nu_y = w_y(g)\, dg$, and over the whole line the least squares coefficient is the Pitman
+  action $-m(w_y)$. Lemma~\ref{lem:windowed-least-squares} bounds the Pitman risk
+  $\int r\, d\tau$ by the supremum of the integrated minimal window risks.
+\end{proof}
+
+\begin{example}[The sample mean is minimax]
+  \label{ex:mean-minimax}
+  \lean{ProbabilityTheory.PitmanEstimatorExamples.stdNormalDensity_orbit_ne_top,
+    ProbabilityTheory.MinimaxExamples.risk_mean_le_iSup_risk}
+  \leanok
+  \uses{thm:pitman-minimax, ex:pitman-normal}
+  For $n + 1$ independent observations from $N(\theta, 1)$ the Pitman estimator is $\bar x$, so no
+  measurable estimator has a smaller maximum risk than $\bar x$ under squared error loss.
+\end{example}
 
 \begin{lemma}[Strong Følner windows of the location--scale group]
   \label{lem:locscale-strong-foelner}
@@ -2386,29 +2390,9 @@ orbits.
   The ratio of the areas is $(1 - m e^{-K})(1 - m / K) \to 1$.
 \end{proof}
 
-\begin{lemma}[Windowed least squares]
-  \label{lem:windowed-least-squares}
-  \lean{ProbabilityTheory.HuntSteinEstimationExamples.lsqCoeff,
-    ProbabilityTheory.HuntSteinEstimationExamples.tendsto_lsqCoeff_restrict,
-    ProbabilityTheory.HuntSteinEstimationExamples.lintegral_sq_le_liminf_restrict}
-  \leanok
-  If $u^2$ and $v^2$ are integrable and the windows $C_j$ eventually contain every point, the least
-  squares coefficients $-\int_{C_j} u v / \int_{C_j} u^2$ converge to $-\int u v / \int u^2$, and the
-  least squares risk is at most the lower limit of the window least squares risks.
-\end{lemma}
-
-\begin{proof}
-  \leanok
-  Dominated convergence for the two integrals (a null denominator is handled separately), then
-  Fatou's lemma.
-\end{proof}
-
 \begin{theorem}[The location--scale Pitman estimator is minimax]
   \label{thm:ls-pitman-minimax}
-  \lean{ProbabilityTheory.HuntSteinEstimationExamples.windowCondRisk_ls,
-    ProbabilityTheory.HuntSteinEstimationExamples.lsWindowOffset,
-    ProbabilityTheory.HuntSteinEstimationExamples.lsWindowRisk,
-    ProbabilityTheory.HuntSteinEstimationExamples.risk_lsPitman_le_iSup_risk}
+  \lean{ProbabilityTheory.HuntSteinEstimationExamples.risk_lsPitman_le_iSup_risk}
   \leanok
   \uses{cor:minimax-windows, lem:locscale-strong-foelner, lem:windowed-least-squares,
     ex:mre-location-scale}
@@ -2420,9 +2404,10 @@ orbits.
 
 \begin{proof}
   \leanok
-  On each window the minimal conditional risk is a weighted least squares risk, attained at a
-  window offset. By Lemma~\ref{lem:windowed-least-squares} and Fatou's lemma in $y$, the risk of
-  the Pitman estimator is at most the supremum of the integrated minimal window risks. Apply
+  On each window the conditional risk of the action $b$ is the weighted least squares risk
+  $\int_{C_j} (\sigma b + \mu)^2 w(\mu, \sigma)$, and over the whole group the least squares
+  coefficient is the Pitman offset. By Lemma~\ref{lem:windowed-least-squares}, the risk of the
+  Pitman estimator is at most the supremum of the integrated minimal window risks. Apply
   Corollary~\ref{cor:minimax-windows} with Lemma~\ref{lem:locscale-strong-foelner}.
 \end{proof}
 

@@ -602,19 +602,6 @@ theorem risk_scaledGram (c : ℝ) (A : GL (Fin p) ℝ) :
   rw [integral_add h12 (integrable_const _), integral_sub (hA.const_mul _) (hB.const_mul _),
     integral_const_mul, integral_const_mul, hIA, hIB, integral_const, probReal_univ, one_smul]
 
-/-- The minimum risk is attained by `c = 1 / (n + p + 1)`. -/
-theorem quadratic_le (hn : 0 < n) (hp0 : 0 < p) (c : ℝ) :
-    (1 / (n + p + 1 : ℝ)) ^ 2 * (n * p * (n + p + 1)) - 2 * (1 / (n + p + 1)) * (n * p) + p ≤
-      c ^ 2 * (n * p * (n + p + 1)) - 2 * c * (n * p) + p := by
-  have hN : (0 : ℝ) < n + p + 1 := by positivity
-  have key : c ^ 2 * (n * p * (n + p + 1)) - 2 * c * (n * p) + p -
-      ((1 / (n + p + 1 : ℝ)) ^ 2 * (n * p * (n + p + 1)) - 2 * (1 / (n + p + 1)) * (n * p) + p) =
-      n * p * (n + p + 1) * (c - 1 / (n + p + 1)) ^ 2 := by
-    field_simp
-    ring
-  have : 0 ≤ n * p * (n + p + 1) * (c - 1 / (n + p + 1 : ℝ)) ^ 2 := by positivity
-  linarith
-
 /-- **`XᵀX / (n + p + 1)` is the minimum risk equivariant estimator of the covariance matrix**
 (Eaton; James and Stein), for the loss `‖Σ^(-1/2) M Σ^(-1/2) - I‖²` and the group `O(n) × GL(p)`,
 from `n ≥ p` independent `N(0, Σ)` observations. -/
@@ -635,7 +622,15 @@ theorem isMRE_scaledGram (hp : p ≤ n) (hp0 : 0 < p) :
         exact eq_smul_gram_of_isEquivariantMap hp hp0 hδe hX)
       rw [h]
     rw [hrisk, risk_scaledGram, risk_scaledGram]
-    exact ENNReal.ofReal_le_ofReal (quadratic_le (by omega) hp0 c)
+    refine ENNReal.ofReal_le_ofReal ?_
+    -- the risk exceeds its value at `1 / (n + p + 1)` by `n p (n + p + 1) (c - 1 / (n + p + 1))²`
+    have hN : (0 : ℝ) < n + p + 1 := by positivity
+    have key : c ^ 2 * (n * p * (n + p + 1)) - 2 * c * (n * p) + p -
+        ((1 / (n + p + 1 : ℝ)) ^ 2 * (n * p * (n + p + 1)) - 2 * (1 / (n + p + 1)) * (n * p) + p) =
+        n * p * (n + p + 1) * (c - 1 / (n + p + 1)) ^ 2 := by
+      field_simp
+      ring
+    nlinarith [(by positivity : 0 ≤ n * p * (n + p + 1) * (c - 1 / (n + p + 1 : ℝ)) ^ 2)]
 
 /-- The MRE estimator has constant risk `p (p + 1) / (n + p + 1)`. -/
 theorem risk_scaledGram_mre (hn : 0 < n) (A : GL (Fin p) ℝ) :

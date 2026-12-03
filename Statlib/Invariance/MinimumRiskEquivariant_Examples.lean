@@ -204,15 +204,9 @@ theorem measurable_smul_lsSection :
   change Measurable fun p : LocScale × (ℤˣ × (Fin m → ℝ)) ↦
     (p.1.loc + p.1.scale * 0, p.1.loc + p.1.scale * ((p.2.1 : ℤ) : ℝ),
       fun k ↦ p.1.loc + p.1.scale * p.2.2 k)
-  have h1 : Measurable fun p : LocScale × (ℤˣ × (Fin m → ℝ)) ↦ p.1.loc :=
-    measurable_loc.comp measurable_fst
-  have h2 : Measurable fun p : LocScale × (ℤˣ × (Fin m → ℝ)) ↦ p.1.scale :=
-    measurable_scale.comp measurable_fst
-  have h3 : Measurable fun p : LocScale × (ℤˣ × (Fin m → ℝ)) ↦ ((p.2.1 : ℤ) : ℝ) :=
+  have : Measurable fun p : LocScale × (ℤˣ × (Fin m → ℝ)) ↦ ((p.2.1 : ℤ) : ℝ) :=
     measurable_coe_units_int.comp (measurable_fst.comp measurable_snd)
-  refine (h1.add (h2.mul measurable_const)).prodMk ((h1.add (h2.mul h3)).prodMk ?_)
-  exact measurable_pi_iff.2 fun k ↦ h1.add (h2.mul
-    ((measurable_pi_apply k).comp (measurable_snd.comp measurable_snd)))
+  fun_prop
 
 theorem measurable_lsGroupPart : Measurable (lsGroupPart (m := m)) := by
   refine (logCoordsMeasurableEquiv.measurableEmbedding.measurable_comp_iff
@@ -293,9 +287,7 @@ theorem lintegral_orbit_sign (F' : Sample m → ℝ≥0∞) (hF' : Measurable F'
       ∫⁻ a, ∫⁻ t in Ioi 0, ∫⁻ w, F' (a, a + σ * t, w) := by
   have hmeas (z : Fin m → ℝ) : Measurable fun g : LocScale ↦ F' (g.loc, g.loc + g.scale * σ,
       fun k ↦ g.loc + g.scale * z k) * ENNReal.ofReal (g.scale ^ (m + 2)) := by
-    refine (hF'.comp ?_).mul (by fun_prop)
-    exact measurable_loc.prodMk ((measurable_loc.add (measurable_scale.mul measurable_const)).prodMk
-      (measurable_pi_iff.2 fun k ↦ measurable_loc.add (measurable_scale.mul measurable_const)))
+    fun_prop
   have hg (z : Fin m → ℝ) : ∫⁻ g : LocScale, F' (g.loc, g.loc + g.scale * σ,
       fun k ↦ g.loc + g.scale * z k) * ENNReal.ofReal (g.scale ^ (m + 2)) ∂leftHaar =
       ∫⁻ p : ℝ × ℝ, ENNReal.ofReal (Real.exp p.2 ^ (m + 1)) *
@@ -317,8 +309,6 @@ theorem lintegral_orbit_sign (F' : Sample m → ℝ≥0∞) (hF' : Measurable F'
   simp_rw [hg]
   have hm2 : Measurable fun q : (Fin m → ℝ) × (ℝ × ℝ) ↦ ENNReal.ofReal (Real.exp q.2.2 ^ (m + 1)) *
       F' (q.2.1, q.2.1 + σ * Real.exp q.2.2, (fun _ ↦ q.2.1) + Real.exp q.2.2 • q.1) := by
-    refine (by fun_prop : Measurable fun q : (Fin m → ℝ) × (ℝ × ℝ) ↦
-      ENNReal.ofReal (Real.exp q.2.2 ^ (m + 1))).mul (hF'.comp ?_)
     fun_prop
   rw [lintegral_lintegral_swap hm2.aemeasurable]
   have hz (p : ℝ × ℝ) : ∫⁻ z : Fin m → ℝ, ENNReal.ofReal (Real.exp p.2 ^ (m + 1)) *
@@ -385,15 +375,9 @@ theorem lintegral_lsData (F : LSData m → ℝ≥0∞) (hF : Measurable F) :
     refine Measurable.lintegral_prod_right' (f := fun r : (ℤˣ × (Fin m → ℝ)) × LocScale ↦
       F' (r.2.loc, r.2.loc + r.2.scale * ((r.1.1 : ℤ) : ℝ), fun k ↦ r.2.loc + r.2.scale * r.1.2 k) *
         ENNReal.ofReal (r.2.scale ^ (m + 2))) ?_
-    have h1 : Measurable fun r : (ℤˣ × (Fin m → ℝ)) × LocScale ↦ r.2.loc :=
-      measurable_loc.comp measurable_snd
-    have h2 : Measurable fun r : (ℤˣ × (Fin m → ℝ)) × LocScale ↦ r.2.scale :=
-      measurable_scale.comp measurable_snd
-    have h3 : Measurable fun r : (ℤˣ × (Fin m → ℝ)) × LocScale ↦ ((r.1.1 : ℤ) : ℝ) :=
+    have : Measurable fun r : (ℤˣ × (Fin m → ℝ)) × LocScale ↦ ((r.1.1 : ℤ) : ℝ) :=
       measurable_coe_units_int.comp (measurable_fst.comp measurable_fst)
-    refine (hF'.comp (h1.prodMk ((h1.add (h2.mul h3)).prodMk (measurable_pi_iff.2 fun k ↦
-      h1.add (h2.mul ((measurable_pi_apply k).comp (measurable_snd.comp measurable_fst))))))).mul ?_
-    exact ENNReal.measurable_ofReal.comp (h2.pow_const _)
+    fun_prop
   rw [lintegral_prod _ hmq.aemeasurable, lintegral_count, tsum_fintype, sum_units_int]
   simp only
   rw [lintegral_orbit_sign F' hF', lintegral_orbit_sign F' hF']
@@ -440,15 +424,17 @@ def lsWeight (f : LSData m → ℝ≥0∞) (y : ℤˣ × (Fin m → ℝ)) (g : L
   f (g • lsSection y) * ENNReal.ofReal (g.scale ^ (m + 2))
 
 theorem measurable_lsWeight_uncurry {f : LSData m → ℝ≥0∞} (hf : Measurable f) :
-    Measurable fun p : (ℤˣ × (Fin m → ℝ)) × LocScale ↦ lsWeight f p.1 p.2 := by
-  refine (hf.comp (measurable_smul_lsSection.comp measurable_swap)).mul ?_
-  exact ENNReal.measurable_ofReal.comp ((measurable_scale.comp measurable_snd).pow_const _)
+    Measurable fun p : (ℤˣ × (Fin m → ℝ)) × LocScale ↦ lsWeight f p.1 p.2 :=
+  (hf.comp (measurable_smul_lsSection.comp measurable_swap)).mul (by fun_prop)
 
-/-- The optimal action on the cross-section: `-∫ μ σ w / ∫ σ² w`, for the weight `w` along the
-orbit. -/
+theorem measurable_lsWeight {f : LSData m → ℝ≥0∞} (hf : Measurable f) (y : ℤˣ × (Fin m → ℝ)) :
+    Measurable (lsWeight f y) :=
+  (measurable_lsWeight_uncurry hf).comp measurable_prodMk_left
+
+/-- The optimal action on the cross-section: the least squares coefficient `-∫ μ σ w / ∫ σ² w` of
+`b ↦ ∫ (σ b + μ)² w(μ, σ)`, for the weight `w` along the orbit. -/
 def lsOffset (f : LSData m → ℝ≥0∞) (y : ℤˣ × (Fin m → ℝ)) : ℝ :=
-  -(∫ g, (lsWeight f y g).toReal * (g.loc * g.scale) ∂leftHaar) /
-    ∫ g, (lsWeight f y g).toReal * g.scale ^ 2 ∂leftHaar
+  lsqCoeff (leftHaar.withDensity (lsWeight f y)) (fun g ↦ g.scale) (fun g ↦ g.loc)
 
 /-- The **location–scale Pitman estimator** of `μ`: `x ↦ x₀ + |x₁ - x₀| · offset(basePart x)`. -/
 def lsPitman (f : LSData m → ℝ≥0∞) (x : LSData m) : ℝ :=
@@ -459,17 +445,8 @@ theorem isEquivariantMap_lsPitman (f : LSData m → ℝ≥0∞) :
   lsCrossSection.isEquivariantMap_groupPart_smul _
 
 theorem measurable_lsOffset {f : LSData m → ℝ≥0∞} (hf : Measurable f) :
-    Measurable (lsOffset f) := by
-  have hw := (measurable_lsWeight_uncurry hf).ennreal_toReal
-  have h1 : Measurable fun y : ℤˣ × (Fin m → ℝ) ↦
-      ∫ g, (lsWeight f y g).toReal * (g.loc * g.scale) ∂leftHaar :=
-    (hw.mul ((measurable_loc.comp measurable_snd).mul
-      (measurable_scale.comp measurable_snd))).stronglyMeasurable.integral_prod_right'.measurable
-  have h2 : Measurable fun y : ℤˣ × (Fin m → ℝ) ↦
-      ∫ g, (lsWeight f y g).toReal * g.scale ^ 2 ∂leftHaar :=
-    (hw.mul ((measurable_scale.comp measurable_snd).pow_const 2)).stronglyMeasurable
-      |>.integral_prod_right'.measurable
-  exact h1.neg.div h2
+    Measurable (lsOffset f) :=
+  measurable_lsqCoeff_withDensity (measurable_lsWeight_uncurry hf) measurable_scale measurable_loc
 
 theorem measurable_lsPitman {f : LSData m → ℝ≥0∞} (hf : Measurable f) :
     Measurable (lsPitman f) :=
@@ -480,15 +457,14 @@ theorem lsPitman_sec (f : LSData m → ℝ≥0∞) (y : ℤˣ × (Fin m → ℝ)
     lsPitman f (lsCrossSection.sec y) = lsOffset f y := by
   rw [lsPitman, lsCrossSection.groupPart_sec, lsCrossSection.basePart_sec, one_smul]
 
-/-- **The conditional risk** of the action `b` at the point `s y` is `∫ (σ b + μ)² w(μ, σ)` against
-the left Haar measure. -/
-theorem condRisk_ls (f : LSData m → ℝ≥0∞) (hf : Measurable f) (y : ℤˣ × (Fin m → ℝ)) (b : ℝ) :
-    condRisk lsCrossSection leftHaar (fun g : LocScale ↦ ENNReal.ofReal (g.scale ^ (m + 2))) f
+/-- **The conditional risk** of the action `b` at the point `s y`, for any measure `ρ` on the group,
+is `∫ (σ b + μ)² w(μ, σ) dρ`. -/
+theorem condRisk_ls (f : LSData m → ℝ≥0∞) (hf : Measurable f) (ρ : Measure LocScale)
+    (y : ℤˣ × (Fin m → ℝ)) (b : ℝ) :
+    condRisk lsCrossSection ρ (fun g : LocScale ↦ ENNReal.ofReal (g.scale ^ (m + 2))) f
         standardizedSqLoss y b =
-      ∫⁻ g, ENNReal.ofReal ((b * g.scale + g.loc) ^ 2) ∂(leftHaar.withDensity (lsWeight f y)) := by
-  have hw : Measurable (lsWeight f y) :=
-    (measurable_lsWeight_uncurry hf).comp measurable_prodMk_left
-  rw [condRisk, lintegral_withDensity_eq_lintegral_mul _ hw (by fun_prop)]
+      ∫⁻ g, ENNReal.ofReal ((b * g.scale + g.loc) ^ 2) ∂(ρ.withDensity (lsWeight f y)) := by
+  rw [condRisk, lintegral_withDensity_eq_lintegral_mul _ (measurable_lsWeight hf y) (by fun_prop)]
   refine lintegral_congr fun g ↦ ?_
   have hg := g.scale_pos.ne'
   simp only [Pi.mul_apply, lsWeight, standardizedSqLoss, inv_loc, inv_scale, lsCrossSection_sec]
@@ -508,26 +484,6 @@ theorem condRisk_lsOffset_le {f : LSData m → ℝ≥0∞} (hf : Measurable f) {
       condRisk lsCrossSection leftHaar (fun g : LocScale ↦ ENNReal.ofReal (g.scale ^ (m + 2))) f
         standardizedSqLoss y b := by
   rw [condRisk_ls f hf, condRisk_ls f hf]
-  have hW : Measurable (lsWeight f y) :=
-    (measurable_lsWeight_uncurry hf).comp measurable_prodMk_left
-  -- the weight is finite almost everywhere, since `σ² > 0` is integrable against it
-  have hfin : ∀ᵐ g ∂leftHaar, lsWeight f y g < ∞ := by
-    have h := h1.2
-    rw [HasFiniteIntegral, lintegral_withDensity_eq_lintegral_mul _ hW (by fun_prop)] at h
-    filter_upwards [ae_lt_top' (by fun_prop) h.ne] with g hg
-    have hpos : 0 < ‖g.scale ^ 2‖ₑ := by
-      rw [eNorm_pos]; exact pow_ne_zero 2 g.scale_pos.ne'
-    simp only [Pi.mul_apply] at hg
-    by_contra htop
-    rw [not_lt, top_le_iff] at htop
-    rw [htop, ENNReal.top_mul hpos.ne'] at hg
-    exact lt_irrefl _ hg
-  have hoff : lsOffset f y = -(∫ g, g.scale * g.loc ∂(leftHaar.withDensity (lsWeight f y))) /
-      ∫ g, g.scale ^ 2 ∂(leftHaar.withDensity (lsWeight f y)) := by
-    rw [lsOffset, integral_withDensity_eq_integral_toReal_smul hW hfin,
-      integral_withDensity_eq_integral_toReal_smul hW hfin]
-    simp only [smul_eq_mul, mul_comm (LocScale.loc _)]
-  rw [hoff]
   exact lintegral_mul_add_sq_le measurable_scale measurable_loc h1 h2 b
 
 /-- **The location–scale Pitman estimator is minimum risk equivariant** for estimating `μ` under

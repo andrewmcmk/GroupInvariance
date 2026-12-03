@@ -18,10 +18,10 @@ minimum risk equivariant (MRE) rule minimizes it on every orbit. For a compact g
 is minimax (`risk_le_iSup_risk_of_isGeneralizedBayes`). For a non-compact group there is no
 invariant prior, and we use instead the normalized right Haar measures of growing sets `Fₖ`.
 
-**The window bound** (`lintegral_iInf_windowCondRisk_le_iSup_risk`). For a set `C ⊆ G` (a
+**The window bound** (`lintegral_iInf_condRisk_restrict_le_iSup_risk`). For a set `C ⊆ G` (a
 *window*) let `r_C(y) = inf_b ∫_C ℓ(g⁻¹, b) f(g • s y) χ(g) dρ(g)` be the minimal conditional risk
-restricted to `C`. If the sets `Sₖ = {h | h C⁻¹ ⊆ Fₖ}` (or measurable subsets of them) fill out
-`Fₖ`, in the sense that `ρ_R(Sₖ) / ρ_R(Fₖ) → 1` (a *strong Følner* condition, which holds for
+for `ρ` restricted to `C`. If the sets `Sₖ = {h | h C⁻¹ ⊆ Fₖ}` (or measurable subsets of them) fill
+out `Fₖ`, in the sense that `ρ_R(Sₖ) / ρ_R(Fₖ) → 1` (a *strong Følner* condition, which holds for
 amenable groups), then for **every** measurable rule `δ`,
 
   `∫ r_C(y) dτ(y) ≤ sup_θ R(θ, δ)`.
@@ -34,6 +34,16 @@ increasing family of windows `C_m` approach the conditional risk of an equivaria
 `R(θ, d) ≤ sup_θ' R(θ', δ)` for every rule `δ`: `d` is minimax. For the translation group this is
 the minimaxity of the Pitman estimator (`Statlib.Invariance.Minimax`); for the location–scale group
 it is proved in `HuntSteinEstimation_Examples`.
+
+All results have additive versions, for additive groups such as the translations of `ℝ`.
+
+## Main statements
+
+* `risk_eq_lintegral_orbit_smul`: the risk of an arbitrary rule, written along the orbits.
+* `measure_mul_iInf_condRisk_restrict_le`: the window bound on one orbit.
+* `lintegral_iInf_condRisk_restrict_le_iSup_risk`: the window bound.
+* `risk_le_iSup_risk_of_windows`: an equivariant rule whose conditional risk is approached by
+  the minimal window risks is minimax.
 
 ## References
 
@@ -50,72 +60,65 @@ open scoped ENNReal Topology
 namespace ProbabilityTheory
 
 variable {G Y Ω 𝓨 : Type*} [Group G] [MeasurableSpace G] [MulAction G Ω] [MeasurableSpace Ω]
-  [MeasurableSpace Y] [MulAction G 𝓨] [MeasurableSpace 𝓨]
-
-/-- The conditional risk restricted to a window `C ⊆ G`:
-`∫_C ℓ(g⁻¹, b) f (g • s y) χ(g) dρ(g)`. -/
-def windowCondRisk (e : CrossSectionEquiv G Y Ω) (ρ : Measure G) (χ : G → ℝ≥0∞) (f : Ω → ℝ≥0∞)
-    (ℓ : G → 𝓨 → ℝ≥0∞) (C : Set G) (y : Y) (b : 𝓨) : ℝ≥0∞ :=
-  ∫⁻ g in C, ℓ g⁻¹ b * f (g • e.sec y) * χ g ∂ρ
-
-variable [MeasurableMul₂ G] [MeasurableInv G] [MeasurableSMul₂ G Ω] [MeasurableSMul₂ G 𝓨]
-  {e : CrossSectionEquiv G Y Ω} {ρ : Measure G} {χ : G → ℝ≥0∞} {f : Ω → ℝ≥0∞}
-  {ℓ : G → 𝓨 → ℝ≥0∞}
+  [MeasurableSpace Y] [MulAction G 𝓨] [MeasurableSpace 𝓨] [MeasurableMul₂ G] [MeasurableInv G]
+  [MeasurableConstSMul G Ω] [MeasurableSMul₂ G 𝓨] {e : CrossSectionEquiv G Y Ω} {ρ : Measure G}
+  {χ : G → ℝ≥0∞} {f : Ω → ℝ≥0∞} {ℓ : G → 𝓨 → ℝ≥0∞}
 
 omit [MeasurableMul₂ G] [MeasurableInv G] in
 /-- The risk of an arbitrary rule, written along the orbits. -/
+@[to_additive /-- The risk of an arbitrary rule, written along the orbits. -/]
 theorem risk_eq_lintegral_orbit_smul {μ : Measure Ω} {τ : Measure Y}
     (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
     (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1)) {δ : Ω → 𝓨} (hδ : Measurable δ)
     (θ : G) :
     risk ℓ (groupFamily (μ.withDensity f)) δ θ =
       ∫⁻ y, (∫⁻ g, ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) * (f (g • e.sec y) * χ g) ∂ρ) ∂τ := by
-  have hℓθ (a : 𝓨) : ℓ θ a = ℓ 1 (θ⁻¹ • a) := by
-    rw [← hℓ θ⁻¹ θ a, smul_eq_mul, inv_mul_cancel]
   have hm : Measurable fun x ↦ ℓ 1 (θ⁻¹ • δ (θ • x)) :=
     hℓ₁.comp ((hδ.comp (measurable_const_smul θ)).const_smul θ⁻¹)
-  have hm0 : Measurable fun x ↦ ℓ θ (δ x) := by
-    simp_rw [hℓθ]; exact hℓ₁.comp (hδ.const_smul θ⁻¹)
-  rw [risk, groupFamily_apply, lintegral_map hm0 (measurable_const_smul θ)]
-  simp_rw [hℓθ]
-  rw [lintegral_withDensity_eq_lintegral_mul _ hf hm, h.lintegral_eq _ (hf.mul hm)]
+  have hm0 : Measurable fun x ↦ ℓ 1 (θ⁻¹ • δ x) := hℓ₁.comp (hδ.const_smul θ⁻¹)
+  simp_rw [risk, groupFamily_apply, hℓ.apply_eq_apply_one_inv_smul θ]
+  rw [lintegral_map hm0 (measurable_const_smul θ), lintegral_withDensity_eq_lintegral_mul _ hf hm,
+    h.lintegral_eq _ (hf.mul hm)]
   refine lintegral_congr fun y ↦ lintegral_congr fun g ↦ ?_
   simp only [Pi.mul_apply, mul_smul]
   ring
 
+omit [MeasurableConstSMul G Ω] in
 /-- **The window bound on one orbit.** If every `h ∈ S` satisfies `h c⁻¹ ∈ F` for `c ∈ C`, then
 `ρ_R(S) · r_C(y)` is at most the `ρ_R`-integral over `θ ∈ F` of the risk of `δ` along the orbit
-of `y`. -/
-theorem measure_mul_iInf_windowCondRisk_le {ρR : Measure G} [IsMulRightInvariant ρR] [SFinite ρR]
-    [SFinite ρ] (hf : Measurable f) (hχ : Measurable χ) (hℓ : IsInvariantLoss G ℓ)
+of `y`, where `r_C(y)` is the minimal conditional risk for `ρ` restricted to the window `C`. -/
+@[to_additive measure_mul_iInf_addCondRisk_restrict_le
+/-- **The window bound on one orbit**, additive version. -/]
+theorem measure_mul_iInf_condRisk_restrict_le {ρR : Measure G} [IsMulRightInvariant ρR]
+    [SFinite ρR] [SFinite ρ] (hf : Measurable f) (hχ : Measurable χ) (hℓ : IsInvariantLoss G ℓ)
     (hℓ₁ : Measurable (ℓ 1)) {δ : Ω → 𝓨} (hδ : Measurable δ) {F S C : Set G}
     (hF : MeasurableSet F) (hC : MeasurableSet C) (hS : MeasurableSet S)
     (hSF : ∀ h ∈ S, ∀ c ∈ C, h * c⁻¹ ∈ F) (y : Y) :
-    ρR S * ⨅ b, windowCondRisk e ρ χ f ℓ C y b ≤
-      ∫⁻ θ, F.indicator 1 θ *
-        ∫⁻ g, ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) * (f (g • e.sec y) * χ g) ∂ρ ∂ρR := by
+    ρR S * ⨅ b, condRisk e (ρ.restrict C) χ f ℓ y b ≤
+      ∫⁻ θ in F, ∫⁻ g, ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) * (f (g • e.sec y) * χ g) ∂ρ ∂ρR := by
   -- the integrand as a function of `h = θ g` and `g`
   set Φ : G → G → ℝ≥0∞ := fun h g ↦
     ℓ 1 (g • (h⁻¹ • δ (h • e.sec y))) * (f (g • e.sec y) * χ g)
   have hΦ : Measurable fun p : G × G ↦ Φ p.1 p.2 := by
     have h1 : Measurable fun p : G × G ↦ δ (p.1 • e.sec y) :=
-      hδ.comp (measurable_fst.smul_const _)
+      hδ.comp (e.measurable_smul_sec measurable_fst measurable_const)
     exact (hℓ₁.comp (measurable_snd.smul (measurable_fst.inv.smul h1))).mul
-      ((hf.comp (measurable_snd.smul_const _)).mul (hχ.comp measurable_snd))
+      ((hf.comp (e.measurable_smul_sec measurable_snd measurable_const)).mul
+        (hχ.comp measurable_snd))
   have hrw (θ g : G) : ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) * (f (g • e.sec y) * χ g) =
       Φ (θ * g) g := by
     simp only [Φ, smul_smul, mul_inv_rev, mul_inv_cancel_left]
   have hI : Measurable (F.indicator (1 : G → ℝ≥0∞)) := measurable_one.indicator hF
   simp_rw [hrw]
-  calc ρR S * ⨅ b, windowCondRisk e ρ χ f ℓ C y b
-      = ∫⁻ h, S.indicator 1 h * ⨅ b, windowCondRisk e ρ χ f ℓ C y b ∂ρR := by
+  calc ρR S * ⨅ b, condRisk e (ρ.restrict C) χ f ℓ y b
+      = ∫⁻ h, S.indicator 1 h * ⨅ b, condRisk e (ρ.restrict C) χ f ℓ y b ∂ρR := by
         rw [lintegral_mul_const _ (measurable_one.indicator hS), lintegral_indicator_one hS]
     _ ≤ ∫⁻ h, ∫⁻ g, F.indicator 1 (h * g⁻¹) * Φ h g ∂ρ ∂ρR := by
         refine lintegral_mono fun h ↦ ?_
         by_cases hh : h ∈ S
         · rw [indicator_of_mem hh, Pi.one_apply, one_mul]
           refine (iInf_le _ (h⁻¹ • δ (h • e.sec y))).trans ?_
-          rw [windowCondRisk, ← lintegral_indicator hC]
+          rw [condRisk, ← lintegral_indicator hC]
           refine lintegral_mono fun g ↦ ?_
           by_cases hg : g ∈ C
           · rw [indicator_of_mem hg, indicator_of_mem (hSF h hh g hg), Pi.one_apply, one_mul,
@@ -133,71 +136,67 @@ theorem measure_mul_iInf_windowCondRisk_le {ρR : Measure G} [IsMulRightInvarian
         lintegral_lintegral_swap ((hI.comp measurable_snd).mul
           (hΦ.comp ((measurable_snd.mul measurable_fst).prodMk measurable_fst))).aemeasurable
     _ = _ := by
+        rw [← lintegral_indicator hF]
         refine lintegral_congr fun θ ↦ ?_
         have hθ : Measurable fun g ↦ Φ (θ * g) g :=
           hΦ.comp ((measurable_const.mul measurable_id).prodMk measurable_id)
         rw [lintegral_const_mul _ hθ]
+        by_cases hθF : θ ∈ F <;> simp [hθF]
 
 /-- **The window bound** (Hunt–Stein for estimation). Let `Fₖ` be sets of finite positive right
 Haar measure and `Sₖ` measurable sets with `h c⁻¹ ∈ Fₖ` for `h ∈ Sₖ`, `c ∈ C`, filling out `Fₖ`:
-`ρ_R(Sₖ) / ρ_R(Fₖ) → 1`. Then for every measurable rule `δ`, the integrated minimal window risk
-`∫ inf_b (conditional risk on C) dτ` is at most the maximum risk of `δ`. -/
-theorem lintegral_iInf_windowCondRisk_le_iSup_risk {μ : Measure Ω} {τ : Measure Y} [SFinite τ]
-    [SFinite ρ] (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
+`ρ_R(Sₖ) / ρ_R(Fₖ) → 1`. Then for every measurable rule `δ`, the integrated minimal conditional
+risk for `ρ` restricted to `C` is at most the maximum risk of `δ`. -/
+@[to_additive lintegral_iInf_addCondRisk_restrict_le_iSup_risk
+/-- **The window bound** (Hunt–Stein for estimation), additive version. -/]
+theorem lintegral_iInf_condRisk_restrict_le_iSup_risk {μ : Measure Ω} {τ : Measure Y}
+    [SFinite τ] [SFinite ρ] (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
     (hχ : Measurable χ) (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1))
     {ρR : Measure G} [IsMulRightInvariant ρR] [SFinite ρR] {F S : ℕ → Set G} {C : Set G}
     (hF : ∀ k, MeasurableSet (F k)) (hF0 : ∀ k, ρR (F k) ≠ 0) (hFtop : ∀ k, ρR (F k) ≠ ∞)
     (hC : MeasurableSet C) (hS : ∀ k, MeasurableSet (S k))
     (hSF : ∀ k, ∀ h ∈ S k, ∀ c ∈ C, h * c⁻¹ ∈ F k)
     (hlim : Tendsto (fun k ↦ ρR (S k) / ρR (F k)) atTop (𝓝 1)) {δ : Ω → 𝓨} (hδ : Measurable δ) :
-    ∫⁻ y, ⨅ b, windowCondRisk e ρ χ f ℓ C y b ∂τ ≤
+    ∫⁻ y, ⨅ b, condRisk e (ρ.restrict C) χ f ℓ y b ∂τ ≤
       ⨆ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ := by
   set R := ⨆ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ
-  set I := ∫⁻ y, ⨅ b, windowCondRisk e ρ χ f ℓ C y b ∂τ
+  set I := ∫⁻ y, ⨅ b, condRisk e (ρ.restrict C) χ f ℓ y b ∂τ
   -- the risk along orbits, jointly measurable in `(y, θ)`
   have hΨ : Measurable fun p : Y × G ↦ ∫⁻ g, ℓ 1 (p.2⁻¹ • δ ((p.2 * g) • e.sec p.1)) *
       (f (g • e.sec p.1) * χ g) ∂ρ := by
     refine Measurable.lintegral_prod_right' (f := fun q : (Y × G) × G ↦
       ℓ 1 (q.1.2⁻¹ • δ ((q.1.2 * q.2) • e.sec q.1.1)) * (f (q.2 • e.sec q.1.1) * χ q.2)) ?_
-    have hs : Measurable fun q : (Y × G) × G ↦ e.sec q.1.1 :=
-      e.measurable_sec.comp (measurable_fst.comp measurable_fst)
+    have hy : Measurable fun q : (Y × G) × G ↦ q.1.1 := measurable_fst.comp measurable_fst
     have h1 : Measurable fun q : (Y × G) × G ↦ δ ((q.1.2 * q.2) • e.sec q.1.1) :=
-      hδ.comp (((measurable_snd.comp measurable_fst).mul measurable_snd).smul hs)
+      hδ.comp (e.measurable_smul_sec ((measurable_snd.comp measurable_fst).mul measurable_snd) hy)
     exact (hℓ₁.comp ((measurable_snd.comp measurable_fst).inv.smul h1)).mul
-      ((hf.comp (measurable_snd.smul hs)).mul (hχ.comp measurable_snd))
+      ((hf.comp (e.measurable_smul_sec measurable_snd hy)).mul (hχ.comp measurable_snd))
   have hstep (k : ℕ) : ρR (S k) * I ≤ ρR (F k) * R := by
-    have hI : Measurable ((F k).indicator (1 : G → ℝ≥0∞)) := measurable_one.indicator (hF k)
-    calc ρR (S k) * I ≤ ∫⁻ y, ρR (S k) * ⨅ b, windowCondRisk e ρ χ f ℓ C y b ∂τ :=
+    calc ρR (S k) * I ≤ ∫⁻ y, ρR (S k) * ⨅ b, condRisk e (ρ.restrict C) χ f ℓ y b ∂τ :=
           lintegral_const_mul_le _ _
-      _ ≤ ∫⁻ y, ∫⁻ θ, (F k).indicator 1 θ * ∫⁻ g, ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) *
+      _ ≤ ∫⁻ y, ∫⁻ θ in F k, ∫⁻ g, ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) *
             (f (g • e.sec y) * χ g) ∂ρ ∂ρR ∂τ :=
-          lintegral_mono fun y ↦ measure_mul_iInf_windowCondRisk_le hf hχ hℓ hℓ₁ hδ (hF k) hC
+          lintegral_mono fun y ↦ measure_mul_iInf_condRisk_restrict_le hf hχ hℓ hℓ₁ hδ (hF k) hC
             (hS k) (hSF k) y
-      _ = ∫⁻ θ, ∫⁻ y, (F k).indicator 1 θ * ∫⁻ g, ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) *
+      _ = ∫⁻ θ in F k, ∫⁻ y, ∫⁻ g, ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) *
             (f (g • e.sec y) * χ g) ∂ρ ∂τ ∂ρR :=
-          lintegral_lintegral_swap ((hI.comp measurable_snd).mul hΨ).aemeasurable
-      _ = ∫⁻ θ, (F k).indicator 1 θ * risk ℓ (groupFamily (μ.withDensity f)) δ θ ∂ρR := by
-          refine lintegral_congr fun θ ↦ ?_
-          have hθ : Measurable fun y ↦ ∫⁻ g, ℓ 1 (θ⁻¹ • δ ((θ * g) • e.sec y)) *
-              (f (g • e.sec y) * χ g) ∂ρ := hΨ.comp (measurable_id.prodMk measurable_const)
-          rw [lintegral_const_mul _ hθ, risk_eq_lintegral_orbit_smul h hf hℓ hℓ₁ hδ]
-      _ ≤ ∫⁻ θ, (F k).indicator 1 θ * R ∂ρR :=
-          lintegral_mono fun θ ↦ mul_le_mul' le_rfl
-            (le_iSup (f := fun θ ↦ risk ℓ (groupFamily (μ.withDensity f)) δ θ) θ)
-      _ = ρR (F k) * R := by
-          rw [lintegral_mul_const _ hI, lintegral_indicator_one (hF k)]
-  have hle (k : ℕ) : ρR (S k) / ρR (F k) * I ≤ R := by
-    calc ρR (S k) / ρR (F k) * I = (ρR (F k))⁻¹ * (ρR (S k) * I) := by
-          rw [div_eq_mul_inv]; ring
-      _ ≤ (ρR (F k))⁻¹ * (ρR (F k) * R) := mul_le_mul' le_rfl (hstep k)
-      _ = R := by rw [← mul_assoc, ENNReal.inv_mul_cancel (hF0 k) (hFtop k), one_mul]
-  have hmul := ENNReal.Tendsto.mul_const hlim (a := 1) (b := I) (Or.inl one_ne_zero)
+          lintegral_lintegral_swap hΨ.aemeasurable
+      _ = ∫⁻ θ in F k, risk ℓ (groupFamily (μ.withDensity f)) δ θ ∂ρR :=
+          lintegral_congr fun θ ↦ (risk_eq_lintegral_orbit_smul h hf hℓ hℓ₁ hδ θ).symm
+      _ ≤ ∫⁻ _ in F k, R ∂ρR := lintegral_mono fun θ ↦
+          le_iSup (f := fun θ ↦ risk ℓ (groupFamily (μ.withDensity f)) δ θ) θ
+      _ = ρR (F k) * R := by rw [setLIntegral_const, mul_comm]
+  have hmul := ENNReal.Tendsto.mul_const hlim (b := I) (Or.inl one_ne_zero)
   rw [one_mul] at hmul
-  exact le_of_tendsto' hmul hle
+  refine le_of_tendsto' hmul fun k ↦ ?_
+  rw [← ENNReal.mul_div_right_comm, ENNReal.div_le_iff' (hF0 k) (hFtop k)]
+  exact hstep k
 
-/-- **Minimaxity of an equivariant rule.** If the integrated window risks of windows `C m`
-(each satisfying the strong Følner condition with the sets `F`) approach the risk of an
+/-- **Minimaxity of an equivariant rule.** If the integrated minimal conditional risks on windows
+`C m` (each satisfying the strong Følner condition with the sets `F`) approach the risk of an
 equivariant rule `d`, then `d` is minimax: `R(θ, d) ≤ sup_θ' R(θ', δ)` for every measurable `δ`. -/
+@[to_additive risk_le_iSup_risk_of_addWindows
+/-- **Minimaxity of an equivariant rule**, additive version. -/]
 theorem risk_le_iSup_risk_of_windows {μ : Measure Ω} {τ : Measure Y} [SFinite τ] [SFinite ρ]
     (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f) (hχ : Measurable χ)
     (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1)) {ρR : Measure G} [IsMulRightInvariant ρR]
@@ -208,12 +207,12 @@ theorem risk_le_iSup_risk_of_windows {μ : Measure Ω} {τ : Measure Y} [SFinite
     (hlim : ∀ m, Tendsto (fun k ↦ ρR (S m k) / ρR (F k)) atTop (𝓝 1))
     {d : Ω → 𝓨} (hd : Measurable d) (hde : IsEquivariantMap G d)
     (hconv : ∫⁻ y, condRisk e ρ χ f ℓ y (d (e.sec y)) ∂τ ≤
-      ⨆ m, ∫⁻ y, ⨅ b, windowCondRisk e ρ χ f ℓ (C m) y b ∂τ)
+      ⨆ m, ∫⁻ y, ⨅ b, condRisk e (ρ.restrict (C m)) χ f ℓ y b ∂τ)
     {δ : Ω → 𝓨} (hδ : Measurable δ) (θ : G) :
     risk ℓ (groupFamily (μ.withDensity f)) d θ ≤
       ⨆ θ', risk ℓ (groupFamily (μ.withDensity f)) δ θ' := by
   rw [risk_eq_lintegral_condRisk h hf hℓ hℓ₁ hd hde θ]
-  exact hconv.trans (iSup_le fun m ↦ lintegral_iInf_windowCondRisk_le_iSup_risk h hf hχ hℓ hℓ₁
-    hF hF0 hFtop (hC m) (hS m) (hSF m) (hlim m) hδ)
+  exact hconv.trans (iSup_le fun m ↦ lintegral_iInf_condRisk_restrict_le_iSup_risk h hf hχ hℓ
+    hℓ₁ hF hF0 hFtop (hC m) (hS m) (hSF m) (hlim m) hδ)
 
 end ProbabilityTheory
