@@ -42,9 +42,8 @@ theorem logCoords_symm_preimage_box :
 
 /-- **The right Haar measure of the box is `∫₁² db / b = log 2`.** -/
 theorem rightHaar_box : rightHaar box = ENNReal.ofReal (Real.log 2) := by
-  rw [rightHaar, map_apply logCoordsMeasurableEquiv.symm.measurable measurableSet_box,
-    coe_logCoordsMeasurableEquiv_symm, logCoords_symm_preimage_box, volume_eq_prod,
-    prod_prod, Real.volume_Icc, Real.volume_Icc]
+  rw [rightHaar_apply, logCoords_symm_preimage_box, volume_eq_prod, prod_prod, Real.volume_Icc,
+    Real.volume_Icc]
   simp
 
 /-- **Right translation by `x ↦ 2 x` doubles left Haar measure**: the left Haar measure is not

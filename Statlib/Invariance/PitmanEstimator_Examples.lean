@@ -7,6 +7,7 @@ module
 
 public import Statlib.Invariance.PitmanEstimator
 public import Statlib.Invariance.CrossSection_Examples
+public import Statlib.Invariance.TransformationFamilies_Examples
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.Gamma
@@ -55,7 +56,7 @@ open scoped ENNReal NNReal Pointwise
 
 namespace ProbabilityTheory.PitmanEstimatorExamples
 
-open CrossSectionExamples
+open CrossSectionExamples TransformationFamiliesExamples
 
 variable {n : ℕ}
 
@@ -106,12 +107,9 @@ def stdNormalDensity (x : Fin (n + 1) → ℝ) : ℝ≥0∞ := ∏ i, gaussianPD
 theorem measurable_stdNormalDensity : Measurable (stdNormalDensity (n := n)) :=
   Finset.measurable_prod _ fun i _ ↦ (measurable_gaussianPDF 0 1).comp (measurable_pi_apply i)
 
-/-- The mean `s̄` of a vector `s ∈ ℝⁿ⁺¹`. -/
-def mean (s : Fin (n + 1) → ℝ) : ℝ := (∑ i, s i) / (n + 1)
-
 /-- The constant in `∏ᵢ φ(g + sᵢ) = c(s) φ_{1/(n+1)}(g + s̄)`. -/
 def normalizer (s : Fin (n + 1) → ℝ) : ℝ :=
-  (√(2 * π))⁻¹ ^ (n + 1) * exp (-(∑ i, (s i - mean s) ^ 2) / 2) *
+  (√(2 * π))⁻¹ ^ (n + 1) * exp (-(∑ i, (s i - sampleMean s) ^ 2) / 2) *
     √(2 * π * ((n + 1 : ℝ≥0)⁻¹ : ℝ≥0))
 
 theorem normalizer_pos (s : Fin (n + 1) → ℝ) : 0 < normalizer s := by
@@ -121,9 +119,10 @@ theorem normalizer_pos (s : Fin (n + 1) → ℝ) : 0 < normalizer s := by
 
 /-- **Completing the square**: `∑ᵢ (g + sᵢ)² = ∑ᵢ (sᵢ - s̄)² + (n + 1)(g + s̄)²`. -/
 theorem sum_add_sq (s : Fin (n + 1) → ℝ) (g : ℝ) :
-    ∑ i, (g + s i) ^ 2 = ∑ i, (s i - mean s) ^ 2 + (n + 1) * (g + mean s) ^ 2 := by
-  have hm : ∑ i, s i = (n + 1) * mean s := by
-    rw [mean]
+    ∑ i, (g + s i) ^ 2 =
+      ∑ i, (s i - sampleMean s) ^ 2 + (n + 1) * (g + sampleMean s) ^ 2 := by
+  have hm : ∑ i, s i = (n + 1) * sampleMean s := by
+    rw [sampleMean]
     field_simp
   simp only [add_sq, sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
     Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul, hm]
@@ -134,7 +133,7 @@ theorem sum_add_sq (s : Fin (n + 1) → ℝ) (g : ℝ) :
 density at `g`. -/
 theorem prod_gaussianPDFReal_add (s : Fin (n + 1) → ℝ) (g : ℝ) :
     ∏ i, gaussianPDFReal 0 1 (g + s i) =
-      normalizer s * gaussianPDFReal (-mean s) (n + 1 : ℝ≥0)⁻¹ g := by
+      normalizer s * gaussianPDFReal (-sampleMean s) (n + 1 : ℝ≥0)⁻¹ g := by
   have hv : (0 : ℝ) < ((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) := by positivity
   have hsq : √(2 * π * ((n + 1 : ℝ≥0)⁻¹ : ℝ≥0)) ≠ 0 := by positivity
   simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, sub_neg_eq_add,
@@ -150,7 +149,7 @@ theorem prod_gaussianPDFReal_add (s : Fin (n + 1) → ℝ) (g : ℝ) :
 /-- The weight along the orbit of `s`, as a multiple of a normal density. -/
 theorem stdNormalDensity_vadd (s : Fin (n + 1) → ℝ) (g : ℝ) :
     stdNormalDensity (g +ᵥ s) =
-      ENNReal.ofReal (normalizer s) * gaussianPDF (-mean s) (n + 1 : ℝ≥0)⁻¹ g := by
+      ENNReal.ofReal (normalizer s) * gaussianPDF (-sampleMean s) (n + 1 : ℝ≥0)⁻¹ g := by
   simp only [stdNormalDensity, Pi.vadd_apply, vadd_eq_add, gaussianPDF]
   rw [← ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ gaussianPDFReal_nonneg _ _ _),
     prod_gaussianPDFReal_add, ENNReal.ofReal_mul (normalizer_pos s).le]
@@ -174,19 +173,19 @@ theorem weightedMean_gaussianPDF (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
 
 /-- The centre of the weight along the orbit of `s` is `-s̄`. -/
 theorem weightedMean_stdNormalDensity (s : Fin (n + 1) → ℝ) :
-    weightedMean (fun g ↦ stdNormalDensity (g +ᵥ s)) = -mean s := by
+    weightedMean (fun g ↦ stdNormalDensity (g +ᵥ s)) = -sampleMean s := by
   simp_rw [stdNormalDensity_vadd]
   rw [weightedMean_const_mul (normalizer_pos s), weightedMean_gaussianPDF _ (by positivity)]
 
 /-! ### The sample mean is the MRE estimator -/
 
 /-- **The Pitman estimator of a normal mean is the sample mean.** -/
-theorem pitman_stdNormalDensity (x : Fin (n + 1) → ℝ) :
-    translationCrossSection.pitman stdNormalDensity x = mean x := by
+theorem pitman_stdNormalDensity :
+    (translationCrossSection (n := n)).pitman stdNormalDensity = sampleMean := funext fun x ↦ by
   rw [AddCrossSectionEquiv.pitman, weightedMean_stdNormalDensity,
     translationCrossSection_groupPart, translationCrossSection_sec_basePart]
-  simp only [mean, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul]
+  simp only [sampleMean, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
   push_cast
   field_simp
   ring
@@ -205,25 +204,21 @@ theorem stdNormalDensity_orbit_ne_top (y : Fin n → ℝ) :
   · simp_rw [zero_add, stdNormalDensity_vadd, mul_left_comm (ENNReal.ofReal (_ ^ 2))]
     rw [lintegral_const_mul _ (by fun_prop)]
     refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_
-    have hint : Integrable (fun g : ℝ ↦ g ^ 2) (gaussianReal (-mean (translationCrossSection.sec y))
-        (n + 1 : ℝ≥0)⁻¹) := (memLp_id_gaussianReal 2).integrable_sq
+    have hint : Integrable (fun g : ℝ ↦ g ^ 2)
+        (gaussianReal (-sampleMean (translationCrossSection.sec y)) (n + 1 : ℝ≥0)⁻¹) :=
+      (memLp_id_gaussianReal 2).integrable_sq
     rw [← lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
       (Filter.Eventually.of_forall fun g ↦ sq_nonneg g), gaussianReal_of_var_ne_zero _ hv,
       lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) (by fun_prop)] at hint
     simpa only [Pi.mul_apply, mul_comm] using hint
-
-/-- The Pitman estimator of the normal mean is the sample mean. -/
-theorem pitman_stdNormalDensity_eq_mean :
-    (translationCrossSection (n := n)).pitman stdNormalDensity = mean :=
-  funext pitman_stdNormalDensity
 
 /-- **The sample mean is minimum risk equivariant** for estimating the mean of `N(θ, 1)` from
 `n + 1` observations under squared error loss. -/
 theorem isAddMRE_sampleMean :
     IsAddMRE ℝ squaredErrorLoss
       (addGroupFamily ((volume : Measure (Fin (n + 1) → ℝ)).withDensity stdNormalDensity))
-      mean := by
-  rw [← pitman_stdNormalDensity_eq_mean]
+      sampleMean := by
+  rw [← pitman_stdNormalDensity]
   exact translationCrossSection.isAddMRE_pitman_of_ae hasAddOrbitIntegral_volume
     measurable_stdNormalDensity (Filter.Eventually.of_forall stdNormalDensity_orbit_ne_top)
 
@@ -238,7 +233,6 @@ instance instCommGroupIoi : CommGroup (Ioi (0 : ℝ)) :=
   inferInstanceAs (CommGroup {x : ℝ // 0 < x})
 
 @[simp] theorem coe_mul_Ioi (a b : Ioi (0 : ℝ)) : ((a * b : Ioi (0 : ℝ)) : ℝ) = a * b := rfl
-@[simp] theorem coe_one_Ioi : ((1 : Ioi (0 : ℝ)) : ℝ) = 1 := rfl
 @[simp] theorem coe_inv_Ioi (a : Ioi (0 : ℝ)) : ((a⁻¹ : Ioi (0 : ℝ)) : ℝ) = (a : ℝ)⁻¹ := rfl
 
 theorem coe_Ioi_pos (a : Ioi (0 : ℝ)) : (0 : ℝ) < a := a.property

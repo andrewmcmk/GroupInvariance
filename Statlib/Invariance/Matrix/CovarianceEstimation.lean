@@ -77,8 +77,6 @@ theorem integral_pow_four_gaussianReal : ∫ x, x ^ 4 ∂gaussianReal 0 1 = 3 :=
   rw [h4, hrec]
   linear_combination (-3) * h2
 
-theorem integral_id_gaussianReal_zero : ∫ x, x ∂gaussianReal 0 1 = 0 := integral_id_gaussianReal
-
 theorem integrable_pow_gaussianReal (k : ℕ) :
     Integrable (fun x : ℝ ↦ x ^ k) (gaussianReal 0 1) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -106,18 +104,6 @@ theorem indepFun_coord {i j : Fin n} (hij : i ≠ j) {f g : ℝ → ℝ} (hf : M
   have h := iIndepFun_pi (μ := fun _ : Fin n ↦ gaussianReal 0 1) (X := fun _ x ↦ x)
     (fun _ ↦ aemeasurable_id)
   exact (h.indepFun hij).comp hf hg
-
-theorem integral_coord_mul_coord (i j : Fin n) :
-    ∫ y, y i * y j ∂coordGaussian n = if i = j then 1 else 0 := by
-  split_ifs with hij
-  · subst hij
-    simp_rw [← sq]
-    rw [integral_coord_comp i (f := fun x ↦ x ^ 2) (by fun_prop), integral_sq_gaussianReal]
-  · have := (indepFun_coord hij measurable_id measurable_id).integral_mul_eq_mul_integral
-      (measurable_pi_apply i).aestronglyMeasurable (measurable_pi_apply j).aestronglyMeasurable
-    simp only [Pi.mul_apply, id] at this
-    have h1 := integral_coord_comp (n := n) i (f := fun x ↦ x) aestronglyMeasurable_id
-    rw [this, h1, integral_id_gaussianReal_zero, zero_mul]
 
 theorem integral_coord_sq_mul_coord_sq (i j : Fin n) :
     ∫ y, y i ^ 2 * y j ^ 2 ∂coordGaussian n = if i = j then 3 else 1 := by
@@ -152,10 +138,6 @@ theorem integrable_stdGaussian_iff {f : E n → ℝ} (hf : AEStronglyMeasurable 
       Integrable (fun y ↦ f (WithLp.toLp 2 y)) (coordGaussian n) := by
   rw [← map_pi_eq_stdGaussian] at hf ⊢
   exact integrable_map_measure hf (by fun_prop)
-
-theorem inner_toLp (y : Fin n → ℝ) (u : E n) :
-    inner ℝ (WithLp.toLp 2 y : E n) u = ∑ i, y i * u i := by
-  simp [PiLp.inner_apply, mul_comm]
 
 theorem norm_sq_toLp (y : Fin n → ℝ) : ‖(WithLp.toLp 2 y : E n)‖ ^ 2 = ∑ i, y i ^ 2 := by
   simp [EuclideanSpace.norm_sq_eq]
@@ -246,12 +228,6 @@ theorem eq_smul_one_of_forall_conj {M : Matrix (Fin p) (Fin p) ℝ}
 
 /-- The group `O(n) × GL(p)` acting on `n × p` data matrices by `X ↦ Q X Bᵀ`. -/
 abbrev CovGroup (n p : ℕ) := O n × GL (Fin p) ℝ
-
-theorem smul_add' (Q : O n) (x y : E n) : Q • (x + y) = Q • x + Q • y := by
-  simp [smul_def]
-
-theorem smul_smul' (Q : O n) (c : ℝ) (x : E n) : Q • (c • x) = c • (Q • x) := by
-  simp [smul_def]
 
 /-- `O(n) × GL(p)` acts on data matrices (columns `X j`) by `(Q, B) • X = Q X Bᵀ`. -/
 instance instMulActionCovGroup : MulAction (CovGroup n p) (Fin p → E n) where

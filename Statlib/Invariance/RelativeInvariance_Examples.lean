@@ -51,9 +51,7 @@ theorem isAddRelInvariant_volume_real : IsAddRelInvariant (volume : Measure ℝ)
 /-- The normal density is translation equivariant: `φ_{μ+g}(x+g) = φ_μ(x)`. -/
 theorem gaussianPDF_add_add (μ g x : ℝ) (v : ℝ≥0) :
     gaussianPDF (g + μ) v (g + x) = gaussianPDF μ v x := by
-  simp only [gaussianPDF, gaussianPDFReal]
-  congr 3
-  ring
+  rw [gaussianPDF, gaussianPDF, add_comm g x, gaussianPDFReal_add, add_sub_cancel_left]
 
 /-- **Eaton's density rule** applied to the normal densities: `μ ↦ N(μ, v)` (for `v ≠ 0`) is a
 location family. Compare `TransformationFamiliesExamples.isAddEquivariantFamily_gaussianReal`,

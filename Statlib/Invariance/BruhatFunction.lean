@@ -366,25 +366,10 @@ theorem IsBruhatFunction.map_orbitMk_prod_eq_compProd {ρ : Measure G} [SFinite 
     (hμ : IsRelInvariant μ χ) (hχ : Measurable χ) (hν : IsRightRelInvariant (ρ.withDensity χ))
     {f : X → ℝ≥0∞} (hf : Measurable f) (hfin : ∫⁻ x, f x ∂μ ≠ ∞) :
     (μ.withDensity f).map (fun x ↦ ((Quotient.mk'' x : MulAction.orbitRel.Quotient G X), x)) =
-      (μ.withDensity f).map Quotient.mk'' ⊗ₘ orbitSpaceLaw (ρ.withDensity χ) hν hf := by
-  have hmk : Measurable (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X) :=
-    measurable_quotient_mk''
-  refine ext_of_lintegral _ fun F hF ↦ ?_
-  rw [lintegral_map hF (hmk.prodMk measurable_id :
-      Measurable fun x ↦ ((Quotient.mk'' x : MulAction.orbitRel.Quotient G X), x)),
-    Measure.lintegral_compProd hF,
-    lintegral_map (Measurable.lintegral_kernel_prod_right' hF) hmk]
-  have hG : Measurable fun x : X ↦ F (Quotient.mk'' x, x) := hF.comp (hmk.prodMk measurable_id)
-  conv_lhs => rw [← hb.bind_orbitLawKernel hμ hχ hν hf hfin]
-  rw [Measure.lintegral_bind (orbitLawKernel _ hf).aemeasurable hG.aemeasurable]
-  refine lintegral_congr fun x ↦ ?_
-  have hGx : Measurable fun z : X ↦ F (Quotient.mk'' x, z) := hF.comp measurable_prodMk_left
-  rw [orbitSpaceLaw_mk, orbitLawKernel_apply, lintegral_orbitLaw _ hf x hG,
-    lintegral_orbitLaw _ hf x hGx]
-  congr 1
-  refine lintegral_congr fun g ↦ ?_
-  rw [show (Quotient.mk'' (g • x) : MulAction.orbitRel.Quotient G X) = Quotient.mk'' x from
-    Quotient.sound' (MulAction.mem_orbit x g)]
+      (μ.withDensity f).map Quotient.mk'' ⊗ₘ orbitSpaceLaw (ρ.withDensity χ) hν hf :=
+  map_orbitMk_prod_eq_compProd_of_comp_eq G _ (fun _ ↦ rfl)
+    (fun x ↦ ⟨_, (Measure.map_smul _ (measurable_smul_const x).aemeasurable).symm⟩)
+    (hb.bind_orbitLawKernel hμ hχ hν hf hfin)
 
 /-- **The conditional distribution given the orbit.** In a standard Borel space, the conditional
 distribution of `X ∼ f μ` given its orbit is `orbitLaw`: the normalized image of
@@ -395,13 +380,12 @@ theorem IsBruhatFunction.condDistrib_ae_eq_orbitSpaceLaw [StandardBorelSpace X] 
     {ρ : Measure G} [SFinite ρ] {b : X → ℝ≥0∞} (hb : IsBruhatFunction ρ b) {μ : Measure X}
     [SFinite μ] {χ : G → ℝ≥0∞} (hμ : IsRelInvariant μ χ) (hχ : Measurable χ)
     (hν : IsRightRelInvariant (ρ.withDensity χ)) {f : X → ℝ≥0∞} (hf : Measurable f)
-    (hfin : ∫⁻ x, f x ∂μ ≠ ∞) :
-    have : IsFiniteMeasure (μ.withDensity f) := isFiniteMeasure_withDensity hfin
+    [IsFiniteMeasure (μ.withDensity f)] :
     condDistrib id (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X) (μ.withDensity f)
       =ᵐ[(μ.withDensity f).map Quotient.mk''] orbitSpaceLaw (ρ.withDensity χ) hν hf :=
-  have : IsFiniteMeasure (μ.withDensity f) := isFiniteMeasure_withDensity hfin
   condDistrib_ae_eq_of_measure_eq_compProd_of_measurable measurable_quotient_mk'' measurable_id
-    (hb.map_orbitMk_prod_eq_compProd hμ hχ hν hf hfin)
+    (hb.map_orbitMk_prod_eq_compProd hμ hχ hν hf
+      (by simpa using measure_ne_top (μ.withDensity f) Set.univ))
 
 end Decomposition
 

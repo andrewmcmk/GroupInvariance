@@ -12,7 +12,7 @@ public import Statlib.Invariance.PitmanEstimator_Examples
 # Examples: minimaxity of the Pitman estimator
 
 **The normal mean.** For `n + 1` independent observations from `N(θ, 1)`, the Pitman estimator is
-the sample mean `x̄` (`PitmanEstimatorExamples.pitman_stdNormalDensity_eq_mean`), so `x̄` is
+the sample mean `x̄` (`PitmanEstimatorExamples.pitman_stdNormalDensity`), so `x̄` is
 minimax under squared error loss: **no measurable estimator has a smaller maximum risk**
 (`risk_mean_le_iSup_risk`). Combined with minimum risk equivariance
 (`PitmanEstimatorExamples.isAddMRE_sampleMean`), `x̄` is the best estimator both among equivariant
@@ -26,7 +26,7 @@ open scoped ENNReal
 
 namespace ProbabilityTheory.MinimaxExamples
 
-open CrossSectionExamples PitmanEstimatorExamples
+open CrossSectionExamples PitmanEstimatorExamples TransformationFamiliesExamples
 
 variable {n : ℕ}
 
@@ -35,11 +35,11 @@ variable {n : ℕ}
 theorem risk_mean_le_iSup_risk {δ : (Fin (n + 1) → ℝ) → ℝ} (hδ : Measurable δ) (θ : ℝ) :
     risk squaredErrorLoss
         (addGroupFamily ((volume : Measure (Fin (n + 1) → ℝ)).withDensity stdNormalDensity))
-        mean θ ≤
+        sampleMean θ ≤
       ⨆ θ', risk squaredErrorLoss
         (addGroupFamily ((volume : Measure (Fin (n + 1) → ℝ)).withDensity stdNormalDensity))
         δ θ' := by
-  rw [← pitman_stdNormalDensity_eq_mean]
+  rw [← pitman_stdNormalDensity]
   exact translationCrossSection.risk_pitman_le_iSup_risk hasAddOrbitIntegral_volume
     measurable_stdNormalDensity (Eventually.of_forall stdNormalDensity_orbit_ne_top) hδ θ
 
@@ -51,7 +51,7 @@ example {δ : (Fin (n + 1) → ℝ) → ℝ} (hδ : Measurable δ) {c : ℝ≥0�
     (θ : ℝ) :
     risk squaredErrorLoss
       (addGroupFamily ((volume : Measure (Fin (n + 1) → ℝ)).withDensity stdNormalDensity))
-      mean θ ≤ c :=
+      sampleMean θ ≤ c :=
   (risk_mean_le_iSup_risk hδ θ).trans (iSup_le hc)
 
 end ProbabilityTheory.MinimaxExamples

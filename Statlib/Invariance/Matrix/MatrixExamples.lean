@@ -6,7 +6,6 @@ Authors: Andrew McCormack
 module
 
 public import Statlib.Invariance.Matrix.OrthogonalGroup
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Measurable
@@ -55,10 +54,10 @@ variable {n p : ℕ}
 def direction (x : E n) : E n := ‖x‖⁻¹ • x
 
 theorem direction_smul (Q : O n) (x : E n) : direction (Q • x) = Q • direction x := by
-  rw [direction, direction, norm_smul, smul_def, smul_def, map_smul]
+  rw [direction, direction, norm_orthogonal_smul, smul_comm]
 
 theorem norm_direction {x : E n} (hx : x ≠ 0) : ‖direction x‖ = 1 := by
-  rw [direction, _root_.norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
+  rw [direction, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
 
 theorem direction_mem_orbit [NeZero n] {x : E n} (hx : x ≠ 0) :
     direction x ∈ MulAction.orbit (O n) (stdVec 0) := by
@@ -76,7 +75,7 @@ theorem map_direction_prod_norm [NeZero n] :
     (stdGaussian (E n)).map (fun x ↦ (direction x, ‖x‖)) =
       (orbitKernel (O n) (stdVec 0)).prod ((stdGaussian (E n)).map fun x ↦ ‖x‖) := by
   refine map_prod_eq_of_ae_mem_orbit (O n) _ (by unfold direction; fun_prop) direction_smul ?_
-    measurable_norm norm_smul
+    measurable_norm norm_orthogonal_smul
   filter_upwards [compl_mem_ae_iff.2 stdGaussian_singleton_zero] with x hx
   exact direction_mem_orbit hx
 
@@ -90,18 +89,10 @@ instance : MeasurableSMul₂ (O n) (Fin p → E n) := ContinuousSMul.measurableS
 /-- **A Gaussian matrix is left `O(n)`-invariant.** -/
 instance smulInvariantMeasure_gaussianFrame :
     SMulInvariantMeasure (O n) (Fin p → E n) (gaussianFrame n p) :=
-  ⟨fun Q _ hs ↦ by
-    have h : (gaussianFrame n p).map (fun Z ↦ Q • Z) = gaussianFrame n p := by
-      have := Measure.pi_map_pi (μ := fun _ : Fin p ↦ stdGaussian (E n))
-        (f := fun _ (x : E n) ↦ Q • x) (fun _ ↦ (measurable_const_smul Q).aemeasurable)
-      simp only [MeasureTheory.map_smul] at this
-      exact this
-    exact (MeasurePreserving.mk (measurable_const_smul Q) h).measure_preimage
-      hs.nullMeasurableSet⟩
-
-theorem linearIndependent_iff_det_gram_ne_zero {Z : Fin p → E n} :
-    LinearIndependent ℝ Z ↔ (gram ℝ Z).det ≠ 0 :=
-  det_gram_ne_zero_iff_linearIndependent.symm
+  ⟨fun Q _ hs ↦ (MeasurePreserving.mk (measurable_const_smul Q) <|
+    (Measure.pi_map_pi (μ := fun _ : Fin p ↦ stdGaussian (E n)) (f := fun _ (x : E n) ↦ Q • x)
+      fun _ ↦ (measurable_const_smul Q).aemeasurable).trans (by simp only [MeasureTheory.map_smul]))
+    |>.measure_preimage hs.nullMeasurableSet⟩
 
 theorem continuous_gram : Continuous fun Z : Fin p → E n ↦ gram ℝ Z :=
   continuous_matrix fun i j ↦ by simp only [gram, Matrix.of_apply]; fun_prop
@@ -109,7 +100,7 @@ theorem continuous_gram : Continuous fun Z : Fin p → E n ↦ gram ℝ Z :=
 theorem measurableSet_not_linearIndependent :
     MeasurableSet {Z : Fin p → E n | ¬ LinearIndependent ℝ Z} := by
   have : {Z : Fin p → E n | ¬ LinearIndependent ℝ Z} = {Z | (gram ℝ Z).det = 0} := by
-    ext Z; simp [linearIndependent_iff_det_gram_ne_zero]
+    ext Z; simp [← det_gram_ne_zero_iff_linearIndependent]
   rw [this]
   exact (isClosed_eq continuous_gram.matrix_det continuous_const).measurableSet
 
@@ -170,7 +161,7 @@ theorem gram_smul (Q : O n) (Z : Fin p → E n) : gram ℝ (Q • Z) = gram ℝ 
 
 theorem smul_sum_smul (Q : O n) (c : Fin p → ℝ) (Z : Fin p → E n) :
     Q • ∑ k, c k • Z k = ∑ k, c k • (Q • Z k) := by
-  simp [smul_def, _root_.map_sum, map_smul]
+  simp only [Finset.smul_sum, smul_comm Q]
 
 /-- The polar factor is equivariant: `polar (Q Z) = Q polar Z`. -/
 theorem polar_smul (Q : O n) (Z : Fin p → E n) : polar (Q • Z) = Q • polar Z := by
@@ -313,7 +304,7 @@ instance : IsProbabilityMeasure (wishart n p) := by
 
 /-- The Wishart distribution with identity scale is invariant under conjugation. -/
 instance : SMulInvariantMeasure (O p) (ConjMatrix p) (wishart n p) :=
-  smulInvariantMeasure_map (O p) (gaussianFrame p n) measurable_sampleCov sampleCov_smul
+  smulInvariantMeasure_map (gaussianFrame p n) sampleCov sampleCov_smul measurable_sampleCov
 
 /-- **Given its conjugation orbit (equivalently, its eigenvalues), a Wishart matrix is uniformly
 distributed on the orbit.** -/

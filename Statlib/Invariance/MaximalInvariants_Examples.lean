@@ -100,9 +100,6 @@ end Scale
 
 /-! ### Sign flips -/
 
-theorem units_smul_real (u : ℤˣ) (x : ℝ) : u • x = ((u : ℤ) : ℝ) * x := by
-  rw [Units.smul_def, zsmul_eq_mul]
-
 /-- The absolute value is a maximal invariant for sign flips. -/
 theorem isMaximalInvariant_abs : IsMaximalInvariant ℤˣ (fun x : ℝ ↦ |x|) where
   invariant u x := by

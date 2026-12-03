@@ -9,6 +9,8 @@ public import Statlib.Invariance.MinimumRiskEquivariant
 public import Statlib.Invariance.LocationScaleHaar
 public import Statlib.Invariance.OrbitDecomposition_Examples
 public import Statlib.Invariance.PitmanEstimator
+public import Statlib.Invariance.RelativeInvariance_Examples
+public import Statlib.Invariance.EquivariantEstimation_Examples
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -65,18 +67,6 @@ def realCrossSection : AddCrossSectionEquiv ℝ Unit ℝ where
 
 @[simp] theorem realCrossSection_groupPart (x : ℝ) : realCrossSection.groupPart x = x := rfl
 
-/-- Lebesgue measure integrates along the single orbit of `ℝ` acting on itself. -/
-theorem hasAddOrbitIntegral_realCrossSection :
-    HasAddOrbitIntegral (volume : Measure ℝ) (fun _ ↦ 1) volume (dirac ())
-      realCrossSection.sec realCrossSection.basePart where
-  measurable_section := realCrossSection.measurable_sec
-  measurable_base := realCrossSection.measurable_basePart
-  base_vadd := realCrossSection.basePart_vadd
-  base_section := realCrossSection.basePart_sec
-  lintegral_eq F _ := by
-    rw [lintegral_dirac]
-    simp [vadd_eq_add]
-
 /-- A loss of the form `L (a - θ)` is translation invariant. -/
 theorem isAddInvariantLoss_sub (L : ℝ → ℝ≥0∞) :
     IsAddInvariantLoss ℝ (fun θ a : ℝ ↦ L (a - θ)) := fun g θ a ↦ by
@@ -95,7 +85,8 @@ theorem isAddMRE_add_const {L : ℝ → ℝ≥0∞} (hL : Measurable L) {f : ℝ
     {a : ℝ} (ha : ∀ b, ∫⁻ g, L (a + g) * f g ≤ ∫⁻ g, L (b + g) * f g) :
     IsAddMRE ℝ (fun θ a : ℝ ↦ L (a - θ)) (addGroupFamily ((volume : Measure ℝ).withDensity f))
       (fun x ↦ x + a) := by
-  refine isAddMRE_of_ae_addCondRisk_le hasAddOrbitIntegral_realCrossSection hf
+  refine isAddMRE_of_ae_addCondRisk_le (e := realCrossSection)
+    RelativeInvarianceExamples.hasAddOrbitIntegral_volume_real hf
     (isAddInvariantLoss_sub L) (by simpa using hL) (by fun_prop) (fun g x ↦ ?_)
     (Filter.Eventually.of_forall fun y b ↦ ?_)
   · simp only [vadd_eq_add]; ring
@@ -115,7 +106,7 @@ end ProbabilityTheory.MinimumRiskEquivariantExamples
 
 namespace ProbabilityTheory.LocationScalePitman
 
-open LocScale OrbitDecompositionExamples Set
+open LocScale OrbitDecompositionExamples EquivariantEstimationExamples Set
 
 variable {m : ℕ}
 
@@ -263,22 +254,8 @@ theorem lsCrossSection_sec (q : ℤˣ × (Fin m → ℝ)) : lsCrossSection.sec q
 /-- Lebesgue measure on `ℝᵐ` under `z ↦ c + r z`. -/
 theorem lintegral_add_smul (G : (Fin m → ℝ) → ℝ≥0∞) (c : Fin m → ℝ) {r : ℝ} (hr : r ≠ 0) :
     ∫⁻ z, G (c + r • z) = ENNReal.ofReal |(r ^ m)⁻¹| * ∫⁻ w, G w := by
-  have h := Measure.map_addHaar_smul (volume : Measure (Fin m → ℝ)) hr
-  rw [Module.finrank_fin_fun] at h
-  calc ∫⁻ z, G (c + r • z) = ∫⁻ w, G (c + w) ∂(volume.map (MeasurableEquiv.smul₀ r hr)) :=
-        (lintegral_map_equiv (fun w ↦ G (c + w)) (MeasurableEquiv.smul₀ r hr)).symm
-    _ = ENNReal.ofReal |(r ^ m)⁻¹| * ∫⁻ w, G (c + w) := by
-        rw [show ⇑(MeasurableEquiv.smul₀ r hr) = (r • ·) from rfl, h, lintegral_smul_measure,
-          smul_eq_mul]
-    _ = _ := by rw [lintegral_add_left_eq_self]
-
-/-- The substitution `t = eᵘ`. -/
-theorem lintegral_exp_mul_comp_exp (K : ℝ → ℝ≥0∞) :
-    ∫⁻ u, ENNReal.ofReal (Real.exp u) * K (Real.exp u) = ∫⁻ t in Ioi 0, K t := by
-  rw [← Real.range_exp, ← image_univ, lintegral_image_eq_lintegral_abs_deriv_mul MeasurableSet.univ
-    (fun x _ ↦ (Real.hasDerivAt_exp x).hasDerivWithinAt) Real.exp_injective.injOn,
-    Measure.restrict_univ]
-  simp_rw [abs_of_pos (Real.exp_pos _)]
+  rw [lintegral_comp_smul volume (fun z ↦ G (c + z)) hr, Module.finrank_fin_fun,
+    lintegral_add_left_eq_self]
 
 theorem lintegral_Ioi_zero_comp_add (K : ℝ → ℝ≥0∞) (a : ℝ) :
     ∫⁻ t in Ioi 0, K (a + t) = ∫⁻ x in Ioi a, K x := by
@@ -291,15 +268,10 @@ theorem lintegral_Ioi_zero_comp_add (K : ℝ → ℝ≥0∞) (a : ℝ) :
 theorem lintegral_Ioi_zero_comp_sub (K : ℝ → ℝ≥0∞) (a : ℝ) :
     ∫⁻ t in Ioi 0, K (a - t) = ∫⁻ x in Iio a, K x := by
   rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Iio,
-    ← lintegral_add_left_eq_self ((Iio a).indicator K) a]
-  have h := Real.lintegral_comp_mul_left (fun t ↦ (Iio a).indicator K (a + t))
-    (neg_ne_zero.2 one_ne_zero)
-  simp only [neg_mul, one_mul, inv_neg, inv_one, abs_neg, abs_one, ENNReal.ofReal_one,
-    one_mul] at h
-  rw [← h]
+    ← lintegral_sub_left_eq_self ((Iio a).indicator K) a]
   congr 1
   funext t
-  simp only [indicator, mem_Ioi, mem_Iio, ← sub_eq_add_neg, sub_lt_self_iff]
+  simp only [indicator, mem_Ioi, mem_Iio, sub_lt_self_iff]
 
 theorem lintegral_Ioi_add_lintegral_Iio (K : ℝ → ℝ≥0∞) (a : ℝ) :
     (∫⁻ x in Ioi a, K x) + ∫⁻ x in Iio a, K x = ∫⁻ x, K x := by
@@ -366,7 +338,7 @@ theorem lintegral_orbit_sign (F' : Sample m → ℝ≥0∞) (hF' : Measurable F'
       F' (q.1.1, q.1.1 + σ * Real.exp q.1.2, q.2)) (hF'.comp (by fun_prop))
   rw [volume_eq_prod, lintegral_prod _ hm3.aemeasurable]
   refine lintegral_congr fun a ↦ ?_
-  exact lintegral_exp_mul_comp_exp (fun t ↦ ∫⁻ w, F' (a, a + σ * t, w))
+  exact Real.lintegral_exp_mul_comp_exp (fun t ↦ ∫⁻ w, F' (a, a + σ * t, w))
 
 /-- **Lebesgue measure in location–scale coordinates.** For `x = (a, a + b s, a + b z)`,
 `dx = b^m da db dz` on each of the two sign classes: in terms of the left Haar measure
@@ -462,20 +434,6 @@ theorem hasOrbitIntegral_ls :
 
 /-! ### The location–scale Pitman estimator -/
 
-/-- The loss `(a - μ)² / σ²` for estimating the location `μ` of `θ = (μ, σ)`. -/
-def lsLoss (θ : LocScale) (a : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((a - θ.loc) ^ 2 / θ.scale ^ 2)
-
-theorem isInvariantLoss_lsLoss : IsInvariantLoss LocScale lsLoss := fun g θ a ↦ by
-  have hg := g.scale_pos.ne'
-  have hθ := θ.scale_pos.ne'
-  simp only [lsLoss, smul_def, smul_eq_mul, mul_loc, mul_scale]
-  congr 1
-  field_simp
-  ring
-
-theorem measurable_lsLoss_one : Measurable (lsLoss 1) := by
-  unfold lsLoss; fun_prop
-
 /-- The weight `g ↦ f (g • s y) σ_g^(m+2)` along the orbit of the point `s y` of the
 cross-section. -/
 def lsWeight (f : LSData m → ℝ≥0∞) (y : ℤˣ × (Fin m → ℝ)) (g : LocScale) : ℝ≥0∞ :=
@@ -526,14 +484,14 @@ theorem lsPitman_sec (f : LSData m → ℝ≥0∞) (y : ℤˣ × (Fin m → ℝ)
 the left Haar measure. -/
 theorem condRisk_ls (f : LSData m → ℝ≥0∞) (hf : Measurable f) (y : ℤˣ × (Fin m → ℝ)) (b : ℝ) :
     condRisk lsCrossSection leftHaar (fun g : LocScale ↦ ENNReal.ofReal (g.scale ^ (m + 2))) f
-        lsLoss y b =
+        standardizedSqLoss y b =
       ∫⁻ g, ENNReal.ofReal ((b * g.scale + g.loc) ^ 2) ∂(leftHaar.withDensity (lsWeight f y)) := by
   have hw : Measurable (lsWeight f y) :=
     (measurable_lsWeight_uncurry hf).comp measurable_prodMk_left
   rw [condRisk, lintegral_withDensity_eq_lintegral_mul _ hw (by fun_prop)]
   refine lintegral_congr fun g ↦ ?_
   have hg := g.scale_pos.ne'
-  simp only [Pi.mul_apply, lsWeight, lsLoss, inv_loc, inv_scale, lsCrossSection_sec]
+  simp only [Pi.mul_apply, lsWeight, standardizedSqLoss, inv_loc, inv_scale, lsCrossSection_sec]
   have h : (b - -g.loc / g.scale) ^ 2 / g.scale⁻¹ ^ 2 = (b * g.scale + g.loc) ^ 2 := by
     field_simp
     ring
@@ -546,9 +504,9 @@ theorem condRisk_lsOffset_le {f : LSData m → ℝ≥0∞} (hf : Measurable f) {
     (h1 : Integrable (fun g : LocScale ↦ g.scale ^ 2) (leftHaar.withDensity (lsWeight f y)))
     (h2 : Integrable (fun g : LocScale ↦ g.loc ^ 2) (leftHaar.withDensity (lsWeight f y))) (b : ℝ) :
     condRisk lsCrossSection leftHaar (fun g : LocScale ↦ ENNReal.ofReal (g.scale ^ (m + 2))) f
-        lsLoss y (lsOffset f y) ≤
+        standardizedSqLoss y (lsOffset f y) ≤
       condRisk lsCrossSection leftHaar (fun g : LocScale ↦ ENNReal.ofReal (g.scale ^ (m + 2))) f
-        lsLoss y b := by
+        standardizedSqLoss y b := by
   rw [condRisk_ls f hf, condRisk_ls f hf]
   have hW : Measurable (lsWeight f y) :=
     (measurable_lsWeight_uncurry hf).comp measurable_prodMk_left
@@ -580,11 +538,11 @@ theorem isMRE_lsPitman {f : LSData m → ℝ≥0∞} (hf : Measurable f)
     (hw : ∀ᵐ y ∂(Measure.count.prod volume),
       Integrable (fun g : LocScale ↦ g.scale ^ 2) (leftHaar.withDensity (lsWeight f y)) ∧
       Integrable (fun g : LocScale ↦ g.loc ^ 2) (leftHaar.withDensity (lsWeight f y))) :
-    IsMRE LocScale lsLoss
+    IsMRE LocScale standardizedSqLoss
       (groupFamily ((volume.comap Subtype.val : Measure (LSData m)).withDensity f))
       (lsPitman f) := by
-  refine isMRE_of_ae_condRisk_le hasOrbitIntegral_ls hf isInvariantLoss_lsLoss
-    measurable_lsLoss_one (measurable_lsPitman hf) (isEquivariantMap_lsPitman f) ?_
+  refine isMRE_of_ae_condRisk_le hasOrbitIntegral_ls hf isInvariantLoss_standardizedSqLoss
+    (measurable_standardizedSqLoss 1) (measurable_lsPitman hf) (isEquivariantMap_lsPitman f) ?_
   filter_upwards [hw] with y ⟨h1, h2⟩ b
   rw [lsPitman_sec]
   exact condRisk_lsOffset_le hf h1 h2 b
@@ -600,9 +558,9 @@ moments, then at every sample `x` the estimate minimizes the posterior risk
 theorem isGeneralizedBayes_lsPitman {f : LSData m → ℝ≥0∞} (hf : Measurable f)
     (hw : ∀ y, Integrable (fun g : LocScale ↦ g.scale ^ 2) (leftHaar.withDensity (lsWeight f y)) ∧
       Integrable (fun g : LocScale ↦ g.loc ^ 2) (leftHaar.withDensity (lsWeight f y))) :
-    IsGeneralizedBayes leftHaar (fun g : LocScale ↦ ENNReal.ofReal (g.scale ^ (m + 2))) f lsLoss
-      (lsPitman f) :=
-  isGeneralizedBayes_groupPart_smul isInvariantLoss_lsLoss
+    IsGeneralizedBayes leftHaar (fun g : LocScale ↦ ENNReal.ofReal (g.scale ^ (m + 2))) f
+      standardizedSqLoss (lsPitman f) :=
+  isGeneralizedBayes_groupPart_smul isInvariantLoss_standardizedSqLoss
     (fun g k ↦ by rw [mul_scale, mul_pow, ENNReal.ofReal_mul (by positivity [g.scale_pos])])
     (fun _ ↦ ENNReal.ofReal_ne_top) (fun y b ↦ condRisk_lsOffset_le hf (hw y).1 (hw y).2 b)
 

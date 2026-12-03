@@ -6,7 +6,7 @@ Authors: Andrew McCormack
 module
 
 public import Statlib.Invariance.LocationScale
-public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Statlib.Invariance.TransformationFamilies_Examples
 
 /-!
 # Examples: the normal location–scale family and the t-statistic
@@ -27,14 +27,12 @@ open scoped NNReal
 
 namespace ProbabilityTheory.LocationScaleExamples
 
-open LocScale
+open LocScale TransformationFamiliesExamples
 
 /-! ### The normal location–scale family -/
 
 /-- The square of a real number, as a nonnegative real (a variance). -/
 def nnsq (x : ℝ) : ℝ≥0 := ⟨x ^ 2, sq_nonneg x⟩
-
-@[simp] theorem coe_nnsq (x : ℝ) : (nnsq x : ℝ) = x ^ 2 := rfl
 
 /-- The normal distribution `N(μ, σ²)` with parameter `θ = (μ, σ)`. -/
 def gaussianLocScale (θ : LocScale) : Measure ℝ := gaussianReal θ.loc (nnsq θ.scale)
@@ -62,9 +60,6 @@ theorem isEquivariantFamily_gaussianLocScale_pi (n : ℕ) :
 /-! ### Sample mean, standard deviation and the t-statistic -/
 
 variable {n : ℕ}
-
-/-- The sample mean of `x : Fin (n + 1) → ℝ`. -/
-def sampleMean (x : Fin (n + 1) → ℝ) : ℝ := (∑ i, x i) / (n + 1)
 
 /-- The sum of squared deviations from the sample mean. -/
 def sumSq (x : Fin (n + 1) → ℝ) : ℝ := ∑ i, (x i - sampleMean x) ^ 2
@@ -115,10 +110,6 @@ theorem isInvariantStatistic_stdResiduals :
     add_sub_add_left_eq_sub, ← mul_sub, mul_div_mul_left _ _ g.scale_pos.ne']
 
 @[fun_prop]
-theorem measurable_sampleMean : Measurable (sampleMean (n := n)) := by
-  unfold sampleMean; fun_prop
-
-@[fun_prop]
 theorem measurable_sampleSD : Measurable (sampleSD (n := n)) := by
   unfold sampleSD sumSq; fun_prop
 
@@ -129,9 +120,6 @@ theorem measurable_stdResiduals : Measurable (stdResiduals (n := n)) := by
   unfold stdResiduals; fun_prop
 
 /-! ### The law of the t-statistic depends only on `μ / σ` -/
-
-instance : MeasurableConstSMul scaleSubgroup (Fin (n + 1) → ℝ) where
-  measurable_const_smul g := measurable_const_smul (g : LocScale)
 
 /-- `μ / σ` is a maximal invariant for the scalings acting on the parameter `θ = (μ, σ)`. -/
 theorem isMaximalInvariant_loc_div_scale :

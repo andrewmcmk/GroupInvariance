@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.Instances.Matrix
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
@@ -48,47 +49,19 @@ instance : SecondCountableTopology (Matrix (Fin n) (Fin n) ℝ) :=
 
 instance : SecondCountableTopology (O n) := TopologicalSpace.Subtype.secondCountableTopology _
 
-theorem abs_apply_le_one (Q : O n) (i j : Fin n) : |(Q : Matrix (Fin n) (Fin n) ℝ) i j| ≤ 1 := by
-  -- the squared entries of the `i`-th row sum to `1`
-  have h := congrFun (congrFun (Matrix.mem_unitaryGroup_iff.1 Q.property) i) i
-  simp only [Matrix.mul_apply, Matrix.star_apply, star_trivial, Matrix.one_apply_eq, ← sq] at h
-  rw [← sq_le_one_iff_abs_le_one, ← h]
-  exact Finset.single_le_sum (f := fun k ↦ (Q : Matrix (Fin n) (Fin n) ℝ) i k ^ 2)
-    (fun k _ ↦ sq_nonneg _) (Finset.mem_univ j)
-
 theorem isCompact_orthogonalGroup :
     IsCompact (Matrix.orthogonalGroup (Fin n) ℝ : Set (Matrix (Fin n) (Fin n) ℝ)) := by
-  have hcl : IsClosed (Matrix.orthogonalGroup (Fin n) ℝ : Set (Matrix (Fin n) (Fin n) ℝ)) := by
-    have : (Matrix.orthogonalGroup (Fin n) ℝ : Set (Matrix (Fin n) (Fin n) ℝ)) =
-        {A | star A * A = 1} := by
-      ext A; exact Matrix.mem_unitaryGroup_iff'
-    rw [this]
-    exact isClosed_eq (by fun_prop) continuous_const
-  have hK : IsCompact
-      (Set.univ.pi fun _ : Fin n ↦ Set.univ.pi fun _ : Fin n ↦ Set.Icc (-1 : ℝ) 1) :=
-    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc
-  refine hK.of_isClosed_subset hcl fun A hA ↦ ?_
+  refine (isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc (a := (-1 : ℝ))
+    (b := 1)).of_isClosed_subset (isClosed_unitary (R := Matrix (Fin n) (Fin n) ℝ)) fun A hA ↦ ?_
   simp only [Set.mem_pi, Set.mem_univ, Set.mem_Icc, forall_const]
-  exact fun i j ↦ abs_le.1 (abs_apply_le_one ⟨A, hA⟩ i j)
+  exact fun i j ↦ abs_le.1 (by simpa using entry_norm_bound_of_unitary hA i j)
 
 instance : CompactSpace (O n) := isCompact_iff_compactSpace.1 isCompact_orthogonalGroup
 
-/-! ### The action on `ℝⁿ` -/
+/-! ### The action on `ℝⁿ`
 
-/-- `O(n)` acts on `ℝⁿ` by matrix multiplication (Mathlib's action of matrices on
-`EuclideanSpace`, restricted to the orthogonal group). -/
-instance instMulActionO : MulAction (O n) (E n) where
-  toSMul := inferInstance
-  one_smul x := by
-    change Matrix.toEuclideanLin ((1 : O n) : Matrix (Fin n) (Fin n) ℝ) x = x
-    simp
-  mul_smul Q R x := by
-    change Matrix.toEuclideanLin ((Q * R : O n) : Matrix (Fin n) (Fin n) ℝ) x =
-      Matrix.toEuclideanLin (Q : Matrix (Fin n) (Fin n) ℝ)
-        (Matrix.toEuclideanLin (R : Matrix (Fin n) (Fin n) ℝ) x)
-    rw [show ((Q * R : O n) : Matrix (Fin n) (Fin n) ℝ) =
-      (Q : Matrix (Fin n) (Fin n) ℝ) * (R : Matrix (Fin n) (Fin n) ℝ) from rfl,
-      Matrix.toLpLin_mul_same, LinearMap.comp_apply]
+`O(n)` acts on `ℝⁿ` through Mathlib's module structure of matrices on `EuclideanSpace`, restricted
+to the submonoid `O(n)`; in particular the action is a `DistribMulAction` commuting with scalars. -/
 
 theorem smul_def (Q : O n) (x : E n) :
     Q • x = Matrix.toEuclideanLin (Q : Matrix (Fin n) (Fin n) ℝ) x := rfl
@@ -103,18 +76,18 @@ theorem inner_smul_smul (Q : O n) (x y : E n) : inner ℝ (Q • x) (Q • y) = 
     ← Matrix.toLpLin_mul_same, ← Matrix.star_eq_conjTranspose, star_mul_self, Matrix.toLpLin_one,
     LinearMap.id_apply]
 
-theorem norm_smul (Q : O n) (x : E n) : ‖Q • x‖ = ‖x‖ := by
+theorem norm_orthogonal_smul (Q : O n) (x : E n) : ‖Q • x‖ = ‖x‖ := by
   rw [norm_eq_sqrt_re_inner (𝕜 := ℝ), norm_eq_sqrt_re_inner (𝕜 := ℝ), inner_smul_smul]
 
 /-- An orthogonal matrix as a linear isometry of `ℝⁿ`. -/
 def toLinearIsometryEquiv (Q : O n) : E n ≃ₗᵢ[ℝ] E n where
   toFun x := Q • x
   invFun x := Q⁻¹ • x
-  map_add' x y := by simp [smul_def]
-  map_smul' c x := by simp [smul_def]
+  map_add' := smul_add Q
+  map_smul' := smul_comm Q
   left_inv x := inv_smul_smul Q x
   right_inv x := smul_inv_smul Q x
-  norm_map' x := norm_smul Q x
+  norm_map' := norm_orthogonal_smul Q
 
 @[simp] theorem toLinearIsometryEquiv_apply (Q : O n) (x : E n) :
     toLinearIsometryEquiv Q x = Q • x := rfl
@@ -182,7 +155,7 @@ theorem stdGaussian_submodule_eq_zero (V : Submodule ℝ (E n)) (hV : V ≠ ⊤)
   set i₀ : Fin n := ⟨0, hn⟩
   set u : E n := ‖w‖⁻¹ • w
   have hu : ‖u‖ = 1 := by
-    rw [_root_.norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hw0)]
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hw0)]
   have huV : u ∈ Vᗮ := Vᗮ.smul_mem _ hw
   -- an orthonormal basis starting with `u`
   have horth : Orthonormal ℝ (({i₀} : Set (Fin n)).domRestrict fun _ ↦ u) := by

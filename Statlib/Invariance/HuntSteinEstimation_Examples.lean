@@ -107,7 +107,7 @@ end LeastSquares
 
 section LocationScale
 
-open LocScale LocationScalePitman AmenabilityExamples
+open LocScale LocationScalePitman AmenabilityExamples EquivariantEstimationExamples
 
 variable {m : ℕ}
 
@@ -134,7 +134,7 @@ abbrev lsν (f : LSData m → ℝ≥0∞) (y : ℤˣ × (Fin m → ℝ)) : Measu
 /-- The window conditional risk is a weighted least squares risk on the window. -/
 theorem windowCondRisk_ls (f : LSData m → ℝ≥0∞) (hf : Measurable f) {C : Set LocScale}
     (hC : MeasurableSet C) (y : ℤˣ × (Fin m → ℝ)) (b : ℝ) :
-    windowCondRisk lsCrossSection leftHaar (lsχ m) f lsLoss C y b =
+    windowCondRisk lsCrossSection leftHaar (lsχ m) f standardizedSqLoss C y b =
       ∫⁻ g, ENNReal.ofReal ((b * g.scale + g.loc) ^ 2) ∂((lsν f y).restrict C) := by
   have hw : Measurable (lsWeight f y) :=
     (measurable_lsWeight_uncurry hf).comp measurable_prodMk_left
@@ -143,7 +143,7 @@ theorem windowCondRisk_ls (f : LSData m → ℝ≥0∞) (hf : Measurable f) {C :
       (by have := measurable_scale; have := measurable_loc; fun_prop)]
   refine lintegral_congr fun g ↦ ?_
   have hg := g.scale_pos.ne'
-  simp only [Pi.mul_apply, lsWeight, lsLoss, inv_loc, inv_scale, lsCrossSection_sec]
+  simp only [Pi.mul_apply, lsWeight, standardizedSqLoss, inv_loc, inv_scale, lsCrossSection_sec]
   have h : (b - -g.loc / g.scale) ^ 2 / g.scale⁻¹ ^ 2 = (b * g.scale + g.loc) ^ 2 := by
     field_simp
     ring
@@ -281,20 +281,23 @@ theorem risk_lsPitman_le_iSup_risk {f : LSData m → ℝ≥0∞} (hf : Measurabl
       Integrable (fun g : LocScale ↦ g.scale ^ 2) (leftHaar.withDensity (lsWeight f y)) ∧
       Integrable (fun g : LocScale ↦ g.loc ^ 2) (leftHaar.withDensity (lsWeight f y)))
     {δ : LSData m → ℝ} (hδ : Measurable δ) (θ : LocScale) :
-    risk lsLoss (groupFamily ((volume.comap Subtype.val : Measure (LSData m)).withDensity f))
+    risk standardizedSqLoss
+        (groupFamily ((volume.comap Subtype.val : Measure (LSData m)).withDensity f))
         (lsPitman f) θ ≤
-      ⨆ θ', risk lsLoss (groupFamily ((volume.comap Subtype.val : Measure (LSData m)).withDensity
-        f)) δ θ' := by
+      ⨆ θ', risk standardizedSqLoss
+        (groupFamily ((volume.comap Subtype.val : Measure (LSData m)).withDensity f)) δ θ' := by
   have hsc : Measurable fun g : LocScale ↦ g.scale := measurable_scale
   have hlo : Measurable fun g : LocScale ↦ g.loc := measurable_loc
-  refine risk_le_iSup_risk_of_windows hasOrbitIntegral_ls hf measurable_lsχ isInvariantLoss_lsLoss
-    measurable_lsLoss_one (ρR := rightHaar) measurableSet_lsBox rightHaar_lsBox_ne_zero
-    rightHaar_lsBox_ne_top (C := lsWindow) (S := lsInner) measurableSet_lsWindow
-    measurableSet_lsInner (fun j k h hh c hc ↦ mul_inv_mem_lsBox hh hc)
-    tendsto_rightHaar_lsInner_div (measurable_lsPitman hf) (isEquivariantMap_lsPitman f) ?_ hδ θ
+  refine risk_le_iSup_risk_of_windows hasOrbitIntegral_ls hf measurable_lsχ
+    isInvariantLoss_standardizedSqLoss (measurable_standardizedSqLoss 1) (ρR := rightHaar)
+    measurableSet_lsBox rightHaar_lsBox_ne_zero rightHaar_lsBox_ne_top (C := lsWindow)
+    (S := lsInner) measurableSet_lsWindow measurableSet_lsInner
+    (fun j k h hh c hc ↦ mul_inv_mem_lsBox hh hc) tendsto_rightHaar_lsInner_div
+    (measurable_lsPitman hf) (isEquivariantMap_lsPitman f) ?_ hδ θ
   -- the window risks approach the conditional risk of the Pitman estimator
   have hpt : ∀ᵐ y ∂(Measure.count.prod volume),
-      condRisk lsCrossSection leftHaar (lsχ m) f lsLoss y (lsPitman f (lsCrossSection.sec y)) ≤
+      condRisk lsCrossSection leftHaar (lsχ m) f standardizedSqLoss y
+          (lsPitman f (lsCrossSection.sec y)) ≤
         liminf (fun j ↦ lsWindowRisk f j y) atTop := by
     filter_upwards [hw] with y ⟨h1, h2⟩
     have hfin := ae_lsWeight_lt_top hf h1
@@ -303,7 +306,7 @@ theorem risk_lsPitman_le_iSup_risk {f : LSData m → ℝ≥0∞} (hf : Measurabl
     exact lintegral_sq_le_liminf_restrict hsc hlo h1 h2 measurableSet_lsWindow
       eventually_mem_lsWindow
   have hmin : ∀ᵐ y ∂(Measure.count.prod volume), ∀ j,
-      lsWindowRisk f j y ≤ ⨅ b, windowCondRisk lsCrossSection leftHaar (lsχ m) f lsLoss
+      lsWindowRisk f j y ≤ ⨅ b, windowCondRisk lsCrossSection leftHaar (lsχ m) f standardizedSqLoss
         (lsWindow j) y b := by
     filter_upwards [hw] with y ⟨h1, h2⟩ j
     have hfin := ae_lsWeight_lt_top hf h1
@@ -311,7 +314,7 @@ theorem risk_lsPitman_le_iSup_risk {f : LSData m → ℝ≥0∞} (hf : Measurabl
     rw [lsWindowRisk_eq hf, windowCondRisk_ls f hf (measurableSet_lsWindow j),
       lsWindowOffset_eq hf hfin]
     exact lintegral_mul_add_sq_le hsc hlo h1.restrict h2.restrict b
-  calc ∫⁻ y, condRisk lsCrossSection leftHaar (lsχ m) f lsLoss y
+  calc ∫⁻ y, condRisk lsCrossSection leftHaar (lsχ m) f standardizedSqLoss y
           (lsPitman f (lsCrossSection.sec y)) ∂(Measure.count.prod volume)
       ≤ ∫⁻ y, liminf (fun j ↦ lsWindowRisk f j y) atTop ∂(Measure.count.prod volume) :=
         lintegral_mono_ae hpt

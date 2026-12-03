@@ -53,6 +53,8 @@ measure is its image under inversion, and a one-dimensional change of variables 
 * `LocScale.modularCharacterFun_eq`: Mathlib's modular function is `Δ g = g.scale`.
 * `LocScale.not_isMulRightInvariant_leftHaar`, `LocScale.leftHaar_ne_rightHaar`: the group is not
   unimodular.
+* `MeasureTheory.Measure.lintegral_comp_smul`, `Real.lintegral_exp_mul_comp_exp`: the changes of
+  variables `x ↦ r • x` (for an additive Haar measure) and `t = eᵘ` for lower integrals.
 
 ## References
 
@@ -184,19 +186,38 @@ theorem logCoords_symm_inv (p : ℝ × ℝ) :
   · simp [Real.exp_neg, div_eq_mul_inv, mul_comm]
   · simp [Real.exp_neg]
 
-/-! ### A one-dimensional change of variables -/
+/-! ### Changes of variables -/
+
+/-- An additive Haar measure under the dilation `x ↦ r • x`: the `lintegral` version of
+`MeasureTheory.Measure.integral_comp_smul`. -/
+theorem _root_.MeasureTheory.Measure.lintegral_comp_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] (μ : Measure E)
+    [μ.IsAddHaarMeasure] (f : E → ℝ≥0∞) {r : ℝ} (hr : r ≠ 0) :
+    ∫⁻ x, f (r • x) ∂μ = ENNReal.ofReal |(r ^ Module.finrank ℝ E)⁻¹| * ∫⁻ x, f x ∂μ := by
+  rw [← (measurableEmbedding_const_smul₀ hr).lintegral_map, map_addHaar_smul μ hr,
+    lintegral_smul_measure, smul_eq_mul]
 
 /-- Lebesgue measure on `ℝ` under the dilation `x ↦ k x`. -/
 theorem _root_.Real.lintegral_comp_mul_left (f : ℝ → ℝ≥0∞) {k : ℝ} (hk : k ≠ 0) :
     ∫⁻ x, f (k * x) = ENNReal.ofReal |k⁻¹| * ∫⁻ x, f x := by
-  rw [← (measurableEmbedding_mulLeft₀ hk).lintegral_map, Real.map_volume_mul_left hk,
-    lintegral_smul_measure, smul_eq_mul]
+  simpa using lintegral_comp_smul volume f hk
+
+/-- The substitution `t = eᵘ`: `∫ eᵘ K(eᵘ) du = ∫_{t > 0} K t dt`. -/
+theorem _root_.Real.lintegral_exp_mul_comp_exp (K : ℝ → ℝ≥0∞) :
+    ∫⁻ u, ENNReal.ofReal (Real.exp u) * K (Real.exp u) = ∫⁻ t in Ioi 0, K t := by
+  rw [← Real.range_exp, ← image_univ, lintegral_image_eq_lintegral_abs_deriv_mul MeasurableSet.univ
+    (fun x _ ↦ (Real.hasDerivAt_exp x).hasDerivWithinAt) Real.exp_injective.injOn,
+    Measure.restrict_univ]
+  simp_rw [abs_of_pos (Real.exp_pos _)]
 
 /-! ### The right Haar measure -/
 
 /-- The **right Haar measure** of the location–scale group: Lebesgue measure in logarithmic
 coordinates, that is `da db / b` (`LocScale.lintegral_rightHaar_eq`). -/
 def rightHaar : Measure LocScale := (volume : Measure (ℝ × ℝ)).map logCoordsMeasurableEquiv.symm
+
+theorem rightHaar_apply (S : Set LocScale) : rightHaar S = volume (logCoords.symm ⁻¹' S) := by
+  rw [rightHaar, MeasurableEquiv.map_apply, coe_logCoordsMeasurableEquiv_symm]
 
 theorem lintegral_rightHaar (f : LocScale → ℝ≥0∞) :
     ∫⁻ g, f g ∂rightHaar = ∫⁻ p : ℝ × ℝ, f (logCoords.symm p) :=
@@ -237,12 +258,9 @@ theorem lintegral_rightHaar_eq (F : ℝ → ℝ → ℝ≥0∞) (hF : Measurable
     hF.comp (by fun_prop : Measurable fun p : ℝ × ℝ ↦ (p.1, Real.exp p.2))
   rw [lintegral_rightHaar]
   simp only [logCoords_symm_apply_loc, logCoords_symm_apply_scale]
-  rw [volume_eq_prod, lintegral_prod_symm' _ hm, ← Real.range_exp, ← image_univ,
-    lintegral_image_eq_lintegral_abs_deriv_mul MeasurableSet.univ
-      (fun x _ ↦ (Real.hasDerivAt_exp x).hasDerivWithinAt) Real.exp_injective.injOn,
-    Measure.restrict_univ]
+  rw [volume_eq_prod, lintegral_prod_symm' _ hm, ← Real.lintegral_exp_mul_comp_exp]
   refine lintegral_congr fun u ↦ ?_
-  rw [abs_of_pos (Real.exp_pos u), mul_left_comm, ← ENNReal.ofReal_mul (Real.exp_pos u).le,
+  rw [mul_left_comm, ← ENNReal.ofReal_mul (Real.exp_pos u).le,
     mul_inv_cancel₀ (Real.exp_pos u).ne', ENNReal.ofReal_one, mul_one]
 
 /-! ### The left Haar measure -/
@@ -266,21 +284,14 @@ theorem lintegral_leftHaar (f : LocScale → ℝ≥0∞) (hf : Measurable f) :
       ∫⁻ p : ℝ × ℝ, ENNReal.ofReal (Real.exp (-p.2)) * f (logCoords.symm p) := by
   rw [lintegral_leftHaar_eq_lintegral_rightHaar, lintegral_rightHaar]
   simp_rw [logCoords_symm_inv]
-  rw [volume_eq_prod, lintegral_prod_symm' _ (by fun_prop), lintegral_prod_symm' _ (by fun_prop)]
-  have hin (y : ℝ) : ∫⁻ x, f (logCoords.symm (-Real.exp (-y) * x, -y)) =
-      ENNReal.ofReal (Real.exp y) * ∫⁻ x, f (logCoords.symm (x, -y)) := by
-    rw [Real.lintegral_comp_mul_left (fun x ↦ f (logCoords.symm (x, -y)))
-      (neg_ne_zero.2 (Real.exp_pos _).ne')]
-    simp [Real.exp_neg]
-  simp_rw [hin]
-  have hout := Real.lintegral_comp_mul_left
-    (fun y ↦ ENNReal.ofReal (Real.exp (-y)) * ∫⁻ x, f (logCoords.symm (x, y)))
-    (neg_ne_zero.2 one_ne_zero)
-  simp only [neg_mul, one_mul, neg_neg, inv_neg, inv_one, abs_neg, abs_one, ENNReal.ofReal_one,
-    one_mul] at hout
-  rw [hout]
+  rw [volume_eq_prod, lintegral_prod_symm' _ (by fun_prop), lintegral_prod_symm' _ (by fun_prop),
+    ← lintegral_neg_eq_self fun y ↦
+      ∫⁻ x, ENNReal.ofReal (Real.exp (-y)) * f (logCoords.symm (x, y))]
   refine lintegral_congr fun y ↦ ?_
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  dsimp only
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, Real.lintegral_comp_mul_left
+    (fun x ↦ f (logCoords.symm (x, -y))) (neg_ne_zero.2 (Real.exp_pos _).ne')]
+  simp [Real.exp_neg]
 
 /-- **The left Haar measure is `da db / b²`.** -/
 theorem lintegral_leftHaar_eq (F : ℝ → ℝ → ℝ≥0∞) (hF : Measurable (Function.uncurry F)) :
@@ -292,17 +303,13 @@ theorem lintegral_leftHaar_eq (F : ℝ → ℝ → ℝ≥0∞) (hF : Measurable 
     hF.comp (by fun_prop : Measurable fun p : ℝ × ℝ ↦ (p.1, Real.exp p.2))
   rw [lintegral_leftHaar _ hF']
   simp only [logCoords_symm_apply_loc, logCoords_symm_apply_scale]
-  rw [volume_eq_prod, lintegral_prod_symm' _ (by fun_prop), ← Real.range_exp, ← image_univ,
-    lintegral_image_eq_lintegral_abs_deriv_mul MeasurableSet.univ
-      (fun x _ ↦ (Real.hasDerivAt_exp x).hasDerivWithinAt) Real.exp_injective.injOn,
-    Measure.restrict_univ]
+  rw [volume_eq_prod, lintegral_prod_symm' _ (by fun_prop), ← Real.lintegral_exp_mul_comp_exp]
   refine lintegral_congr fun u ↦ ?_
   have h1 : Real.exp (-u) = Real.exp u * (Real.exp u ^ 2)⁻¹ := by
     rw [Real.exp_neg, sq]
     field_simp
   dsimp only
-  rw [abs_of_pos (Real.exp_pos u), lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h1,
-    ENNReal.ofReal_mul (Real.exp_pos u).le]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h1, ENNReal.ofReal_mul (Real.exp_pos u).le]
   ring
 
 /-! ### The modular function -/

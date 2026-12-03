@@ -34,7 +34,6 @@ subsets.
 * `CrossSectionEquiv G Y Ω`: a measurable equivalence `G × Y ≃ᵐ Ω` compatible with the action.
 * `CrossSectionEquiv.groupPart`, `CrossSectionEquiv.basePart`, `CrossSectionEquiv.sec`: the two
   coordinates of a point and the cross-section `y ↦ e (1, y)`.
-* `subMulActionOfInvariant`: an invariant set as a `SubMulAction`.
 
 ## Main statements
 
@@ -45,8 +44,7 @@ subsets.
 * `CrossSectionEquiv.hasOrbitIntegral`: the image of `ρ.withDensity χ ⊗ τ` integrates along
   orbits.
 * `IsEquivariantFamily.comap_subtypeVal`, `lintegral_eq_lintegral_subtype_comap_of_ae_mem`:
-  restriction of a group
-  transformation family to an invariant conull set.
+  restriction of a group transformation family to an invariant conull set.
 
 ## References
 
@@ -205,13 +203,6 @@ section Subtype
 
 variable {G Ω : Type*} [Group G] [MulAction G Ω] [MeasurableSpace Ω]
 
-/-- An invariant set, as a `SubMulAction`. -/
-@[to_additive /-- An invariant set, as a `SubAddAction`. -/]
-def subMulActionOfInvariant (Ω₀ : Set Ω) (h₀ : ∀ (g : G) x, x ∈ Ω₀ → g • x ∈ Ω₀) :
-    SubMulAction G Ω where
-  carrier := Ω₀
-  smul_mem' g _ hx := h₀ g _ hx
-
 variable (S : SubMulAction G Ω)
 
 @[to_additive]
@@ -231,13 +222,9 @@ theorem image_val_preimage_smul (g : G) (A : Set S) :
   · rintro ⟨y, hy, rfl⟩
     exact ⟨g • y, hy, rfl⟩
   · rintro ⟨y, hy, hyx⟩
-    have hx : x ∈ S := by
-      have := S.smul_mem g⁻¹ y.property
-      rwa [hyx, inv_smul_smul] at this
-    refine ⟨⟨x, hx⟩, ?_, rfl⟩
-    change g • (⟨x, hx⟩ : S) ∈ A
-    convert hy using 1
-    exact Subtype.ext hyx.symm
+    have hx : x ∈ S := by simpa [hyx] using S.smul_mem g⁻¹ y.property
+    exact ⟨⟨x, hx⟩, show g • (⟨x, hx⟩ : S) ∈ A from
+      (Subtype.ext hyx.symm : g • (⟨x, hx⟩ : S) = y) ▸ hy, rfl⟩
 
 /-- **Restriction to an invariant set.** A group transformation family restricts to a group
 transformation family on any measurable invariant set. -/

@@ -109,14 +109,11 @@ instance instMeasurableSpaceCircle : MeasurableSpace Circle := borel Circle
 
 instance : BorelSpace Circle := ⟨rfl⟩
 
-theorem norm_circle_smul (u : Circle) (z : ℂ) : ‖u • z‖ = ‖z‖ := by
-  rw [Circle.smul_def, smul_eq_mul, norm_mul, Circle.norm_coe, one_mul]
-
 /-- The direction `z / |z|` of a complex number (and `0` at `0`). -/
 def direction (z : ℂ) : ℂ := z / (‖z‖ : ℂ)
 
 theorem direction_smul (u : Circle) (z : ℂ) : direction (u • z) = u • direction z := by
-  rw [direction, direction, norm_circle_smul, Circle.smul_def, smul_eq_mul, Circle.smul_def,
+  rw [direction, direction, Circle.norm_smul, Circle.smul_def, smul_eq_mul, Circle.smul_def,
     smul_eq_mul, mul_div_assoc]
 
 theorem direction_mem_orbit {z : ℂ} (hz : z ≠ 0) :
@@ -134,7 +131,7 @@ theorem map_direction_prod_norm (P : Measure ℂ) [IsProbabilityMeasure P]
     [SMulInvariantMeasure Circle ℂ P] (h0 : P {0} = 0) :
     P.map (fun z ↦ (direction z, ‖z‖)) = (orbitKernel Circle (1 : ℂ)).prod (P.map fun z ↦ ‖z‖) := by
   refine map_prod_eq_of_ae_mem_orbit Circle P (by unfold direction; fun_prop) direction_smul ?_
-    measurable_norm norm_circle_smul
+    measurable_norm Circle.norm_smul
   filter_upwards [compl_mem_ae_iff.2 h0] with z hz
   exact direction_mem_orbit hz
 

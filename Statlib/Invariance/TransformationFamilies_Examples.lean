@@ -82,14 +82,15 @@ theorem isAddEquivariantMap_sampleMean (n : ℕ) :
   push_cast
   field_simp
 
-theorem measurable_sampleMean (n : ℕ) : Measurable (sampleMean (n := n)) := by
+@[fun_prop]
+theorem measurable_sampleMean {n : ℕ} : Measurable (sampleMean (n := n)) := by
   unfold sampleMean; fun_prop
 
 /-- The laws of the sample mean of an i.i.d. normal sample again form a location family. -/
 example (n : ℕ) (v : ℝ≥0) :
     IsAddEquivariantFamily ℝ
       (fun μ : ℝ ↦ (Measure.pi fun _ : Fin (n + 1) ↦ gaussianReal μ v).map sampleMean) :=
-  (isAddEquivariantFamily_gaussianReal v).pi.map_equivariant (measurable_sampleMean n)
+  (isAddEquivariantFamily_gaussianReal v).pi.map_equivariant measurable_sampleMean
     (isAddEquivariantMap_sampleMean n)
 
 /-! ### Sign flips -/

@@ -36,12 +36,14 @@ minimizing the conditional risk on the cross-section gives an MRE rule.
 
 ## Main definitions
 
-* `ProbabilityTheory.squaredErrorLoss`: the loss `(a - θ)²`.
 * `ProbabilityTheory.weightedMean`: the centre `∫ g w(g) dg / ∫ w(g) dg` of a weight function.
 * `ProbabilityTheory.AddCrossSectionEquiv.pitman`: the Pitman estimator.
 
 ## Main statements
 
+* `ProbabilityTheory.lintegral_mul_add_sq_le`: least squares, `b = -∫ u v / ∫ u²` minimizes
+  `b ↦ ∫ (b u + v)²`; `lintegral_mul_sub_one_sq_le` and `lintegral_mul_sub_one_sq_eq` treat
+  `b ↦ ∫ (b h - 1)²`.
 * `ProbabilityTheory.lintegral_sq_neg_weightedMean_add_le`: the centre minimizes the weighted
   squared error.
 * `ProbabilityTheory.AddCrossSectionEquiv.isAddMRE_pitman`: the Pitman estimator is MRE if some
@@ -64,18 +66,7 @@ open scoped ENNReal
 
 namespace ProbabilityTheory
 
-/-! ### Squared error loss and the centre of a weight -/
-
-/-- *Squared error loss* `ℓ θ a = (a - θ)²` for estimating a real parameter. -/
-def squaredErrorLoss (θ a : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((a - θ) ^ 2)
-
-theorem isAddInvariantLoss_squaredErrorLoss : IsAddInvariantLoss ℝ squaredErrorLoss :=
-  fun g θ a ↦ by simp [squaredErrorLoss, vadd_eq_add]
-
-@[fun_prop]
-theorem measurable_squaredErrorLoss (θ : ℝ) : Measurable (squaredErrorLoss θ) := by
-  unfold squaredErrorLoss
-  fun_prop
+/-! ### The centre of a weight -/
 
 /-- The *centre* of a weight function `w ≥ 0` on the real line: `∫ g w(g) dg / ∫ w(g) dg`
 (and `0` if the integrals do not converge). -/

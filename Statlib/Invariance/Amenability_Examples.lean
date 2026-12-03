@@ -144,9 +144,6 @@ log-scale range, because right multiplication by `(c, s)` shifts the location by
 def lsBox (k : ℕ) : Set LocScale :=
   logCoords ⁻¹' (Icc (-boxR k) (boxR k) ×ˢ Icc (-boxK k) (boxK k))
 
-theorem rightHaar_apply (S : Set LocScale) : rightHaar S = volume (logCoords.symm ⁻¹' S) := by
-  rw [rightHaar, MeasurableEquiv.map_apply, coe_logCoordsMeasurableEquiv_symm]
-
 theorem rightHaar_lsBox (k : ℕ) :
     rightHaar (lsBox k) = ENNReal.ofReal (2 * boxR k) * ENNReal.ofReal (2 * boxK k) := by
   rw [rightHaar_apply, lsBox, Equiv.symm_preimage_preimage, Measure.volume_eq_prod,

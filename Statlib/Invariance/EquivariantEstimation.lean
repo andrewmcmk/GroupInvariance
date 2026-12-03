@@ -23,7 +23,8 @@ be compared by a single number, and a *minimum risk equivariant* (MRE) rule is o
 
 ## Main definitions
 
-* `IsInvariantLoss G ℓ`: `ℓ (g • θ) (g • a) = ℓ θ a`.
+* `IsInvariantLoss G ℓ`: `ℓ (g • θ) (g • a) = ℓ θ a`; for example `squaredErrorLoss`, the loss
+  `(a - θ)²` on the real line, which is translation invariant.
 * `IsInvariantDecisionProblem G P ℓ`: an equivariant family together with an invariant loss.
 * `risk ℓ P d θ`: the risk `∫⁻ x, ℓ θ (d x) ∂P θ` of a (non-randomized) rule `d`, and
   `kernelRisk ℓ P κ θ` for a randomized rule `κ : Kernel Ω 𝓨`.
@@ -70,6 +71,17 @@ variable (G : Type*) {Θ Ω 𝓨 : Type*} [Group G] [MulAction G Θ] [Measurable
 /-- A loss is *invariant* if `ℓ (g +ᵥ θ) (g +ᵥ a) = ℓ θ a`. -/]
 def IsInvariantLoss [MulAction G 𝓨] (ℓ : Θ → 𝓨 → ℝ≥0∞) : Prop :=
   ∀ (g : G) (θ : Θ) (a : 𝓨), ℓ (g • θ) (g • a) = ℓ θ a
+
+/-- *Squared error loss* `ℓ θ a = (a - θ)²` for estimating a real parameter. -/
+def squaredErrorLoss (θ a : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((a - θ) ^ 2)
+
+theorem isAddInvariantLoss_squaredErrorLoss : IsAddInvariantLoss ℝ squaredErrorLoss :=
+  fun g θ a ↦ by simp [squaredErrorLoss, vadd_eq_add]
+
+@[fun_prop]
+theorem measurable_squaredErrorLoss (θ : ℝ) : Measurable (squaredErrorLoss θ) := by
+  unfold squaredErrorLoss
+  fun_prop
 
 /-- An *invariant decision problem* for an additive group: an additive group transformation family
 with an invariant loss. -/
@@ -179,16 +191,6 @@ structure IsMRE (ℓ : Θ → 𝓨 → ℝ≥0∞) (P : Θ → Measure Ω) (d : 
   risk_le : ∀ d' : Ω → 𝓨, Measurable d' → IsEquivariantMap G d' → ∀ θ,
     risk ℓ P d θ ≤ risk ℓ P d' θ
 
-omit [MulAction G Θ] in
-/-- An MRE rule has risk no larger than that of any equivariant estimator, for example the maximum
-likelihood estimator when it is equivariant. -/
-@[to_additive IsAddMRE.risk_le_of_isAddEquivariantMap
-/-- An MRE rule has risk no larger than that of any equivariant estimator. -/]
-theorem IsMRE.risk_le_of_isEquivariantMap {ℓ : Θ → 𝓨 → ℝ≥0∞} {P : Θ → Measure Ω}
-    {d d' : Ω → 𝓨} (hd : IsMRE G ℓ P d) (hd'm : Measurable d') (hd' : IsEquivariantMap G d')
-    (θ : Θ) : risk ℓ P d θ ≤ risk ℓ P d' θ :=
-  hd.risk_le d' hd'm hd' θ
-
 end MRE
 
 /-! ### Lifting a transitive problem to the group -/
@@ -207,26 +209,16 @@ theorem IsInvariantDecisionProblem.comp_smul_const (hD : IsInvariantDecisionProb
   family g h := by simp only [smul_eq_mul, mul_smul, hD.family g (h • θ₀)]
   loss g h a := by simp only [smul_eq_mul, mul_smul, hD.loss g (h • θ₀) a]
 
-omit [MulAction G Ω] [MulAction G 𝓨] in
-/-- The lifted problem has the same risks: the risk at `g` is the risk at `g • θ₀`. -/
-@[to_additive /-- The lifted problem has the same risks. -/]
-theorem risk_comp_smul_const (θ₀ : Θ) (d : Ω → 𝓨) (g : G) :
-    risk (fun g a ↦ ℓ (g • θ₀) a) (fun g : G ↦ P (g • θ₀)) d g = risk ℓ P d (g • θ₀) := rfl
-
 /-- If the group acts transitively on the parameter space, a rule is MRE for the original problem
 exactly when it is MRE for the problem lifted to the group. -/
 @[to_additive isAddMRE_comp_vadd_const_iff
 /-- A rule is MRE exactly when it is MRE for the problem lifted to the group. -/]
 theorem isMRE_comp_smul_const_iff [MeasurableSpace 𝓨] [MulAction.IsPretransitive G Θ] (θ₀ : Θ)
     {d : Ω → 𝓨} :
-    IsMRE G (fun g a ↦ ℓ (g • θ₀) a) (fun g : G ↦ P (g • θ₀)) d ↔ IsMRE G ℓ P d := by
-  constructor
-  · rintro ⟨hm, he, hr⟩
-    refine ⟨hm, he, fun d' hd'm hd' θ ↦ ?_⟩
+    IsMRE G (fun g a ↦ ℓ (g • θ₀) a) (fun g : G ↦ P (g • θ₀)) d ↔ IsMRE G ℓ P d :=
+  ⟨fun ⟨hm, he, hr⟩ ↦ ⟨hm, he, fun d' hd'm hd' θ ↦ by
     obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G θ₀ θ
-    exact hr d' hd'm hd' g
-  · rintro ⟨hm, he, hr⟩
-    exact ⟨hm, he, fun d' hd'm hd' g ↦ hr d' hd'm hd' (g • θ₀)⟩
+    exact hr d' hd'm hd' g⟩, fun ⟨hm, he, hr⟩ ↦ ⟨hm, he, fun d' hd'm hd' g ↦ hr d' hd'm hd' _⟩⟩
 
 end Lift
 

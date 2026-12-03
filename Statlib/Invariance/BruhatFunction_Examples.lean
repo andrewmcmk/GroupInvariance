@@ -77,15 +77,14 @@ theorem isAddRightRelInvariant_volume :
 `f` on `ℝⁿ⁺¹` with finite integral, the conditional distribution of `X ∼ f` given the orbit
 `X + ℝ 𝟙` is the law of `x + G 𝟙` with `G` of density proportional to `f (x + g 𝟙)`. -/
 theorem condDistrib_ae_eq_translation {f : (Fin (n + 1) → ℝ) → ℝ≥0∞}
-    (hf : Measurable f) (hfin : ∫⁻ x, f x ≠ ∞) :
-    have : IsFiniteMeasure (volume.withDensity f) := isFiniteMeasure_withDensity hfin
+    (hf : Measurable f) [IsFiniteMeasure (volume.withDensity f)] :
     condDistrib id (Quotient.mk'' : _ → AddAction.orbitRel.Quotient ℝ (Fin (n + 1) → ℝ))
         (volume.withDensity f)
       =ᵐ[(volume.withDensity f).map Quotient.mk'']
         addOrbitSpaceLaw ((volume : Measure ℝ).withDensity fun _ ↦ 1)
           isAddRightRelInvariant_volume hf :=
   isAddBruhatFunction_Icc.condDistrib_ae_eq_addOrbitSpaceLaw isAddRelInvariant_volume
-    measurable_const isAddRightRelInvariant_volume hf hfin
+    measurable_const isAddRightRelInvariant_volume hf
 
 end Translation
 

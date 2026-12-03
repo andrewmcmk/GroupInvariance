@@ -48,15 +48,10 @@ theorem measurable_toFirstAndResiduals : Measurable (toFirstAndResiduals (n := n
 def firstResidualsEquiv : ℝ × (Fin n → ℝ) ≃ᵐ (Fin (n + 1) → ℝ) where
   toFun := ofFirstAndResiduals
   invFun := toFirstAndResiduals
-  left_inv p := by
-    ext
-    · simp [ofFirstAndResiduals, toFirstAndResiduals]
-    · simp [ofFirstAndResiduals, toFirstAndResiduals]
+  left_inv p := by ext <;> simp [ofFirstAndResiduals, toFirstAndResiduals]
   right_inv x := by
     funext i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simp [ofFirstAndResiduals, toFirstAndResiduals]
-    · simp [ofFirstAndResiduals, toFirstAndResiduals]
+    refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [ofFirstAndResiduals, toFirstAndResiduals]
   measurable_toFun := measurable_ofFirstAndResiduals
   measurable_invFun := measurable_toFirstAndResiduals
 
@@ -67,8 +62,7 @@ def translationCrossSection : AddCrossSectionEquiv ℝ (Fin n → ℝ) (Fin (n +
   equiv_add g h y := by
     funext i
     simp only [firstResidualsEquiv, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk, ofFirstAndResiduals,
-      Pi.vadd_apply,
-      vadd_eq_add]
+      Pi.vadd_apply, vadd_eq_add]
     ring
 
 @[simp] theorem translationCrossSection_groupPart (x : Fin (n + 1) → ℝ) :
@@ -78,13 +72,9 @@ def translationCrossSection : AddCrossSectionEquiv ℝ (Fin n → ℝ) (Fin (n +
 theorem translationCrossSection_sec_basePart (x : Fin (n + 1) → ℝ) :
     translationCrossSection.sec (translationCrossSection.basePart x) = fun i ↦ x i - x 0 := by
   funext i
-  refine Fin.cases ?_ (fun j ↦ ?_) i
-  · simp [AddCrossSectionEquiv.sec, AddCrossSectionEquiv.basePart, translationCrossSection,
-      firstResidualsEquiv,
-      ofFirstAndResiduals, toFirstAndResiduals]
-  · simp [AddCrossSectionEquiv.sec, AddCrossSectionEquiv.basePart, translationCrossSection,
-      firstResidualsEquiv,
-      ofFirstAndResiduals, toFirstAndResiduals]
+  refine Fin.cases ?_ (fun j ↦ ?_) i <;>
+    simp [AddCrossSectionEquiv.sec, AddCrossSectionEquiv.basePart, translationCrossSection,
+      firstResidualsEquiv, ofFirstAndResiduals, toFirstAndResiduals]
 
 /-- The base coordinate `(x₁ - x₀, …, xₙ - x₀)` is a maximal invariant for translation. -/
 example : IsAddMaximalInvariant ℝ (translationCrossSection (n := n)).basePart :=
@@ -93,8 +83,7 @@ example : IsAddMaximalInvariant ℝ (translationCrossSection (n := n)).basePart 
 /-- **Lehmann–Casella, Section 3.1.** A translation-equivariant estimator `d` of a location
 parameter satisfies `d x = x₀ + d (x - x₀ 𝟙)`: it is determined by its values on the residuals. -/
 theorem eq_add_apply_sub_of_isAddEquivariantMap {d : (Fin (n + 1) → ℝ) → ℝ}
-    (hd : IsAddEquivariantMap ℝ d)
-    (x : Fin (n + 1) → ℝ) : d x = x 0 + d (fun i ↦ x i - x 0) := by
+    (hd : IsAddEquivariantMap ℝ d) (x : Fin (n + 1) → ℝ) : d x = x 0 + d (fun i ↦ x i - x 0) := by
   have h := translationCrossSection.eq_groupPart_vadd hd x
   rwa [translationCrossSection_groupPart, translationCrossSection_sec_basePart, vadd_eq_add] at h
 
