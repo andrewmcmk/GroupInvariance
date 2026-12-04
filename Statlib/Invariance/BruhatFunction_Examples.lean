@@ -41,11 +41,6 @@ section Translation
 
 variable {n : ℕ}
 
-instance : MeasurableVAdd₂ ℝ (Fin (n + 1) → ℝ) :=
-  ⟨measurable_pi_iff.2 fun i ↦ by
-    change Measurable fun q : ℝ × (Fin (n + 1) → ℝ) ↦ q.1 + q.2 i
-    fun_prop⟩
-
 /-- `x ↦ 1[0 ≤ x₀ ≤ 1]` is a Bruhat function for Lebesgue measure on the translation group. -/
 theorem isAddBruhatFunction_Icc :
     IsAddBruhatFunction (volume : Measure ℝ)

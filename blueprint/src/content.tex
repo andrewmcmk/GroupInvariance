@@ -1144,6 +1144,7 @@ take one as a hypothesis and construct it in the cases used in statistics.
 \begin{proposition}[Existence of Bruhat functions]
   \label{prop:bruhat-exists}
   \lean{ProbabilityTheory.isBruhatFunction_one_haarProb,
+    ProbabilityTheory.isAddBruhatFunction_one_addHaarProb,
     ProbabilityTheory.CrossSectionEquiv.isBruhatFunction,
     ProbabilityTheory.AddCrossSectionEquiv.isAddBruhatFunction}
   \leanok
@@ -2220,12 +2221,15 @@ $P$ be a group transformation family of probability measures
 \begin{corollary}[Hunt--Stein with an invariant test]
   \label{cor:hunt-stein-exact}
   \lean{ProbabilityTheory.exists_isInvariantStatistic_iInf_le_lintegral_le_iSup,
-    ProbabilityTheory.exists_isAddInvariantStatistic_iInf_le_lintegral_le_iSup}
+    ProbabilityTheory.exists_isAddInvariantStatistic_iInf_le_lintegral_le_iSup,
+    ProbabilityTheory.exists_isInvariantStatistic_of_smul_mem,
+    ProbabilityTheory.exists_isAddInvariantStatistic_of_vadd_mem}
   \leanok
-  \uses{thm:hunt-stein, cor:almost-invariant-haar}
+  \uses{thm:hunt-stein, cor:hunt-stein-invariant, cor:almost-invariant-haar}
   If moreover $G$ carries a nonzero s-finite left invariant measure, the critical function
   $\psi$ of Theorem~\ref{thm:hunt-stein} can be taken invariant: $\psi(g x) = \psi(x)$ for all
-  $g$ and $x$.
+  $g$ and $x$. In particular, in an invariant testing problem every test can be replaced by an
+  invariant test with no larger size and no smaller minimum power.
 \end{corollary}
 
 \begin{proof}
@@ -2420,7 +2424,7 @@ estimator.
     ProbabilityTheory.HuntSteinExamples.exists_isAddAlmostInvariant_shapeLocFamily,
     ProbabilityTheory.HuntSteinExamples.exists_isAddInvariantStatistic_shapeLocFamily}
   \leanok
-  \uses{cor:hunt-stein-invariant, ex:real-foelner, cor:almost-invariant-haar}
+  \uses{cor:hunt-stein-invariant, ex:real-foelner, cor:hunt-stein-exact}
   Observe $X = \xi \mathbf{1} + \varepsilon \in \mathbb{R}^n$, where the location $\xi$ is a
   nuisance parameter and the noise $\varepsilon$ has one of the shapes $Q_i$, $i \in \iota$, each
   with a density (for example, normal against Cauchy noise). Translating the data by
@@ -2428,9 +2432,9 @@ estimator.
   family. A hypothesis $i \in H$ against an alternative $i \in K$ about the shape alone is
   invariant. By Example~\ref{ex:real-foelner} and Corollary~\ref{cor:hunt-stein-invariant},
   every test can be replaced by an almost translation invariant test with no larger size and no
-  smaller minimum power, and by Corollary~\ref{cor:almost-invariant-haar} (Lebesgue measure
-  on $\mathbb{R}$ is translation invariant) even by an exactly invariant one. So the search for a maximin test reduces to tests that depend on the
-  data only through the maximal invariant $(x_2 - x_1, \dots, x_n - x_1)$ (Lehmann and Romano,
+  smaller minimum power, and by Corollary~\ref{cor:hunt-stein-exact} (Lebesgue measure on
+  $\mathbb{R}$ is translation invariant) even by an exactly invariant one. So the search for a
+  maximin test reduces to tests that depend on the data only through the maximal invariant $(x_2 - x_1, \dots, x_n - x_1)$ (Lehmann and Romano,
   \S6.3).
 \end{example}
 
@@ -2441,12 +2445,12 @@ estimator.
     ProbabilityTheory.HuntSteinExamples.shapeLocScaleFamily_absolutelyContinuous,
     ProbabilityTheory.HuntSteinExamples.exists_isInvariantStatistic_shapeLocScaleFamily}
   \leanok
-  \uses{cor:hunt-stein-invariant, cor:almost-invariant-haar, ex:locscale-foelner}
+  \uses{cor:hunt-stein-exact, ex:locscale-foelner}
   Now let both the location and the scale be unknown: $X = a \mathbf{1} + b\, \varepsilon$ with
   $b > 0$ and $\varepsilon \sim Q_i$. Affine maps with $b > 0$ preserve Lebesgue null sets, so the
   family is dominated, and the location--scale group is amenable by
   Example~\ref{ex:locscale-foelner}. With its left Haar measure,
-  Corollaries~\ref{cor:hunt-stein-invariant} and~\ref{cor:almost-invariant-haar} give, for every
+  Corollary~\ref{cor:hunt-stein-exact} gives, for every
   test of a hypothesis about the shape, an exactly location--scale invariant test with no larger
   size and no smaller minimum power. Such a test depends on the data only through the maximal
   invariant $(x - x_1 \mathbf{1}) / |x_2 - x_1|$ on $\{x_1 \ne x_2\}$.

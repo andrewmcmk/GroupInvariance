@@ -201,6 +201,12 @@ theorem modularCharacterFun_eq_one_of_commGroup {G : Type*} [CommGroup G] [Topol
 
 end Unimodular
 
+/-- The image of a probability measure under inversion is a probability measure. -/
+@[to_additive /-- The image of a probability measure under negation is a probability measure. -/]
+instance inv.instIsProbabilityMeasure {G : Type*} [Inv G] [MeasurableSpace G] (μ : Measure G)
+    [IsProbabilityMeasure μ] : IsProbabilityMeasure μ.inv :=
+  inferInstanceAs (IsProbabilityMeasure (μ.map Inv.inv))
+
 /-! ### Haar probability measure of a compact group -/
 
 section Compact

@@ -121,6 +121,7 @@ theorem IsBruhatFunction.lintegral_eq {ρ : Measure G} [SFinite ρ] {b : X → �
 
 /-- **Compact groups.** The constant function `1` is a Bruhat function for the Haar probability
 measure. -/
+@[to_additive isAddBruhatFunction_one_addHaarProb]
 theorem isBruhatFunction_one_haarProb {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] [MulAction G X] :
     IsBruhatFunction (haarProb G) (fun _ : X ↦ (1 : ℝ≥0∞)) where

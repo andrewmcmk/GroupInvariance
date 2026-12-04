@@ -84,8 +84,6 @@ theorem map_direction_prod_norm [NeZero n] :
 /-- The law of an `n × p` Gaussian matrix, as `p` independent `N(0, Iₙ)` columns. -/
 abbrev gaussianFrame (n p : ℕ) : Measure (Fin p → E n) := Measure.pi fun _ ↦ stdGaussian (E n)
 
-instance : MeasurableSMul₂ (O n) (Fin p → E n) := ContinuousSMul.measurableSMul₂
-
 /-- **A Gaussian matrix is left `O(n)`-invariant.** -/
 instance smulInvariantMeasure_gaussianFrame :
     SMulInvariantMeasure (O n) (Fin p → E n) (gaussianFrame n p) :=

@@ -120,9 +120,8 @@ variable (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Comp
 /-- On a compact group, the constant sequence at the inverted Haar probability measure is
 asymptotically right invariant. -/
 theorem isAsympRightInvariant_haarProb_inv :
-    IsAsympRightInvariant fun _ : ℕ ↦ (haarProb G).inv := by
-  have : IsProbabilityMeasure (haarProb G).inv := by unfold Measure.inv; infer_instance
-  exact isAsympRightInvariant_const _
+    IsAsympRightInvariant fun _ : ℕ ↦ (haarProb G).inv :=
+  isAsympRightInvariant_const _
 
 end Compact
 
@@ -154,13 +153,16 @@ theorem rightHaar_lsBox_ne_zero (k : ℕ) : rightHaar (lsBox k) ≠ 0 := by
   rw [rightHaar_lsBox]; positivity
 
 theorem rightHaar_lsBox_ne_top (k : ℕ) : rightHaar (lsBox k) ≠ ∞ := by
-  rw [rightHaar_lsBox]; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+  rw [rightHaar_lsBox]; finiteness
 
 theorem measurableSet_lsBox (k : ℕ) : MeasurableSet (lsBox k) :=
   (measurableSet_Icc.prod measurableSet_Icc).preimage logCoordsMeasurableEquiv.measurable
 
 private theorem tendsto_boxK : Tendsto boxK atTop atTop :=
   tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
+
+private theorem boxR_eq (k : ℕ) : boxR k = Real.exp (boxK k) * Real.exp (boxK k) := by
+  rw [boxR, two_mul, Real.exp_add]
 
 /-- A right translate of a Følner box differs from it, in logarithmic coordinates, by a subset of
 two thin horizontal strips (from the shift `log s` of the log scale) and two thin vertical strips
@@ -257,9 +259,7 @@ theorem isFoelner_lsBox : IsFoelner LocScaleᵐᵒᵖ rightHaar atTop lsBox wher
           (mul_nonneg (by linarith) (by linarith)),
         ← ENNReal.ofReal_mul (by positivity)]
       congr 1
-      have hR : boxR k = Real.exp (boxK k) * Real.exp (boxK k) := by
-        rw [boxR, two_mul, Real.exp_add]
-      simp only [X, t, c, Real.exp_neg, hR]
+      simp only [X, t, c, Real.exp_neg, boxR_eq]
       field_simp
       ring
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
@@ -340,14 +340,12 @@ theorem tendsto_rightHaar_lsInner_div (m : ℕ) :
   -- eventually the location half-width `R - m e^K` of the inner box is nonnegative
   filter_upwards [(Real.tendsto_exp_atTop.comp tendsto_boxK).eventually_ge_atTop (m : ℝ)]
     with k hkE
-  have hR : boxR k = Real.exp (boxK k) * Real.exp (boxK k) := by
-    rw [boxR, two_mul, Real.exp_add]
   rw [rightHaar_lsInner, rightHaar_lsBox,
-    ← ENNReal.ofReal_mul (mul_nonneg two_pos.le (sub_nonneg.2 (hR ▸
+    ← ENNReal.ofReal_mul (mul_nonneg two_pos.le (sub_nonneg.2 ((boxR_eq k) ▸
       mul_le_mul_of_nonneg_right hkE (Real.exp_pos _).le))),
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
   congr 1
-  rw [hR, Real.exp_neg]
+  rw [boxR_eq, Real.exp_neg]
   field_simp
 
 end LocScale

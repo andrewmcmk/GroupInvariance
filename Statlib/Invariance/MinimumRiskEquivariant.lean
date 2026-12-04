@@ -294,7 +294,6 @@ theorem risk_le_iSup_risk_of_isGeneralizedBayes [TopologicalSpace G] [IsTopologi
       ⨆ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ := by
   have hD : IsInvariantDecisionProblem G (groupFamily (μ.withDensity f)) ℓ :=
     ⟨isEquivariantFamily_groupFamily _, hℓinv⟩
-  have : IsProbabilityMeasure (haarProb G).inv := by unfold Measure.inv; infer_instance
   have hconst (θ : G) : risk ℓ (groupFamily (μ.withDensity f)) d θ =
       risk ℓ (groupFamily (μ.withDensity f)) d θ₀ :=
     hD.risk_eq_of_isPretransitive hde θ θ₀

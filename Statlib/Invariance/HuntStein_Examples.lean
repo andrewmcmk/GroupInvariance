@@ -50,12 +50,6 @@ section ShapeLocation
 
 variable {n : ℕ} {ι : Type*}
 
-/-- `ℝ` acts on `ℝⁿ` by `c +ᵥ x = x + c 𝟙`, jointly measurably. -/
-instance : MeasurableVAdd₂ ℝ (Fin n → ℝ) :=
-  ⟨measurable_pi_iff.2 fun i ↦ by
-    change Measurable fun q : ℝ × (Fin n → ℝ) ↦ q.1 + q.2 i
-    fun_prop⟩
-
 /-- Parameters of a location model with unknown shape: a shape index `i` and a location `ξ`. -/
 def ShapeLocation (ι : Type*) := ι × ℝ
 
@@ -74,24 +68,18 @@ def shapeLocFamily (Q : ι → Measure (Fin n → ℝ)) (p : ShapeLocation ι) :
 
 /-- Translating the data translates the location parameter. -/
 theorem isAddEquivariantFamily_shapeLocFamily (Q : ι → Measure (Fin n → ℝ)) :
-    IsAddEquivariantFamily ℝ (shapeLocFamily Q) := fun c p ↦ by
-  simp only [shapeLocFamily, ShapeLocation.vadd_def]
-  rw [Measure.map_map (measurable_const_vadd c) (measurable_const_vadd p.2)]
-  congr 1
-  funext x
-  exact add_vadd c p.2 x
+    IsAddEquivariantFamily ℝ (shapeLocFamily Q) := fun c p ↦
+  isAddEquivariantFamily_addGroupFamily (Q p.1) c p.2
 
 instance (Q : ι → Measure (Fin n → ℝ)) [∀ i, IsProbabilityMeasure (Q i)] (p : ShapeLocation ι) :
     IsProbabilityMeasure (shapeLocFamily Q p) :=
-  (isProbabilityMeasure_map_iff (measurable_const_vadd _).aemeasurable).2 inferInstance
+  inferInstanceAs (IsProbabilityMeasure ((Q p.1).map _))
 
 /-- If every shape has a density, so does every member of the location family. -/
 theorem shapeLocFamily_absolutelyContinuous {Q : ι → Measure (Fin n → ℝ)}
-    (hQ : ∀ i, Q i ≪ volume) (p : ShapeLocation ι) : shapeLocFamily Q p ≪ volume := by
-  have h := (hQ p.1).map (measurable_const_vadd p.2)
-  have htr : (volume : Measure (Fin n → ℝ)).map (p.2 +ᵥ ·) = volume :=
-    map_add_left_eq_self volume (fun _ ↦ p.2)
-  rwa [htr] at h
+    (hQ : ∀ i, Q i ≪ volume) (p : ShapeLocation ι) : shapeLocFamily Q p ≪ volume :=
+  ((hQ p.1).map (measurable_const_vadd _)).trans
+    (measurePreserving_add_left volume fun _ ↦ p.2).quasiMeasurePreserving.absolutelyContinuous
 
 /-- **Hunt–Stein for testing the shape of a location family.** For a hypothesis `H` and an
 alternative `K` about the shape, with the location unknown, every test `φ` can be replaced by an
@@ -120,16 +108,11 @@ theorem exists_isAddInvariantStatistic_shapeLocFamily (Q : ι → Measure (Fin n
       (⨆ p ∈ {p : ShapeLocation ι | p.1 ∈ H}, ∫⁻ x, ψ x ∂shapeLocFamily Q p) ≤
         (⨆ p ∈ {p : ShapeLocation ι | p.1 ∈ H}, ∫⁻ x, φ x ∂shapeLocFamily Q p) ∧
       (⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, φ x ∂shapeLocFamily Q p) ≤
-        ⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, ψ x ∂shapeLocFamily Q p := by
-  obtain ⟨ψ, hψm, hψ1, hψinv, hsize, hpow⟩ :=
-    exists_isAddAlmostInvariant_shapeLocFamily Q hQ H K hφ hφ1
-  obtain ⟨ψ', hψ'm, hψ'inv, hψ'le, hψ'ae⟩ :=
-    hψinv.exists_isAddInvariantStatistic_ae_eq_of_isAddLeftInvariant (volume : Measure ℝ) hψm
-  have heq (p : ShapeLocation ι) :
-      ∫⁻ x, ψ' x ∂shapeLocFamily Q p = ∫⁻ x, ψ x ∂shapeLocFamily Q p :=
-    lintegral_congr_ae (hψ'ae p)
-  exact ⟨ψ', hψ'm, hψ'le 1 hψ1, hψ'inv, (iSup₂_mono fun p _ ↦ (heq p).le).trans hsize,
-    hpow.trans (iInf₂_mono fun p _ ↦ (heq p).ge)⟩
+        ⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, ψ x ∂shapeLocFamily Q p :=
+  exists_isAddInvariantStatistic_of_vadd_mem volume (isAddEquivariantFamily_shapeLocFamily Q)
+    volume (shapeLocFamily_absolutelyContinuous hQ)
+    AmenabilityExamples.isAddAsympRightInvariant_cond_Icc hφ hφ1 (fun _ _ hp ↦ hp)
+    (fun _ _ hp ↦ hp)
 
 /-- An almost invariant test is unchanged by a common shift of all observations, for almost every
 sample under every member of the family. -/
@@ -145,14 +128,6 @@ end ShapeLocation
 section ShapeLocationScale
 
 variable {n : ℕ} {ι : Type*}
-
-/-- The location–scale group acts on `ℝⁿ` by `x ↦ a 𝟙 + b x`, jointly measurably. -/
-instance : MeasurableSMul₂ LocScale (Fin n → ℝ) :=
-  ⟨measurable_pi_iff.2 fun i ↦ by
-    change Measurable fun q : LocScale × (Fin n → ℝ) ↦ q.1.loc + q.1.scale * q.2 i
-    have := LocScale.measurable_loc
-    have := LocScale.measurable_scale
-    fun_prop⟩
 
 /-- Parameters of a location–scale model with unknown shape: a shape index and a location–scale
 transformation. -/
@@ -175,27 +150,18 @@ def shapeLocScaleFamily (Q : ι → Measure (Fin n → ℝ)) (p : ShapeLocScale 
 
 /-- Transforming the data transforms the location–scale parameter. -/
 theorem isEquivariantFamily_shapeLocScaleFamily (Q : ι → Measure (Fin n → ℝ)) :
-    IsEquivariantFamily LocScale (shapeLocScaleFamily Q) := fun g p ↦ by
-  simp only [shapeLocScaleFamily, ShapeLocScale.smul_def]
-  rw [Measure.map_map (measurable_const_smul g) (measurable_const_smul p.2)]
-  congr 1
-  funext x
-  exact mul_smul g p.2 x
+    IsEquivariantFamily LocScale (shapeLocScaleFamily Q) := fun g p ↦
+  isEquivariantFamily_groupFamily (Q p.1) g p.2
 
 instance (Q : ι → Measure (Fin n → ℝ)) [∀ i, IsProbabilityMeasure (Q i)] (p : ShapeLocScale ι) :
     IsProbabilityMeasure (shapeLocScaleFamily Q p) :=
-  (isProbabilityMeasure_map_iff (measurable_const_smul _).aemeasurable).2 inferInstance
+  inferInstanceAs (IsProbabilityMeasure ((Q p.1).map _))
 
 /-- An affine map `x ↦ a 𝟙 + b x` with `b > 0` preserves Lebesgue null sets. -/
 theorem quasiMeasurePreserving_locScale_smul (g : LocScale) :
-    QuasiMeasurePreserving (g • · : (Fin n → ℝ) → Fin n → ℝ) volume volume := by
-  have h1 := Measure.quasiMeasurePreserving_smul (volume : Measure (Fin n → ℝ)) g.scale_pos.ne'
-  have h2 := (measurePreserving_add_left volume (fun _ : Fin n ↦ g.loc)).quasiMeasurePreserving
-  have : (g • · : (Fin n → ℝ) → Fin n → ℝ) = (fun x ↦ (fun _ ↦ g.loc) + x) ∘ (g.scale • ·) := by
-    funext x i
-    rfl
-  rw [this]
-  exact h2.comp h1
+    QuasiMeasurePreserving (g • · : (Fin n → ℝ) → Fin n → ℝ) volume volume :=
+  (measurePreserving_add_left volume fun _ ↦ g.loc).quasiMeasurePreserving.comp
+    (Measure.quasiMeasurePreserving_smul volume g.scale_pos.ne')
 
 /-- If every shape has a density, so does every member of the location–scale family. -/
 theorem shapeLocScaleFamily_absolutelyContinuous {Q : ι → Measure (Fin n → ℝ)}
@@ -214,20 +180,11 @@ theorem exists_isInvariantStatistic_shapeLocScaleFamily (Q : ι → Measure (Fin
       (⨆ p ∈ {p : ShapeLocScale ι | p.1 ∈ H}, ∫⁻ x, ψ x ∂shapeLocScaleFamily Q p) ≤
         (⨆ p ∈ {p : ShapeLocScale ι | p.1 ∈ H}, ∫⁻ x, φ x ∂shapeLocScaleFamily Q p) ∧
       (⨅ p ∈ {p : ShapeLocScale ι | p.1 ∈ K}, ∫⁻ x, φ x ∂shapeLocScaleFamily Q p) ≤
-        ⨅ p ∈ {p : ShapeLocScale ι | p.1 ∈ K}, ∫⁻ x, ψ x ∂shapeLocScaleFamily Q p := by
-  obtain ⟨ψ, hψm, hψ1, hψinv, hsize, hpow⟩ :=
-    exists_isAlmostInvariant_of_smul_mem (Θ₀ := {p : ShapeLocScale ι | p.1 ∈ H})
-      (Θ₁ := {p : ShapeLocScale ι | p.1 ∈ K}) (isEquivariantFamily_shapeLocScaleFamily Q) volume
-      (shapeLocScaleFamily_absolutelyContinuous hQ)
-      AmenabilityExamples.isAsympRightInvariant_cond_lsBox hφ hφ1 (fun _ _ hp ↦ hp)
-      (fun _ _ hp ↦ hp)
-  obtain ⟨ψ', hψ'm, hψ'inv, hψ'le, hψ'ae⟩ :=
-    hψinv.exists_isInvariantStatistic_ae_eq_of_isMulLeftInvariant LocScale.leftHaar hψm
-  have heq (p : ShapeLocScale ι) :
-      ∫⁻ x, ψ' x ∂shapeLocScaleFamily Q p = ∫⁻ x, ψ x ∂shapeLocScaleFamily Q p :=
-    lintegral_congr_ae (hψ'ae p)
-  exact ⟨ψ', hψ'm, hψ'le 1 hψ1, hψ'inv, (iSup₂_mono fun p _ ↦ (heq p).le).trans hsize,
-    hpow.trans (iInf₂_mono fun p _ ↦ (heq p).ge)⟩
+        ⨅ p ∈ {p : ShapeLocScale ι | p.1 ∈ K}, ∫⁻ x, ψ x ∂shapeLocScaleFamily Q p :=
+  exists_isInvariantStatistic_of_smul_mem LocScale.leftHaar
+    (isEquivariantFamily_shapeLocScaleFamily Q) volume (shapeLocScaleFamily_absolutelyContinuous hQ)
+    AmenabilityExamples.isAsympRightInvariant_cond_lsBox hφ hφ1 (fun _ _ hp ↦ hp)
+    (fun _ _ hp ↦ hp)
 
 end ShapeLocationScale
 
