@@ -8,6 +8,7 @@ module
 public import Statlib.Invariance.Amenability
 public import Statlib.Invariance.TransformationFamilies
 public import Statlib.ForMathlib.MeasureTheory.Komlos
+public import Mathlib.Topology.EMetricSpace.Weak
 
 /-!
 # The Hunt–Stein theorem
@@ -123,12 +124,9 @@ theorem IsEquivariantFamily.lintegral_lintegral_smul {P : Θ → Measure Ω}
 end Averaging
 
 theorem _root_.ENNReal.le_add_ofReal_abs_sub {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) :
-    a ≤ b + ENNReal.ofReal |a.toReal - b.toReal| :=
-  calc a = ENNReal.ofReal a.toReal := (ENNReal.ofReal_toReal ha).symm
-    _ ≤ ENNReal.ofReal (b.toReal + |a.toReal - b.toReal|) :=
-        ENNReal.ofReal_le_ofReal (by linarith [le_abs_self (a.toReal - b.toReal)])
-    _ = b + ENNReal.ofReal |a.toReal - b.toReal| := by
-        rw [ENNReal.ofReal_add ENNReal.toReal_nonneg (abs_nonneg _), ENNReal.ofReal_toReal hb]
+    a ≤ b + ENNReal.ofReal |a.toReal - b.toReal| := by
+  lift a to NNReal using ha; lift b to NNReal using hb
+  simpa [edist_dist, NNReal.dist_eq] using ENNReal.le_add_edist (a : ℝ≥0∞) b
 
 section HuntStein
 

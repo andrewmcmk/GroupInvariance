@@ -307,10 +307,7 @@ theorem risk_le_iSup_risk_of_isGeneralizedBayes [TopologicalSpace G] [IsTopologi
         lintegral_mono fun x ↦ hGB x (δ x)
     _ = ∫⁻ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ ∂(haarProb G).inv :=
         (lintegral_risk_eq_lintegral_genPosteriorRisk h hχ hχtop hχm hf hℓ hδ).symm
-    _ ≤ ∫⁻ _θ, ⨆ θ', risk ℓ (groupFamily (μ.withDensity f)) δ θ' ∂(haarProb G).inv :=
-        lintegral_mono fun θ ↦ le_iSup (risk ℓ (groupFamily (μ.withDensity f)) δ) θ
-    _ = ⨆ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ := by
-        rw [lintegral_const, measure_univ, mul_one]
+    _ ≤ ⨆ θ, risk ℓ (groupFamily (μ.withDensity f)) δ θ := lintegral_le_iSup _
 
 end Bayes
 

@@ -276,9 +276,7 @@ theorem measurableSet_lsData : MeasurableSet (LSData m) :=
   (measurableSet_eq_fun measurable_fst (measurable_fst.comp measurable_snd)).compl
 
 theorem sum_units_int (f : ℤˣ → ℝ≥0∞) : ∑ s, f s = f 1 + f (-1) := by
-  have : (Finset.univ : Finset ℤˣ) = {1, -1} := by
-    ext u; rcases Int.units_eq_one_or u with h | h <;> simp [h]
-  rw [this, Finset.sum_pair (by decide)]
+  rw [UnitsInt.univ, Finset.sum_pair (by decide)]
 
 /-- The orbit integrals for one sign class, in logarithmic coordinates. -/
 theorem lintegral_orbit_sign (F' : Sample m → ℝ≥0∞) (hF' : Measurable F') (σ : ℝ) :

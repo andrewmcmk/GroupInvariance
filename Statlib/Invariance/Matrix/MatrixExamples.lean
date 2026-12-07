@@ -56,8 +56,8 @@ def direction (x : E n) : E n := ‖x‖⁻¹ • x
 theorem direction_smul (Q : O n) (x : E n) : direction (Q • x) = Q • direction x := by
   rw [direction, direction, norm_orthogonal_smul, smul_comm]
 
-theorem norm_direction {x : E n} (hx : x ≠ 0) : ‖direction x‖ = 1 := by
-  rw [direction, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
+theorem norm_direction {x : E n} (hx : x ≠ 0) : ‖direction x‖ = 1 :=
+  norm_smul_inv_norm (𝕜 := ℝ) hx
 
 theorem direction_mem_orbit [NeZero n] {x : E n} (hx : x ≠ 0) :
     direction x ∈ MulAction.orbit (O n) (stdVec 0) := by
@@ -96,11 +96,8 @@ theorem continuous_gram : Continuous fun Z : Fin p → E n ↦ gram ℝ Z :=
   continuous_matrix fun i j ↦ by simp only [gram, Matrix.of_apply]; fun_prop
 
 theorem measurableSet_not_linearIndependent :
-    MeasurableSet {Z : Fin p → E n | ¬ LinearIndependent ℝ Z} := by
-  have : {Z : Fin p → E n | ¬ LinearIndependent ℝ Z} = {Z | (gram ℝ Z).det = 0} := by
-    ext Z; simp [← det_gram_ne_zero_iff_linearIndependent]
-  rw [this]
-  exact (isClosed_eq continuous_gram.matrix_det continuous_const).measurableSet
+    MeasurableSet {Z : Fin p → E n | ¬ LinearIndependent ℝ Z} :=
+  isOpen_setOfPred_linearIndependent.measurableSet.compl
 
 /-- **The columns of a Gaussian matrix are almost surely linearly independent** when `p ≤ n`
 (Eaton's column argument): given the first `p` columns, which are independent by induction, the

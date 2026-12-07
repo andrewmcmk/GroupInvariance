@@ -186,11 +186,8 @@ theorem integral_norm_pow_four_stdGaussian :
 /-- The sign flip of the `k`-th coordinate, an orthogonal matrix. -/
 def signFlip (k : Fin p) : O p :=
   ⟨diagonal fun i ↦ if i = k then -1 else 1, by
-    rw [mem_unitaryGroup_iff, star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal,
-      ← diagonal_one]
-    congr 1
-    funext i
-    by_cases h : i = k <;> simp [h]⟩
+    rw [Matrix.diagonal_mem_unitary, Unitary.mem_iff]
+    constructor <;> funext i <;> by_cases h : i = k <;> simp [h]⟩
 
 /-- The permutation matrix of `σ`, an orthogonal matrix. -/
 def permOrth (σ : Equiv.Perm (Fin p)) : O p :=
@@ -366,9 +363,8 @@ theorem orthonormal_stdFrame (hp : p ≤ n) : Orthonormal ℝ (stdFrame (n := n)
   funext j
   simp [stdFrame, stdVec, EuclideanSpace.basisFun_apply]
 
-theorem gram_stdFrame (hp : p ≤ n) : gram ℝ (stdFrame (n := n) hp) = 1 := by
-  ext i j
-  simp [gram, orthonormal_iff_ite.1 (orthonormal_stdFrame hp), Matrix.one_apply]
+theorem gram_stdFrame (hp : p ≤ n) : gram ℝ (stdFrame (n := n) hp) = 1 :=
+  gram_eq_one_iff_orthonormal.2 (orthonormal_stdFrame hp)
 
 /-- An orthogonal `p × p` matrix as an element of `GL(p)`. -/
 def orthToGL (R : O p) : GL (Fin p) ℝ := Unitary.toUnits R

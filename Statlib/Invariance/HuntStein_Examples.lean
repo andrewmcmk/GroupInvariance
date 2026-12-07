@@ -32,7 +32,7 @@ invariant (`exists_isInvariantStatistic_shapeLocScaleFamily`): a maximin test of
 on the data only through the maximal invariant `(x - x₁ 𝟙) / |x₂ - x₁|` (on `x₁ ≠ x₂`). This is the
 setting of most powerful location–scale invariant tests of the shape of a distribution.
 
-**Compact groups.** For a compact group the inverted Haar probability measure gives a constant
+**Compact groups.** For a compact group the Haar probability measure gives a constant
 asymptotically right invariant sequence, so the Hunt–Stein theorem holds for every group
 transformation family under a compact group (`exists_isAlmostInvariant_of_compact`).
 -/
@@ -206,7 +206,7 @@ theorem exists_isAlmostInvariant_of_compact {P : Θ → Measure Ω} (hP : IsEqui
       ∀ θ, (⨅ g : G, ∫⁻ x, φ x ∂P (g • θ)) ≤ ∫⁻ x, ψ x ∂P θ ∧
         ∫⁻ x, ψ x ∂P θ ≤ ⨆ g : G, ∫⁻ x, φ x ∂P (g • θ) :=
   exists_isAlmostInvariant_iInf_le_lintegral_le_iSup hP μ hPμ
-    (AmenabilityExamples.isAsympRightInvariant_haarProb_inv G) hφ hφ1
+    (AmenabilityExamples.isAsympRightInvariant_haarProb G) hφ hφ1
 
 end Compact
 

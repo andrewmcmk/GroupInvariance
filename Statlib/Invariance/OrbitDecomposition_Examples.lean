@@ -7,6 +7,7 @@ module
 
 public import Statlib.Invariance.OrbitDecomposition
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.Basic.Real.Sign
 
 /-!
@@ -103,11 +104,6 @@ theorem map_sign_prod_abs (P : Measure ℝ) [IsProbabilityMeasure P] [SMulInvari
   · rcases Int.units_eq_one_or u with h | h <;> simp [h]
 
 /-! ### Rotations of the plane -/
-
-/-- The circle group carries its Borel σ-algebra. -/
-instance instMeasurableSpaceCircle : MeasurableSpace Circle := borel Circle
-
-instance : BorelSpace Circle := ⟨rfl⟩
 
 /-- The direction `z / |z|` of a complex number (and `0` at `0`). -/
 def direction (z : ℂ) : ℂ := z / (‖z‖ : ℂ)

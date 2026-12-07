@@ -100,13 +100,8 @@ theorem orbitKernel_eq_of_mem_orbit {x y : X} (h : y ∈ MulAction.orbit G x) :
 /-- The uniform distribution on an orbit is invariant: this uses the left invariance of Haar
 measure. -/
 instance smulInvariantMeasure_orbitKernel (x : X) : SMulInvariantMeasure G X (orbitKernel G x) :=
-  ⟨fun h s hs ↦ by
-    rw [orbitKernel_apply, map_apply (measurable_smul_const x) (measurable_const_smul h hs),
-      map_apply (measurable_smul_const x) hs]
-    have : (fun g : G ↦ g • x) ⁻¹' ((fun y ↦ h • y) ⁻¹' s) =
-        (fun g ↦ h * g) ⁻¹' ((fun g : G ↦ g • x) ⁻¹' s) := by
-      ext g; simp [mul_smul]
-    rw [this, measure_preimage_mul]⟩
+  smulInvariantMeasure_map (haarProb G) (· • x) (fun m a ↦ mul_smul m a x)
+    (measurable_smul_const x)
 
 /-! ### The key lemma -/
 

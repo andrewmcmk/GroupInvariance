@@ -66,18 +66,13 @@ to the submonoid `O(n)`; in particular the action is a `DistribMulAction` commut
 theorem smul_def (Q : O n) (x : E n) :
     Q • x = Matrix.toEuclideanLin (Q : Matrix (Fin n) (Fin n) ℝ) x := rfl
 
-theorem star_mul_self (Q : O n) :
-    star (Q : Matrix (Fin n) (Fin n) ℝ) * (Q : Matrix (Fin n) (Fin n) ℝ) = 1 :=
-  Matrix.mem_unitaryGroup_iff'.1 Q.property
+theorem inner_smul_smul (Q : O n) (x y : E n) : inner ℝ (Q • x) (Q • y) = inner ℝ x y :=
+  ContinuousLinearMap.inner_map_map_of_mem_unitary
+    (Unitary.map_mem (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ)) Q.property) x y
 
-theorem inner_smul_smul (Q : O n) (x y : E n) : inner ℝ (Q • x) (Q • y) = inner ℝ x y := by
-  rw [smul_def, smul_def, ← LinearMap.adjoint_inner_right,
-    ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, ← LinearMap.comp_apply,
-    ← Matrix.toLpLin_mul_same, ← Matrix.star_eq_conjTranspose, star_mul_self, Matrix.toLpLin_one,
-    LinearMap.id_apply]
-
-theorem norm_orthogonal_smul (Q : O n) (x : E n) : ‖Q • x‖ = ‖x‖ := by
-  rw [norm_eq_sqrt_re_inner (𝕜 := ℝ), norm_eq_sqrt_re_inner (𝕜 := ℝ), inner_smul_smul]
+theorem norm_orthogonal_smul (Q : O n) (x : E n) : ‖Q • x‖ = ‖x‖ :=
+  ContinuousLinearMap.norm_map_of_mem_unitary
+    (Unitary.map_mem (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ)) Q.property) x
 
 /-- An orthogonal matrix as a linear isometry of `ℝⁿ`. -/
 def toLinearIsometryEquiv (Q : O n) : E n ≃ₗᵢ[ℝ] E n where

@@ -101,10 +101,8 @@ theorem factorsThrough (hT : IsMaximalInvariant G T) {S : X → 𝓤}
 invariant. -/
 @[to_additive /-- Every invariant statistic is a function of an additive maximal invariant. -/]
 theorem exists_eq_comp [Nonempty 𝓤] (hT : IsMaximalInvariant G T) {S : X → 𝓤}
-    (hS : IsInvariantStatistic G S) : ∃ h : 𝓣 → 𝓤, S = h ∘ T := by
-  classical
-  refine ⟨Function.extend T S (fun _ ↦ Classical.arbitrary 𝓤), funext fun x ↦ ?_⟩
-  exact ((hT.factorsThrough hS).extend_apply _ x).symm
+    (hS : IsInvariantStatistic G S) : ∃ h : 𝓣 → 𝓤, S = h ∘ T :=
+  (Function.factorsThrough_iff S).1 (hT.factorsThrough hS)
 
 /-- If `s` is a section of a maximal invariant `T` (that is, `T (s t) = t`), then every invariant
 statistic `S` satisfies `S = (S ∘ s) ∘ T`. When `S` and `s` are measurable, so is the factor
@@ -135,7 +133,7 @@ section Quotient
 /-- The projection onto the orbit space is an additive maximal invariant. -/]
 theorem isMaximalInvariant_quotientMk :
     IsMaximalInvariant G (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X) where
-  invariant g x := Quotient.sound' (MulAction.mem_orbit_iff.2 ⟨g, rfl⟩)
+  invariant _ _ := MulAction.orbitRel.Quotient.quotient_smul_eq
   exists_smul_eq x y hxy := by
     obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact' hxy))
     exact ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩

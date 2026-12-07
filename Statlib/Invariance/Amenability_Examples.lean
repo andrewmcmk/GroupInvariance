@@ -34,7 +34,7 @@ is the sequence used in the Hunt–Stein theorem for location–scale families.
 are used for the minimax property of the location–scale Pitman estimator.
 
 **Compact groups.** On a compact group, the (inverted) Haar probability measure is right invariant,
-so the constant sequence is asymptotically right invariant (`isAsympRightInvariant_haarProb_inv`):
+so the constant sequence is asymptotically right invariant (`isAsympRightInvariant_haarProb`):
 for compact groups the Hunt–Stein theorem needs no limiting argument.
 -/
 
@@ -117,10 +117,10 @@ section Compact
 variable (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   [MeasurableSpace G] [BorelSpace G]
 
-/-- On a compact group, the constant sequence at the inverted Haar probability measure is
-asymptotically right invariant. -/
-theorem isAsympRightInvariant_haarProb_inv :
-    IsAsympRightInvariant fun _ : ℕ ↦ (haarProb G).inv :=
+/-- On a compact group, the constant sequence at the Haar probability measure (which is also
+right invariant) is asymptotically right invariant. -/
+theorem isAsympRightInvariant_haarProb :
+    IsAsympRightInvariant fun _ : ℕ ↦ haarProb G :=
   isAsympRightInvariant_const _
 
 end Compact

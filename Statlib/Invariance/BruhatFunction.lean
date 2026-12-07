@@ -241,11 +241,8 @@ theorem orbitLaw_univ_le (ν : Measure G) {f : X → ℝ≥0∞} (hf : Measurabl
   rw [← lintegral_one, lintegral_orbitLaw ν hf x measurable_const]
   simp only [mul_one]
   change (orbitMass ν f x)⁻¹ * orbitMass ν f x ≤ 1
-  rcases eq_or_ne (orbitMass ν f x) 0 with h0 | h0
-  · simp [h0]
-  rcases eq_or_ne (orbitMass ν f x) ∞ with ht | ht
-  · simp [ht]
-  rw [ENNReal.inv_mul_cancel h0 ht]
+  rw [mul_comm, ← div_eq_mul_inv]
+  exact ENNReal.div_self_le_one
 
 /-- The conditional law within orbits, as a kernel. -/
 @[to_additive addOrbitLawKernel

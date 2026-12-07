@@ -89,7 +89,8 @@ theorem isMaximalInvariant_direction :
 theorem direction_direction (x : E) : direction (direction x) = direction x := by
   by_cases hx : x = 0
   · simp [direction, hx]
-  · rw [direction, show ‖direction x‖ = 1 by simp [direction, norm_smul, hx], inv_one, one_smul]
+  · rw [direction, show ‖direction x‖ = 1 from norm_smul_inv_norm (𝕜 := ℝ) hx, inv_one,
+      one_smul]
 
 /-- Every scale-invariant statistic is a function of the direction: `S x = S (x / ‖x‖)`. -/
 example {S : E → ℝ} (hS : IsInvariantStatistic (Units.posSubgroup ℝ) S) :
