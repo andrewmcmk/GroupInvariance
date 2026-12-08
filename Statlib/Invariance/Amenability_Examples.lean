@@ -13,11 +13,11 @@ public import Statlib.Invariance.LocationScaleHaar
 # Examples: asymptotically right invariant sequences
 
 **Translations of the real line.** The symmetric intervals `[-(k + 1), k + 1]` form a Følner
-sequence for `ℝ` acting on itself by translation (`isAddFoelner_Icc`): translating by `c` changes
-the interval by a set of length at most `2 |c|`, while its length `2 (k + 1)` tends to infinity.
-Hence the uniform distributions on these intervals are asymptotically invariant
-(`isAddAsympRightInvariant_cond_Icc`). This is the sequence used in the Hunt–Stein theorem for
-location families.
+sequence for the translation group `Multiplicative ℝ` acting on itself, with respect to its Haar
+measure `translationHaar` (`isFoelner_Icc`): translating by `c` changes the interval by a set of
+length at most `2 |c|`, while its length `2 (k + 1)` tends to infinity. Hence the uniform
+distributions on these intervals are asymptotically invariant (`isAsympRightInvariant_cond_Icc`).
+This is the sequence used in the Hunt–Stein theorem for location families.
 
 **The location–scale group.** The affine group `x ↦ a + b x` is amenable but not unimodular. In
 logarithmic coordinates `(a, log b)` its right Haar measure is Lebesgue measure and right
@@ -65,25 +65,34 @@ private theorem volume_symmIcc_ne_zero (k : ℕ) : volume (symmIcc k) ≠ 0 := b
   rw [volume_symmIcc]; positivity
 
 /-- Translating `[-r, r]` by `c` changes it by a subset of two intervals of length `|c|`. -/
-theorem vadd_symmIcc_symmDiff_subset (c : ℝ) (k : ℕ) :
-    (AddOpposite.op c +ᵥ symmIcc k) ∆ symmIcc k ⊆
+theorem preimage_sub_symmIcc_symmDiff_subset (c : ℝ) (k : ℕ) :
+    ((· - c) ⁻¹' symmIcc k) ∆ symmIcc k ⊆
       uIcc (-((k : ℝ) + 1)) (-((k : ℝ) + 1) + c) ∪ uIcc ((k : ℝ) + 1) ((k : ℝ) + 1 + c) := by
-  have h : AddOpposite.op c +ᵥ symmIcc k = Icc (-((k : ℝ) + 1) + c) ((k : ℝ) + 1 + c) :=
-    image_add_const_Icc _ _ _
-  rw [h, symmDiff_comm]
+  rw [preimage_sub_const_Icc, symmDiff_comm]
   exact Icc_symmDiff_Icc_subset
 
-/-- The symmetric intervals `[-(k + 1), k + 1]` are a Følner sequence for translations of `ℝ`. -/
-theorem isAddFoelner_Icc : IsAddFoelner ℝᵃᵒᵖ (volume : Measure ℝ) atTop symmIcc where
-  eventually_measurableSet := Eventually.of_forall fun _ ↦ measurableSet_Icc
-  eventually_meas_ne_zero := Eventually.of_forall volume_symmIcc_ne_zero
-  eventually_meas_ne_top := Eventually.of_forall fun _ ↦ measure_Icc_lt_top.ne
-  tendsto_meas_vadd_symmDiff g := by
+/-- The symmetric intervals `[-(k + 1), k + 1]` are a Følner sequence for the right action of the
+translation group `Multiplicative ℝ` on itself, with respect to `translationHaar`. -/
+theorem isFoelner_Icc :
+    IsFoelner (Multiplicative ℝ)ᵐᵒᵖ translationHaar atTop
+      fun k ↦ Multiplicative.toAdd ⁻¹' symmIcc k where
+  eventually_measurableSet := .of_forall fun _ ↦ measurable_toAdd measurableSet_Icc
+  eventually_meas_ne_zero := .of_forall fun k ↦ by
+    rw [translationHaar_preimage_toAdd]; exact volume_symmIcc_ne_zero k
+  eventually_meas_ne_top := .of_forall fun _ ↦ by
+    rw [translationHaar_preimage_toAdd]; exact measure_Icc_lt_top.ne
+  tendsto_meas_smul_symmDiff g := by
+    -- the right translate of `toAdd ⁻¹' S` by `g` is `toAdd ⁻¹' (S + c)`, `c = toAdd g`
+    set c := (MulOpposite.unop g).toAdd
+    have hg (S : Set ℝ) :
+        g • Multiplicative.toAdd ⁻¹' S = Multiplicative.toAdd ⁻¹' ((· - c) ⁻¹' S) := by
+      ext x
+      simp [Set.mem_smul_set_iff_inv_smul_mem, MulOpposite.smul_eq_mul_unop, c, sub_eq_add_neg]
+    simp_rw [hg, ← preimage_symmDiff, translationHaar_preimage_toAdd]
     -- the symmetric difference has measure at most `2 |c|`, while `volume (symmIcc k) → ∞`
-    obtain ⟨c⟩ := g
-    have hnum (k : ℕ) : volume ((AddOpposite.op c +ᵥ symmIcc k) ∆ symmIcc k) ≤
+    have hnum (k : ℕ) : volume (((· - c) ⁻¹' symmIcc k) ∆ symmIcc k) ≤
         ENNReal.ofReal |c| + ENNReal.ofReal |c| := by
-      refine (measure_mono (vadd_symmIcc_symmDiff_subset c k)).trans
+      refine (measure_mono (preimage_sub_symmIcc_symmDiff_subset c k)).trans
         ((measure_union_le _ _).trans ?_)
       simp [Real.volume_interval]
     have hden : Tendsto (fun k ↦ volume (symmIcc k)) atTop (𝓝 ∞) := by
@@ -97,18 +106,21 @@ theorem isAddFoelner_Icc : IsAddFoelner ℝᵃᵒᵖ (volume : Measure ℝ) atTo
       fun k ↦ by gcongr; exact hnum k
 
 /-- **The uniform distributions on `[-(k + 1), k + 1]` are asymptotically invariant** under
-translations of `ℝ`. -/
-theorem isAddAsympRightInvariant_cond_Icc :
-    IsAddAsympRightInvariant fun k ↦ (volume : Measure ℝ)[|symmIcc k] :=
-  isAddAsympRightInvariant_of_isAddFoelner isAddFoelner_Icc volume_symmIcc_ne_zero
-    fun _ ↦ measure_Icc_lt_top.ne
+the translation group `Multiplicative ℝ`. -/
+theorem isAsympRightInvariant_cond_Icc :
+    IsAsympRightInvariant fun k ↦ translationHaar[|Multiplicative.toAdd ⁻¹' symmIcc k] :=
+  isAsympRightInvariant_of_isFoelner isFoelner_Icc
+    (fun k ↦ by rw [translationHaar_preimage_toAdd]; exact volume_symmIcc_ne_zero k)
+    fun _ ↦ by rw [translationHaar_preimage_toAdd]; exact measure_Icc_lt_top.ne
 
-/-- For `f` with values in `[0, 1]`, the uniform averages of `f (· + c)` and `f` over
+/-- For `f` with values in `[0, 1]`, the uniform averages of `f (· * h)` and `f` over
 `[-(k + 1), k + 1]` become indistinguishable. -/
-example {f : ℝ → ℝ≥0∞} (hf : Measurable f) (h1 : ∀ x, f x ≤ 1) (c : ℝ) :
-    Tendsto (fun k ↦ (∫⁻ x, f (x + c) ∂volume[|symmIcc k]).toReal -
-      (∫⁻ x, f x ∂volume[|symmIcc k]).toReal) atTop (𝓝 0) :=
-  isAddAsympRightInvariant_cond_Icc.tendsto_lintegral_comp_add_right_sub hf h1 c
+example {f : Multiplicative ℝ → ℝ≥0∞} (hf : Measurable f) (h1 : ∀ x, f x ≤ 1)
+    (h : Multiplicative ℝ) :
+    Tendsto (fun k ↦
+      (∫⁻ g, f (g * h) ∂translationHaar[|Multiplicative.toAdd ⁻¹' symmIcc k]).toReal -
+        (∫⁻ g, f g ∂translationHaar[|Multiplicative.toAdd ⁻¹' symmIcc k]).toReal) atTop (𝓝 0) :=
+  isAsympRightInvariant_cond_Icc.tendsto_lintegral_comp_mul_right_sub hf h1 h
 
 /-! ### Compact groups -/
 

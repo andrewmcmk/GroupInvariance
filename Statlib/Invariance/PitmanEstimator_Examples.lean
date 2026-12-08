@@ -19,16 +19,18 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 
 ## The normal mean
 
-Let `X₀, …, Xₙ` be independent `N(θ, 1)`. The sample is `X = θ +ᵥ Z` with `Z` of density
-`∏ᵢ φ(zᵢ)` with respect to Lebesgue measure on `ℝⁿ⁺¹`. We show:
+Let `X₀, …, Xₙ` be independent `N(θ, 1)`. The sample is `X = θ • Z` with `Z` of density
+`∏ᵢ φ(zᵢ)` with respect to Lebesgue measure on `ℝⁿ⁺¹`, where `θ` ranges over the translation
+group `Multiplicative ℝ` (`ofAdd c • z = z + c 𝟙`). We show:
 
 * Lebesgue measure on `ℝⁿ⁺¹` integrates along translation orbits, through the cross-section of
-  residuals `x - x₀ 𝟙` (`hasAddOrbitIntegral_volume`): this is a shear, which preserves volume;
+  residuals `x - x₀ 𝟙`, with group measure `translationHaar` (`hasOrbitIntegral_volume`): this
+  is a shear, which preserves volume;
 * along the orbit of a point `s`, the weight `g ↦ ∏ᵢ φ(g + sᵢ)` is a constant multiple of the
   `N(-s̄, 1/(n+1))` density, by completing the square
   `∑ᵢ (g + sᵢ)² = (n + 1)(g + s̄)² + ∑ᵢ (sᵢ - s̄)²`; so its centre is `-s̄`;
 * hence **the Pitman estimator is the sample mean** `x̄` (`pitman_stdNormalDensity`), and
-  **`x̄` is minimum risk equivariant** under squared error loss (`isAddMRE_sampleMean`).
+  **`x̄` is minimum risk equivariant** under squared error loss (`isMRE_sampleMean`).
 
 ## The normal variance
 
@@ -88,16 +90,28 @@ theorem map_firstResidualsEquiv_volume :
   simp_rw [h1, h2]
   exact lintegral_add_left_eq_self (fun z ↦ F (Fin.cons g z)) (fun _ ↦ g)
 
-/-- **Lebesgue measure on `ℝⁿ⁺¹` integrates along translation orbits**, with Lebesgue measure on
-the group and on the cross-section of residuals. -/
-theorem hasAddOrbitIntegral_volume :
-    HasAddOrbitIntegral (volume : Measure ℝ) (fun _ ↦ 1) (volume : Measure (Fin (n + 1) → ℝ))
+/-- The translation cross-section `(g, y) ↦ toAdd g + (0, y)` maps `translationHaar ⊗ volume` to
+Lebesgue measure. -/
+theorem map_translationCrossSection_equiv :
+    (translationHaar.prod (volume : Measure (Fin n → ℝ))).map translationCrossSection.equiv =
+      volume := by
+  have h : translationHaar.prod (volume : Measure (Fin n → ℝ)) =
+      ((volume : Measure ℝ).prod (volume : Measure (Fin n → ℝ))).map
+        (Prod.map Multiplicative.ofAdd id) := by
+    rw [← map_prod_map _ _ measurable_ofAdd measurable_id, map_id]
+    rfl
+  rw [h, map_map translationCrossSection.equiv.measurable (measurable_ofAdd.prodMap measurable_id)]
+  exact map_firstResidualsEquiv_volume
+
+/-- **Lebesgue measure on `ℝⁿ⁺¹` integrates along translation orbits**, with Lebesgue measure
+`translationHaar` on the group and Lebesgue measure on the cross-section of residuals. -/
+theorem hasOrbitIntegral_volume :
+    HasOrbitIntegral translationHaar (fun _ ↦ 1) (volume : Measure (Fin (n + 1) → ℝ))
       volume translationCrossSection.sec translationCrossSection.basePart := by
-  have h := translationCrossSection.hasAddOrbitIntegral (ρ := volume) (χ := fun _ ↦ 1)
+  have h := translationCrossSection.hasOrbitIntegral (ρ := translationHaar) (χ := fun _ ↦ 1)
     measurable_const (τ := (volume : Measure (Fin n → ℝ)))
-  rwa [show (volume : Measure ℝ).withDensity (fun _ ↦ 1) = volume from withDensity_one,
-    show translationCrossSection.equiv = firstResidualsEquiv from rfl,
-    map_firstResidualsEquiv_volume] at h
+  rwa [show translationHaar.withDensity (fun _ ↦ 1) = translationHaar from withDensity_one,
+    map_translationCrossSection_equiv] at h
 
 /-! ### Completing the square -/
 
@@ -147,10 +161,10 @@ theorem prod_gaussianPDFReal_add (s : Fin (n + 1) → ℝ) (g : ℝ) :
   ring
 
 /-- The weight along the orbit of `s`, as a multiple of a normal density. -/
-theorem stdNormalDensity_vadd (s : Fin (n + 1) → ℝ) (g : ℝ) :
-    stdNormalDensity (g +ᵥ s) =
+theorem stdNormalDensity_ofAdd_smul (s : Fin (n + 1) → ℝ) (g : ℝ) :
+    stdNormalDensity (Multiplicative.ofAdd g • s) =
       ENNReal.ofReal (normalizer s) * gaussianPDF (-sampleMean s) (n + 1 : ℝ≥0)⁻¹ g := by
-  simp only [stdNormalDensity, Pi.vadd_apply, vadd_eq_add, gaussianPDF]
+  simp only [stdNormalDensity, ofAdd_smul, Pi.vadd_apply, vadd_eq_add, gaussianPDF]
   rw [← ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ gaussianPDFReal_nonneg _ _ _),
     prod_gaussianPDFReal_add, ENNReal.ofReal_mul (normalizer_pos s).le]
 
@@ -173,8 +187,8 @@ theorem weightedMean_gaussianPDF (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
 
 /-- The centre of the weight along the orbit of `s` is `-s̄`. -/
 theorem weightedMean_stdNormalDensity (s : Fin (n + 1) → ℝ) :
-    weightedMean (fun g ↦ stdNormalDensity (g +ᵥ s)) = -sampleMean s := by
-  simp_rw [stdNormalDensity_vadd]
+    weightedMean (fun g ↦ stdNormalDensity (Multiplicative.ofAdd g • s)) = -sampleMean s := by
+  simp_rw [stdNormalDensity_ofAdd_smul]
   rw [weightedMean_const_mul (normalizer_pos s), weightedMean_gaussianPDF _ (by positivity)]
 
 /-! ### The sample mean is the MRE estimator -/
@@ -182,8 +196,8 @@ theorem weightedMean_stdNormalDensity (s : Fin (n + 1) → ℝ) :
 /-- **The Pitman estimator of a normal mean is the sample mean.** -/
 theorem pitman_stdNormalDensity :
     (translationCrossSection (n := n)).pitman stdNormalDensity = sampleMean := funext fun x ↦ by
-  rw [AddCrossSectionEquiv.pitman, weightedMean_stdNormalDensity,
-    translationCrossSection_groupPart, translationCrossSection_sec_basePart]
+  rw [CrossSectionEquiv.pitman, weightedMean_stdNormalDensity,
+    translationCrossSection_groupPart, toAdd_ofAdd, translationCrossSection_sec_basePart]
   simp only [sampleMean, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul]
   push_cast
@@ -192,16 +206,16 @@ theorem pitman_stdNormalDensity :
 
 /-- Along every translation orbit, the normal density has finite mass and finite second moment. -/
 theorem stdNormalDensity_orbit_ne_top (y : Fin n → ℝ) :
-    ∫⁻ g : ℝ, stdNormalDensity (g +ᵥ translationCrossSection.sec y) ≠ ∞ ∧
+    ∫⁻ g : ℝ, stdNormalDensity (Multiplicative.ofAdd g • translationCrossSection.sec y) ≠ ∞ ∧
       ∃ b₀ : ℝ, ∫⁻ g, ENNReal.ofReal ((b₀ + g) ^ 2) *
-        stdNormalDensity (g +ᵥ translationCrossSection.sec y) ≠ ∞ := by
+        stdNormalDensity (Multiplicative.ofAdd g • translationCrossSection.sec y) ≠ ∞ := by
   have hv : ((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) ≠ 0 := by positivity
   refine ⟨?_, 0, ?_⟩
-  · simp_rw [stdNormalDensity_vadd]
+  · simp_rw [stdNormalDensity_ofAdd_smul]
     rw [lintegral_const_mul _ (measurable_gaussianPDF _ _), lintegral_gaussianPDF_eq_one _ hv,
       mul_one]
     exact ENNReal.ofReal_ne_top
-  · simp_rw [zero_add, stdNormalDensity_vadd, mul_left_comm (ENNReal.ofReal (_ ^ 2))]
+  · simp_rw [zero_add, stdNormalDensity_ofAdd_smul, mul_left_comm (ENNReal.ofReal (_ ^ 2))]
     rw [lintegral_const_mul _ (by fun_prop)]
     refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_
     have hint : Integrable (fun g : ℝ ↦ g ^ 2)
@@ -214,12 +228,12 @@ theorem stdNormalDensity_orbit_ne_top (y : Fin n → ℝ) :
 
 /-- **The sample mean is minimum risk equivariant** for estimating the mean of `N(θ, 1)` from
 `n + 1` observations under squared error loss. -/
-theorem isAddMRE_sampleMean :
-    IsAddMRE ℝ squaredErrorLoss
-      (addGroupFamily ((volume : Measure (Fin (n + 1) → ℝ)).withDensity stdNormalDensity))
+theorem isMRE_sampleMean :
+    IsMRE (Multiplicative ℝ) (squaredErrorLoss ∘ Multiplicative.toAdd)
+      (groupFamily ((volume : Measure (Fin (n + 1) → ℝ)).withDensity stdNormalDensity))
       sampleMean := by
   rw [← pitman_stdNormalDensity]
-  exact translationCrossSection.isAddMRE_pitman_of_ae hasAddOrbitIntegral_volume
+  exact translationCrossSection.isMRE_pitman_of_ae hasOrbitIntegral_volume
     measurable_stdNormalDensity (Filter.Eventually.of_forall stdNormalDensity_orbit_ne_top)
 
 /-! ## The normal variance -/

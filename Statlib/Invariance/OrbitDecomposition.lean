@@ -140,8 +140,6 @@ omit [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [BorelSpace G]
 of a measure on `G` under `g ↦ g • x`, and let `κq` be the kernel it induces on the orbit space. If
 `κ ∘ₘ P = P`, then the joint law of the orbit `⟦X⟧` and of `X ∼ P` is the law of `⟦X⟧` composed
 with `κq`. -/
-@[to_additive map_addOrbitMk_prod_eq_compProd_of_comp_eq
-/-- **Orbit factorization, general form**, for an additive action. -/]
 theorem map_orbitMk_prod_eq_compProd_of_comp_eq (P : Measure X) [SFinite P] {κ : Kernel X X}
     {κq : Kernel (MulAction.orbitRel.Quotient G X) X} [IsSFiniteKernel κq]
     (hκq : ∀ x, κq (Quotient.mk'' x) = κ x) (hκ : ∀ x, ∃ ν : Measure G, κ x = ν.map (· • x))

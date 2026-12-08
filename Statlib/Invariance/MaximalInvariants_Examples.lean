@@ -13,9 +13,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 /-!
 # Examples of maximal invariants
 
-* **Location.** For `ℝ` acting on `ℝⁿ⁺¹` by translation, the residuals `x - x₀ 𝟙` relative to
-  the first observation form a maximal invariant. Every translation-invariant statistic is a
-  function of them.
+* **Location.** For the translation group `Multiplicative ℝ` acting on `ℝⁿ⁺¹`, the residuals
+  `x - x₀ 𝟙` relative to the first observation form a maximal invariant. Every
+  translation-invariant statistic is a function of them.
 * **Scale.** For the positive reals acting on a normed space by scaling, the direction
   `x / ‖x‖` (with `0 / 0 = 0`) is a maximal invariant, so every scale-invariant statistic (for
   example the t-statistic without its location step) is a function of `x / ‖x‖`.
@@ -37,19 +37,19 @@ namespace ProbabilityTheory.MaximalInvariantsExamples
 def residuals {n : ℕ} (x : Fin (n + 1) → ℝ) : Fin (n + 1) → ℝ := fun i ↦ x i - x 0
 
 /-- The residuals form a maximal invariant for translation. -/
-theorem isAddMaximalInvariant_residuals (n : ℕ) :
-    IsAddMaximalInvariant ℝ (residuals (n := n)) where
-  invariant g x := funext fun i ↦ by simp [residuals]
-  exists_vadd_eq x y hxy := by
-    refine ⟨y 0 - x 0, funext fun i ↦ ?_⟩
+theorem isMaximalInvariant_residuals (n : ℕ) :
+    IsMaximalInvariant (Multiplicative ℝ) (residuals (n := n)) where
+  invariant g x := funext fun i ↦ by simp [residuals, ← toAdd_vadd]
+  exists_smul_eq x y hxy := by
+    refine ⟨.ofAdd (y 0 - x 0), funext fun i ↦ ?_⟩
     have : x i - x 0 = y i - y 0 := congrFun hxy i
-    simp only [Pi.vadd_apply, vadd_eq_add]
+    simp only [ofAdd_smul, Pi.vadd_apply, vadd_eq_add]
     linarith
 
 /-- Every translation-invariant statistic is a function of the residuals. -/
-example (n : ℕ) {S : (Fin (n + 1) → ℝ) → ℝ} (hS : IsAddInvariantStatistic ℝ S) :
+example (n : ℕ) {S : (Fin (n + 1) → ℝ) → ℝ} (hS : IsInvariantStatistic (Multiplicative ℝ) S) :
     ∃ h : (Fin (n + 1) → ℝ) → ℝ, S = h ∘ residuals :=
-  (isAddMaximalInvariant_residuals n).exists_eq_comp hS
+  (isMaximalInvariant_residuals n).exists_eq_comp hS
 
 /-! ### Scale: the direction `x / ‖x‖` -/
 

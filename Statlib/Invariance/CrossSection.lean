@@ -61,18 +61,8 @@ open scoped ENNReal
 
 namespace ProbabilityTheory
 
-/-- A *global cross-section* for a free additive action: a measurable equivalence
-`e : G × Y ≃ᵐ Ω` with `e (g + h, y) = g +ᵥ e (h, y)`. -/
-structure AddCrossSectionEquiv (G Y Ω : Type*) [AddGroup G] [AddAction G Ω] [MeasurableSpace G]
-    [MeasurableSpace Y] [MeasurableSpace Ω] where
-  /-- The underlying measurable equivalence. -/
-  equiv : G × Y ≃ᵐ Ω
-  /-- Compatibility with the action. -/
-  equiv_add : ∀ (g h : G) (y : Y), equiv (g + h, y) = g +ᵥ equiv (h, y)
-
 /-- A *global cross-section* for a free action: a measurable equivalence `e : G × Y ≃ᵐ Ω` with
 `e (g * h, y) = g • e (h, y)`. Every point is `x = g • e (1, y)` for a unique `(g, y)`. -/
-@[to_additive existing AddCrossSectionEquiv]
 structure CrossSectionEquiv (G Y Ω : Type*) [Group G] [MulAction G Ω] [MeasurableSpace G]
     [MeasurableSpace Y] [MeasurableSpace Ω] where
   /-- The underlying measurable equivalence. -/
@@ -86,72 +76,60 @@ variable {G Y Ω : Type*} [Group G] [MulAction G Ω] [MeasurableSpace G] [Measur
   [MeasurableSpace Ω] (e : CrossSectionEquiv G Y Ω)
 
 /-- The group coordinate of a point. -/
-@[to_additive groupPart /-- The group coordinate of a point. -/]
 def groupPart (x : Ω) : G := (e.equiv.symm x).1
 
 /-- The base coordinate of a point: its position on the cross-section. -/
-@[to_additive /-- The base coordinate of a point: its position on the cross-section. -/]
 def basePart (x : Ω) : Y := (e.equiv.symm x).2
 
 /-- The cross-section `y ↦ e (1, y)`. -/
-@[to_additive /-- The cross-section `y ↦ e (0, y)`. -/]
 def sec (y : Y) : Ω := e.equiv (1, y)
 
-@[to_additive]
 theorem equiv_apply (g : G) (y : Y) : e.equiv (g, y) = g • e.sec y := by
   rw [sec, ← e.equiv_mul, mul_one]
 
 /-- Every point is its group coordinate applied to its point on the cross-section. -/
-@[to_additive groupPart_vadd_sec /-- Every point is its group coordinate applied to its point on the
-cross-section. -/]
 theorem groupPart_smul_sec (x : Ω) : e.groupPart x • e.sec (e.basePart x) = x := by
   rw [← equiv_apply, groupPart, basePart, Prod.mk.eta, MeasurableEquiv.apply_symm_apply]
 
-@[to_additive]
 theorem equiv_symm_smul (g : G) (x : Ω) :
     e.equiv.symm (g • x) = (g * e.groupPart x, e.basePart x) := by
   conv_lhs => rw [← e.groupPart_smul_sec x]
   rw [smul_smul, ← equiv_apply, MeasurableEquiv.symm_apply_apply]
 
 /-- The base coordinate is invariant. -/
-@[to_additive /-- The base coordinate is invariant. -/]
 theorem basePart_smul (g : G) (x : Ω) : e.basePart (g • x) = e.basePart x := by
   rw [basePart, equiv_symm_smul]
 
 /-- The group coordinate is equivariant for left multiplication. -/
-@[to_additive groupPart_vadd /-- The group coordinate is equivariant for left addition. -/]
 theorem groupPart_smul (g : G) (x : Ω) : e.groupPart (g • x) = g * e.groupPart x := by
   rw [groupPart, equiv_symm_smul]
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem basePart_sec (y : Y) : e.basePart (e.sec y) = y := by
   rw [basePart, sec, MeasurableEquiv.symm_apply_apply]
 
-@[to_additive (attr := simp) groupPart_sec]
+@[simp]
 theorem groupPart_sec (y : Y) : e.groupPart (e.sec y) = 1 := by
   rw [groupPart, sec, MeasurableEquiv.symm_apply_apply]
 
-@[to_additive (attr := fun_prop) measurable_groupPart]
+@[fun_prop]
 theorem measurable_groupPart : Measurable e.groupPart :=
   measurable_fst.comp e.equiv.symm.measurable
 
-@[to_additive (attr := fun_prop)]
+@[fun_prop]
 theorem measurable_basePart : Measurable e.basePart :=
   measurable_snd.comp e.equiv.symm.measurable
 
-@[to_additive (attr := fun_prop)]
+@[fun_prop]
 theorem measurable_sec : Measurable e.sec :=
   e.equiv.measurable.comp measurable_prodMk_left
 
-@[to_additive]
 theorem measurable_smul_sec {α : Type*} [MeasurableSpace α] {a : α → G} {b : α → Y}
     (ha : Measurable a) (hb : Measurable b) : Measurable fun x ↦ a x • e.sec (b x) := by
   simp_rw [← equiv_apply]
   exact e.equiv.measurable.comp (ha.prodMk hb)
 
 /-- The base coordinate is a maximal invariant. -/
-@[to_additive isAddMaximalInvariant_basePart
-/-- The base coordinate is an additive maximal invariant. -/]
 theorem isMaximalInvariant_basePart : IsMaximalInvariant G e.basePart where
   invariant := e.basePart_smul
   exists_smul_eq x y hxy := by
@@ -164,8 +142,6 @@ theorem isMaximalInvariant_basePart : IsMaximalInvariant G e.basePart where
 
 /-- An equivariant map is determined by its values on the cross-section:
 `d x = groupPart x • d (sec (basePart x))`. -/
-@[to_additive eq_groupPart_vadd
-/-- An equivariant map is determined by its values on the cross-section. -/]
 theorem eq_groupPart_smul {𝓨 : Type*} [MulAction G 𝓨] {d : Ω → 𝓨} (hd : IsEquivariantMap G d)
     (x : Ω) : d x = e.groupPart x • d (e.sec (e.basePart x)) := by
   conv_lhs => rw [← e.groupPart_smul_sec x]
@@ -173,8 +149,6 @@ theorem eq_groupPart_smul {𝓨 : Type*} [MulAction G 𝓨] {d : Ω → 𝓨} (h
 
 /-- Conversely, any map on the cross-section extends to the equivariant map
 `x ↦ groupPart x • a (basePart x)`. -/
-@[to_additive isAddEquivariantMap_groupPart_vadd
-/-- Any map on the cross-section extends to an equivariant map. -/]
 theorem isEquivariantMap_groupPart_smul {𝓨 : Type*} [MulAction G 𝓨] (a : Y → 𝓨) :
     IsEquivariantMap G (fun x ↦ e.groupPart x • a (e.basePart x)) := fun g x ↦ by
   simp only [e.groupPart_smul, e.basePart_smul, mul_smul]
@@ -182,8 +156,6 @@ theorem isEquivariantMap_groupPart_smul {𝓨 : Type*} [MulAction G 𝓨] (a : Y
 /-- **Orbit integrals from a cross-section.** The image of `ρ.withDensity χ ⊗ τ` under the
 cross-section equivalence integrates along orbits, with group measure `ρ`, weight `χ` and base
 measure `τ`. -/
-@[to_additive hasAddOrbitIntegral
-/-- **Orbit integrals from a cross-section**, additive version. -/]
 theorem hasOrbitIntegral {ρ : Measure G} [SFinite ρ] {χ : G → ℝ≥0∞} (hχ : Measurable χ)
     {τ : Measure Y} [SFinite τ] :
     HasOrbitIntegral ρ χ (((ρ.withDensity χ).prod τ).map e.equiv) τ e.sec e.basePart where
@@ -211,7 +183,6 @@ variable {G Ω : Type*} [Group G] [MulAction G Ω] [MeasurableSpace Ω]
 
 variable (S : SubMulAction G Ω)
 
-@[to_additive]
 instance [MeasurableConstSMul G Ω] : MeasurableConstSMul G S where
   measurable_const_smul g :=
     ((measurable_const_smul g).comp measurable_subtypeVal).subtype_mk
@@ -219,7 +190,6 @@ instance [MeasurableConstSMul G Ω] : MeasurableConstSMul G S where
 variable {S}
 
 omit [MeasurableSpace Ω] in
-@[to_additive]
 theorem image_val_preimage_smul (g : G) (A : Set S) :
     (Subtype.val : S → Ω) '' ((fun x ↦ g • x) ⁻¹' A) =
       (fun x ↦ g • x) ⁻¹' ((Subtype.val : S → Ω) '' A) := by
@@ -234,8 +204,6 @@ theorem image_val_preimage_smul (g : G) (A : Set S) :
 
 /-- **Restriction to an invariant set.** A group transformation family restricts to a group
 transformation family on any measurable invariant set. -/
-@[to_additive /-- An additive group transformation family restricts to any measurable invariant
-set. -/]
 theorem IsEquivariantFamily.comap_subtypeVal [MeasurableConstSMul G Ω] {Θ : Type*} [MulAction G Θ]
     {P : Θ → Measure Ω} (hP : IsEquivariantFamily G P) (hS : MeasurableSet (S : Set Ω)) :
     IsEquivariantFamily G (fun θ ↦ (P θ).comap (Subtype.val : S → Ω)) := fun g θ ↦ by

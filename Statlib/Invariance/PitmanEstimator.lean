@@ -16,18 +16,20 @@ public import Mathlib.MeasureTheory.Function.L2Space
 /-!
 # The Pitman estimator of a location parameter
 
-Let the real line act freely on a sample space `Ω` with a global cross-section `e`, so that every
-point is `x = c +ᵥ s y` with `c = groupPart x` and `y = basePart x`. Consider the location model in
-which `X = θ +ᵥ X₀` and `X₀` has density `f` with respect to a measure `μ` that integrates along
-orbits with Lebesgue measure. (For a sample of size `n + 1` from a density `f₀ (x - θ)` this is
-Lebesgue measure on `ℝⁿ⁺¹` with the cross-section of residuals.) Along the orbit of `s y` the
-density is the *conditional weight* `w_y g = f (g +ᵥ s y)`, and under squared error loss the
-conditional risk of the action `b` is `∫ (b + g)² w_y(g) dg`.
+Let the translation group `Multiplicative ℝ` of the real line act freely on a sample space `Ω`
+with a global cross-section `e`, so that every point is `x = g • s y` with `g = groupPart x` and
+`y = basePart x`. Consider the location model in which `X = θ • X₀` and `X₀` has density `f` with
+respect to a measure `μ` that integrates along orbits with Lebesgue measure `translationHaar`.
+(For a sample of size `n + 1` from a density `f₀ (x - θ)` this is Lebesgue measure on `ℝⁿ⁺¹` with
+the cross-section of residuals.) Along the orbit of `s y` the density is the *conditional weight*
+`w_y c = f (ofAdd c • s y)`, and under squared error loss the conditional risk of the action `b` is
+`∫ (b + c)² w_y(c) dc`.
 
-The **Pitman estimator** is `x ↦ groupPart x - m(w_{basePart x})`, where `m(w) = ∫ g w / ∫ w` is the
-centre of the weight. It is equivariant by construction, also off the set where the integrals
-converge (where `m = 0`), and, on that set, it is the posterior mean of `θ` for the flat prior:
-`∫ θ f(-θ +ᵥ x) dθ / ∫ f(-θ +ᵥ x) dθ` (`pitman_eq_posterior_mean`).
+The **Pitman estimator** is `x ↦ toAdd (groupPart x) - m(w_{basePart x})`, where
+`m(w) = ∫ c w / ∫ w` is the centre of the weight. It is equivariant by construction, also off the
+set where the integrals converge (where `m = 0`), and, on that set, it is the posterior mean of `θ`
+for the flat prior: `∫ θ f((ofAdd θ)⁻¹ • x) dθ / ∫ f((ofAdd θ)⁻¹ • x) dθ`
+(`pitman_eq_posterior_mean`).
 
 **Theorem (Pitman; Lehmann–Casella, Theorem 3.1.20).** If some equivariant estimator has finite
 risk, the Pitman estimator is minimum risk equivariant under squared error loss.
@@ -45,7 +47,7 @@ used for the minimaxity of Pitman estimators (`Statlib.Invariance.Minimax`,
 
 * `ProbabilityTheory.lsqCoeff`: the least squares coefficient `-∫ u v / ∫ u²`.
 * `ProbabilityTheory.weightedMean`: the centre `∫ g w(g) dg / ∫ w(g) dg` of a weight function.
-* `ProbabilityTheory.AddCrossSectionEquiv.pitman`: the Pitman estimator.
+* `ProbabilityTheory.CrossSectionEquiv.pitman`: the Pitman estimator.
 
 ## Main statements
 
@@ -58,10 +60,10 @@ used for the minimaxity of Pitman estimators (`Statlib.Invariance.Minimax`,
   the space, and Fatou's lemma.
 * `ProbabilityTheory.lintegral_sq_neg_weightedMean_add_le`: the centre minimizes the weighted
   squared error.
-* `ProbabilityTheory.AddCrossSectionEquiv.isAddMRE_pitman`: the Pitman estimator is MRE if some
-  equivariant estimator has finite risk; `isAddMRE_pitman_of_ae` assumes instead that almost every
+* `ProbabilityTheory.CrossSectionEquiv.isMRE_pitman`: the Pitman estimator is MRE if some
+  equivariant estimator has finite risk; `isMRE_pitman_of_ae` assumes instead that almost every
   conditional weight has finite mass and finite second moment.
-* `ProbabilityTheory.AddCrossSectionEquiv.pitman_eq_posterior_mean`: the posterior mean formula.
+* `ProbabilityTheory.CrossSectionEquiv.pitman_eq_posterior_mean`: the posterior mean formula.
 
 ## References
 
@@ -292,110 +294,125 @@ end Centre
 
 /-! ### The Pitman estimator -/
 
-namespace AddCrossSectionEquiv
+namespace CrossSectionEquiv
 
-variable {Y Ω : Type*} [MeasurableSpace Y] [MeasurableSpace Ω] [AddAction ℝ Ω]
-  (e : AddCrossSectionEquiv ℝ Y Ω) (f : Ω → ℝ≥0∞)
+open Multiplicative
 
-/-- The **Pitman estimator** of a location parameter: `x ↦ groupPart x - m(w)`, where `m(w)` is the
-centre of the conditional weight `w g = f (g +ᵥ s y)` along the orbit of `x`, `y = basePart x`. -/
+variable {Y Ω : Type*} [MeasurableSpace Y] [MeasurableSpace Ω] [MulAction (Multiplicative ℝ) Ω]
+  (e : CrossSectionEquiv (Multiplicative ℝ) Y Ω) (f : Ω → ℝ≥0∞)
+
+/-- The **Pitman estimator** of a location parameter: `x ↦ toAdd (groupPart x) - m(w)`, where
+`m(w)` is the centre of the conditional weight `w c = f (ofAdd c • s y)` along the orbit of `x`,
+`y = basePart x`. -/
 def pitman (x : Ω) : ℝ :=
-  e.groupPart x - weightedMean (fun g ↦ f (g +ᵥ e.sec (e.basePart x)))
+  (e.groupPart x).toAdd - weightedMean (fun c ↦ f (ofAdd c • e.sec (e.basePart x)))
 
 variable {e f}
 
-theorem pitman_sec (y : Y) : e.pitman f (e.sec y) = -weightedMean (fun g ↦ f (g +ᵥ e.sec y)) := by
+theorem pitman_sec (y : Y) :
+    e.pitman f (e.sec y) = -weightedMean (fun c ↦ f (ofAdd c • e.sec y)) := by
   simp [pitman, e.groupPart_sec, e.basePart_sec]
 
 /-- The Pitman estimator is equivariant, everywhere. -/
-theorem isAddEquivariantMap_pitman : IsAddEquivariantMap ℝ (e.pitman f) := fun g x ↦ by
-  simp only [pitman, e.groupPart_vadd, e.basePart_vadd, vadd_eq_add]
-  ring
+theorem isEquivariantMap_pitman : IsEquivariantMap (Multiplicative ℝ) (e.pitman f) :=
+  fun g x ↦ by
+    simp only [pitman, e.groupPart_smul, e.basePart_smul, toAdd_mul, ← toAdd_vadd, vadd_eq_add]
+    ring
 
 theorem measurable_pitman (hf : Measurable f) : Measurable (e.pitman f) := by
-  have hw : Measurable fun p : Y × ℝ ↦ (f (p.2 +ᵥ e.sec p.1)).toReal :=
-    (hf.comp (e.measurable_vadd_sec measurable_snd measurable_fst)).ennreal_toReal
-  have hS : Measurable fun y : Y ↦ ∫ g, g * (f (g +ᵥ e.sec y)).toReal :=
+  have hw : Measurable fun p : Y × ℝ ↦ (f (ofAdd p.2 • e.sec p.1)).toReal :=
+    (hf.comp (e.measurable_smul_sec (measurable_ofAdd.comp measurable_snd)
+      measurable_fst)).ennreal_toReal
+  have hS : Measurable fun y : Y ↦ ∫ c, c * (f (ofAdd c • e.sec y)).toReal :=
     (measurable_snd.mul hw).stronglyMeasurable.integral_prod_right'.measurable
-  have hM : Measurable fun y : Y ↦ ∫ g, (f (g +ᵥ e.sec y)).toReal :=
+  have hM : Measurable fun y : Y ↦ ∫ c, (f (ofAdd c • e.sec y)).toReal :=
     hw.stronglyMeasurable.integral_prod_right'.measurable
-  exact e.measurable_groupPart.sub ((hS.div hM).comp e.measurable_basePart)
+  exact (measurable_toAdd.comp e.measurable_groupPart).sub ((hS.div hM).comp e.measurable_basePart)
 
-theorem addCondRisk_squaredErrorLoss (ρ : Measure ℝ) (y : Y) (b : ℝ) :
-    addCondRisk e ρ (fun _ ↦ 1) f squaredErrorLoss y b =
-      ∫⁻ g, ENNReal.ofReal ((b + g) ^ 2) * f (g +ᵥ e.sec y) ∂ρ := by
-  simp [addCondRisk, squaredErrorLoss, sub_neg_eq_add]
+/-- Under squared error loss the conditional risk of the action `b` is the weighted squared
+error `∫ (b + toAdd g)² f (g • s y) dρ(g)`. -/
+theorem condRisk_squaredErrorLoss (ρ : Measure (Multiplicative ℝ)) (y : Y) (b : ℝ) :
+    condRisk e ρ (fun _ ↦ 1) f (squaredErrorLoss ∘ toAdd) y b =
+      ∫⁻ g, ENNReal.ofReal ((b + g.toAdd) ^ 2) * f (g • e.sec y) ∂ρ := by
+  simp [condRisk, squaredErrorLoss, sub_neg_eq_add]
 
 /-- **The Pitman estimator is minimum risk equivariant**, assuming that for almost every point `y`
-of the cross-section the conditional weight `g ↦ f (g +ᵥ s y)` has finite mass and some action has
-finite conditional risk. -/
-theorem isAddMRE_pitman_of_ae [MeasurableConstVAdd ℝ Ω] {μ : Measure Ω} {τ : Measure Y}
-    (h : HasAddOrbitIntegral (volume : Measure ℝ) (fun _ ↦ 1) μ τ e.sec e.basePart)
+of the cross-section the conditional weight `c ↦ f (ofAdd c • s y)` has finite mass and some action
+has finite conditional risk. -/
+theorem isMRE_pitman_of_ae [MeasurableConstSMul (Multiplicative ℝ) Ω] {μ : Measure Ω}
+    {τ : Measure Y} (h : HasOrbitIntegral translationHaar (fun _ ↦ 1) μ τ e.sec e.basePart)
     (hf : Measurable f)
-    (hw : ∀ᵐ y ∂τ, ∫⁻ g : ℝ, f (g +ᵥ e.sec y) ≠ ∞ ∧
-      ∃ b₀ : ℝ, ∫⁻ g, ENNReal.ofReal ((b₀ + g) ^ 2) * f (g +ᵥ e.sec y) ≠ ∞) :
-    IsAddMRE ℝ squaredErrorLoss (addGroupFamily (μ.withDensity f)) (e.pitman f) := by
-  refine isAddMRE_of_ae_addCondRisk_le h hf isAddInvariantLoss_squaredErrorLoss
-    (measurable_squaredErrorLoss 0) (measurable_pitman hf) isAddEquivariantMap_pitman ?_
+    (hw : ∀ᵐ y ∂τ, ∫⁻ c : ℝ, f (ofAdd c • e.sec y) ≠ ∞ ∧
+      ∃ b₀ : ℝ, ∫⁻ c, ENNReal.ofReal ((b₀ + c) ^ 2) * f (ofAdd c • e.sec y) ≠ ∞) :
+    IsMRE (Multiplicative ℝ) (squaredErrorLoss ∘ toAdd) (groupFamily (μ.withDensity f))
+      (e.pitman f) := by
+  refine isMRE_of_ae_condRisk_le h hf isInvariantLoss_squaredErrorLoss_comp_toAdd
+    (measurable_squaredErrorLoss _) (measurable_pitman hf) isEquivariantMap_pitman ?_
   filter_upwards [hw] with y ⟨hmy, b₀, hy⟩ b
-  rw [pitman_sec, addCondRisk_squaredErrorLoss, addCondRisk_squaredErrorLoss]
+  simp only [pitman_sec, condRisk_squaredErrorLoss, lintegral_translationHaar, toAdd_ofAdd]
   exact lintegral_sq_neg_weightedMean_add_le
-    (hf.comp (e.measurable_vadd_sec measurable_id measurable_const)) hmy hy b
+    (hf.comp (e.measurable_smul_sec measurable_ofAdd measurable_const)) hmy hy b
 
 /-- **The Pitman estimator is minimum risk equivariant** (Pitman 1939; Lehmann–Casella,
-Theorem 3.1.20). In the location model `X = θ +ᵥ X₀`, `X₀ ∼ f μ`, where `μ` integrates along
-orbits with Lebesgue measure, if some measurable equivariant estimator has finite risk then the
-Pitman estimator is MRE under squared error loss. -/
-theorem isAddMRE_pitman [MeasurableConstVAdd ℝ Ω] {μ : Measure Ω} {τ : Measure Y}
-    (h : HasAddOrbitIntegral (volume : Measure ℝ) (fun _ ↦ 1) μ τ e.sec e.basePart)
+Theorem 3.1.20). In the location model `X = θ • X₀`, `X₀ ∼ f μ`, where the translation group
+`Multiplicative ℝ` acts and `μ` integrates along orbits with Lebesgue measure `translationHaar`, if
+some measurable equivariant estimator has finite risk then the Pitman estimator is MRE under
+squared error loss. -/
+theorem isMRE_pitman [MeasurableConstSMul (Multiplicative ℝ) Ω] {μ : Measure Ω} {τ : Measure Y}
+    (h : HasOrbitIntegral translationHaar (fun _ ↦ 1) μ τ e.sec e.basePart)
     (hf : Measurable f) (hfin : ∫⁻ x, f x ∂μ ≠ ∞)
-    (hrisk : ∃ d₀ : Ω → ℝ, Measurable d₀ ∧ IsAddEquivariantMap ℝ d₀ ∧
-      risk squaredErrorLoss (addGroupFamily (μ.withDensity f)) d₀ 0 ≠ ∞) :
-    IsAddMRE ℝ squaredErrorLoss (addGroupFamily (μ.withDensity f)) (e.pitman f) := by
+    (hrisk : ∃ d₀ : Ω → ℝ, Measurable d₀ ∧ IsEquivariantMap (Multiplicative ℝ) d₀ ∧
+      risk (squaredErrorLoss ∘ toAdd) (groupFamily (μ.withDensity f)) d₀ 1 ≠ ∞) :
+    IsMRE (Multiplicative ℝ) (squaredErrorLoss ∘ toAdd) (groupFamily (μ.withDensity f))
+      (e.pitman f) := by
   obtain ⟨d₀, hd₀, hde₀, hr⟩ := hrisk
-  refine isAddMRE_pitman_of_ae h hf ?_
-  have hjoint : Measurable fun p : Y × ℝ ↦ f (p.2 +ᵥ e.sec p.1) :=
-    hf.comp (e.measurable_vadd_sec measurable_snd measurable_fst)
+  refine isMRE_pitman_of_ae h hf ?_
+  have hjoint : Measurable fun p : Y × ℝ ↦ f (ofAdd p.2 • e.sec p.1) :=
+    hf.comp (e.measurable_smul_sec (measurable_ofAdd.comp measurable_snd) measurable_fst)
   -- the conditional risk of `d₀` is finite almost everywhere
-  rw [risk_eq_lintegral_addCondRisk h hf isAddInvariantLoss_squaredErrorLoss
-    (measurable_squaredErrorLoss 0) hd₀ hde₀] at hr
-  simp_rw [addCondRisk_squaredErrorLoss] at hr
+  rw [risk_eq_lintegral_condRisk h hf isInvariantLoss_squaredErrorLoss_comp_toAdd
+    (measurable_squaredErrorLoss _) hd₀ hde₀] at hr
+  simp only [condRisk_squaredErrorLoss, lintegral_translationHaar, toAdd_ofAdd] at hr
   have hd₀' : Measurable fun p : Y × ℝ ↦ d₀ (e.sec p.1) :=
     hd₀.comp (e.measurable_sec.comp measurable_fst)
   have hr' := ae_lt_top' (Measurable.lintegral_prod_right' (f := fun p : Y × ℝ ↦
-    ENNReal.ofReal ((d₀ (e.sec p.1) + p.2) ^ 2) * f (p.2 +ᵥ e.sec p.1))
+    ENNReal.ofReal ((d₀ (e.sec p.1) + p.2) ^ 2) * f (ofAdd p.2 • e.sec p.1))
     (((hd₀'.add measurable_snd).pow_const 2).ennreal_ofReal.mul hjoint)).aemeasurable hr
   -- the conditional weights have finite mass almost everywhere
   rw [h.lintegral_eq f hf] at hfin
-  simp only [mul_one] at hfin
+  simp only [mul_one, lintegral_translationHaar] at hfin
   have hm := ae_lt_top' (Measurable.lintegral_prod_right' hjoint).aemeasurable hfin
   filter_upwards [hr', hm] with y hy hmy
   exact ⟨hmy.ne, _, hy.ne⟩
 
 /-- **The Pitman estimator is the posterior mean for the flat prior**: where the conditional weight
 along the orbit of `x` and its first moment are integrable, with positive mass,
-`pitman x = ∫ θ f(-θ +ᵥ x) dθ / ∫ f(-θ +ᵥ x) dθ`. -/
+`pitman x = ∫ θ f((ofAdd θ)⁻¹ • x) dθ / ∫ f((ofAdd θ)⁻¹ • x) dθ`. -/
 theorem pitman_eq_posterior_mean (x : Ω)
-    (h0 : Integrable fun g : ℝ ↦ (f (g +ᵥ e.sec (e.basePart x))).toReal)
-    (h1 : Integrable fun g : ℝ ↦ g * (f (g +ᵥ e.sec (e.basePart x))).toReal)
-    (hpos : ∫ g : ℝ, (f (g +ᵥ e.sec (e.basePart x))).toReal ≠ 0) :
-    e.pitman f x = (∫ θ : ℝ, θ * (f (-θ +ᵥ x)).toReal) / ∫ θ : ℝ, (f (-θ +ᵥ x)).toReal := by
-  have hx (θ : ℝ) : -θ +ᵥ x = (e.groupPart x - θ) +ᵥ e.sec (e.basePart x) := by
-    conv_lhs => rw [← e.groupPart_vadd_sec x]
-    rw [vadd_vadd]
+    (h0 : Integrable fun c : ℝ ↦ (f (ofAdd c • e.sec (e.basePart x))).toReal)
+    (h1 : Integrable fun c : ℝ ↦ c * (f (ofAdd c • e.sec (e.basePart x))).toReal)
+    (hpos : ∫ c : ℝ, (f (ofAdd c • e.sec (e.basePart x))).toReal ≠ 0) :
+    e.pitman f x =
+      (∫ θ : ℝ, θ * (f ((ofAdd θ)⁻¹ • x)).toReal) / ∫ θ : ℝ, (f ((ofAdd θ)⁻¹ • x)).toReal := by
+  set γ := (e.groupPart x).toAdd with hγ
+  have hx (θ : ℝ) : (ofAdd θ)⁻¹ • x = ofAdd (γ - θ) • e.sec (e.basePart x) := by
+    conv_lhs => rw [← e.groupPart_smul_sec x]
+    rw [smul_smul]
     congr 1
+    apply toAdd.injective
+    simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd, γ]
     ring
   simp_rw [hx]
-  have hD := integral_sub_left_eq_self (fun g ↦ (f (g +ᵥ e.sec (e.basePart x))).toReal) volume
-    (e.groupPart x)
+  have hD := integral_sub_left_eq_self (fun c ↦ (f (ofAdd c • e.sec (e.basePart x))).toReal)
+    volume γ
   have hN := integral_sub_left_eq_self
-    (fun g ↦ (e.groupPart x - g) * (f (g +ᵥ e.sec (e.basePart x))).toReal) volume (e.groupPart x)
+    (fun c ↦ (γ - c) * (f (ofAdd c • e.sec (e.basePart x))).toReal) volume γ
   simp only [sub_sub_cancel] at hD hN
   rw [hD, hN]
   simp_rw [sub_mul]
-  rw [integral_sub (h0.const_mul (e.groupPart x)) h1, integral_const_mul, pitman, weightedMean]
+  rw [integral_sub (h0.const_mul γ) h1, integral_const_mul, pitman, weightedMean, ← hγ]
   field_simp
 
-end AddCrossSectionEquiv
+end CrossSectionEquiv
 
 end ProbabilityTheory

@@ -90,20 +90,15 @@ variable {G Y Ω 𝓨 : Type*} [Group G] [MeasurableSpace G] [MulAction G Ω] [M
 
 /-- The *conditional risk* of the action `b` given that the maximal invariant equals `y`:
 `∫⁻ g, ℓ g⁻¹ b * f (g • s y) * χ g ∂ρ`. -/
-@[to_additive addCondRisk /-- The conditional risk, additive version. -/]
 def condRisk (y : Y) (b : 𝓨) : ℝ≥0∞ := ∫⁻ g, ℓ g⁻¹ b * f (g • e.sec y) * χ g ∂ρ
 
 /-- The *generalized posterior risk* of the action `b` at the observation `x` for the right Haar
 prior `ρ.inv`: `∫⁻ θ, ℓ θ b * (χ θ⁻¹ * f (θ⁻¹ • x)) ∂ρ.inv`, where `χ θ⁻¹ * f (θ⁻¹ • x)` is the
 density of `P θ` at `x` (`map_smul_withDensity_eq`). -/
-@[to_additive addGenPosteriorRisk
-/-- The generalized posterior risk for the right Haar prior, additive version. -/]
 def genPosteriorRisk (x : Ω) (b : 𝓨) : ℝ≥0∞ := ∫⁻ θ, ℓ θ b * (χ θ⁻¹ * f (θ⁻¹ • x)) ∂ρ.inv
 
 /-- A rule `d` is *generalized Bayes* for the right Haar prior if `d x` minimizes the generalized
 posterior risk at every observation `x`. -/
-@[to_additive IsAddGeneralizedBayes
-/-- Generalized Bayes rules for the right Haar prior, additive version. -/]
 def IsGeneralizedBayes (d : Ω → 𝓨) : Prop :=
   ∀ x b, genPosteriorRisk ρ χ f ℓ x (d x) ≤ genPosteriorRisk ρ χ f ℓ x b
 
@@ -111,7 +106,6 @@ variable {e ρ χ f ℓ}
 
 /-- **The risk of an equivariant rule is an average of conditional risks.** For an equivariant
 rule `d`, the risk at every parameter is `∫⁻ y, condRisk y (d (s y)) ∂τ`. -/
-@[to_additive risk_eq_lintegral_addCondRisk]
 theorem risk_eq_lintegral_condRisk [MeasurableConstSMul G Ω] {μ : Measure Ω} {τ : Measure Y}
     (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
     (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1)) {d : Ω → 𝓨} (hd : Measurable d)
@@ -130,7 +124,6 @@ theorem risk_eq_lintegral_condRisk [MeasurableConstSMul G Ω] {μ : Measure Ω} 
 /-- **Minimizing the conditional risk gives an MRE rule** (Lehmann–Casella). If the equivariant rule
 `d` takes, on the cross-section, values minimizing the conditional risk (for `τ`-almost every
 `y`), then `d` is minimum risk equivariant. -/
-@[to_additive isAddMRE_of_ae_addCondRisk_le]
 theorem isMRE_of_ae_condRisk_le [MeasurableConstSMul G Ω] {μ : Measure Ω} {τ : Measure Y}
     (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
     (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1)) {d : Ω → 𝓨} (hd : Measurable d)
@@ -147,7 +140,6 @@ theorem isMRE_of_ae_condRisk_le [MeasurableConstSMul G Ω] {μ : Measure Ω} {τ
 /-- **The densities of the family.** If `μ` integrates along orbits with a left invariant `ρ` and a
 multiplicative finite weight `χ`, then `P θ = θ • (f • μ)` has density
 `x ↦ χ θ⁻¹ * f (θ⁻¹ • x)` with respect to `μ`. -/
-@[to_additive]
 theorem map_smul_withDensity_eq [MeasurableMul G] [IsMulLeftInvariant ρ] [MeasurableConstSMul G Ω]
     {μ : Measure Ω} {τ : Measure Y} (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart)
     (hχ : ∀ g k, χ (g * k) = χ g * χ k) (hχtop : ∀ g, χ g ≠ ∞) (hf : Measurable f) (θ : G) :
@@ -163,7 +155,6 @@ omit [MeasurableSpace 𝓨] in
 /-- **The key identity.** The generalized posterior risk for the right Haar prior is a positive
 multiple of the conditional risk, recentred at the group part of the observation:
 `genPosteriorRisk x b = Δ(γ x) * χ (γ x)⁻¹ * condRisk (β x) ((γ x)⁻¹ • b)`. -/
-@[to_additive addGenPosteriorRisk_eq]
 theorem genPosteriorRisk_eq (hℓ : IsInvariantLoss G ℓ) (hχ : ∀ g k, χ (g * k) = χ g * χ k)
     (hχtop : ∀ g, χ g ≠ ∞) (x : Ω) (b : 𝓨) :
     genPosteriorRisk ρ χ f ℓ x b = modularCharacterFun (e.groupPart x) *
@@ -200,7 +191,6 @@ theorem genPosteriorRisk_eq (hℓ : IsInvariantLoss G ℓ) (hχ : ∀ g k, χ (g
 
 /-- **Generalized Bayes rules for the right Haar prior are MRE.** It suffices that the equivariant
 rule `d` is generalized Bayes at the points of the cross-section, for `τ`-almost every point. -/
-@[to_additive isAddMRE_of_ae_isAddGeneralizedBayes]
 theorem isMRE_of_ae_isGeneralizedBayes [MeasurableConstSMul G Ω] {μ : Measure Ω}
     {τ : Measure Y} (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
     (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1)) (hχ : ∀ g k, χ (g * k) = χ g * χ k)
@@ -217,7 +207,6 @@ theorem isMRE_of_ae_isGeneralizedBayes [MeasurableConstSMul G Ω] {μ : Measure 
   exact (ENNReal.mul_le_mul_iff_right (hχ₀ 1) (hχtop 1)).1 hb
 
 /-- **Generalized Bayes rules for the right Haar prior are MRE.** -/
-@[to_additive IsAddGeneralizedBayes.isAddMRE]
 theorem IsGeneralizedBayes.isMRE [MeasurableConstSMul G Ω] {μ : Measure Ω} {τ : Measure Y}
     (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
     (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1)) (hχ : ∀ g k, χ (g * k) = χ g * χ k)
@@ -231,7 +220,6 @@ omit [MeasurableSpace 𝓨] in
 /-- **The generalized Bayes rule can be chosen equivariant.** If `a y` minimizes the conditional
 risk at every `y`, then the equivariant rule `x ↦ γ(x) • a(β x)` is generalized Bayes for the right
 Haar prior at every observation. -/
-@[to_additive isAddGeneralizedBayes_groupPart_vadd]
 theorem isGeneralizedBayes_groupPart_smul (hℓ : IsInvariantLoss G ℓ)
     (hχ : ∀ g k, χ (g * k) = χ g * χ k) (hχtop : ∀ g, χ g ≠ ∞) {a : Y → 𝓨}
     (ha : ∀ y b, condRisk e ρ χ f ℓ y (a y) ≤ condRisk e ρ χ f ℓ y b) :

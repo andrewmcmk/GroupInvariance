@@ -35,7 +35,7 @@ increasing family of windows `C_m` approach the conditional risk of an equivaria
 the minimaxity of the Pitman estimator (`Statlib.Invariance.Minimax`); for the location–scale group
 it is proved in `HuntSteinEstimation_Examples`.
 
-All results have additive versions, for additive groups such as the translations of `ℝ`.
+The translations of `ℝ` are covered by the multiplicative group `Multiplicative ℝ`.
 
 ## Main statements
 
@@ -66,7 +66,6 @@ variable {G Y Ω 𝓨 : Type*} [Group G] [MeasurableSpace G] [MulAction G Ω] [M
 
 omit [MeasurableMul₂ G] [MeasurableInv G] in
 /-- The risk of an arbitrary rule, written along the orbits. -/
-@[to_additive /-- The risk of an arbitrary rule, written along the orbits. -/]
 theorem risk_eq_lintegral_orbit_smul {μ : Measure Ω} {τ : Measure Y}
     (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
     (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1)) {δ : Ω → 𝓨} (hδ : Measurable δ)
@@ -87,8 +86,6 @@ omit [MeasurableConstSMul G Ω] in
 /-- **The window bound on one orbit.** If every `h ∈ S` satisfies `h c⁻¹ ∈ F` for `c ∈ C`, then
 `ρ_R(S) · r_C(y)` is at most the `ρ_R`-integral over `θ ∈ F` of the risk of `δ` along the orbit
 of `y`, where `r_C(y)` is the minimal conditional risk for `ρ` restricted to the window `C`. -/
-@[to_additive measure_mul_iInf_addCondRisk_restrict_le
-/-- **The window bound on one orbit**, additive version. -/]
 theorem measure_mul_iInf_condRisk_restrict_le {ρR : Measure G} [IsMulRightInvariant ρR]
     [SFinite ρR] [SFinite ρ] (hf : Measurable f) (hχ : Measurable χ) (hℓ : IsInvariantLoss G ℓ)
     (hℓ₁ : Measurable (ℓ 1)) {δ : Ω → 𝓨} (hδ : Measurable δ) {F S C : Set G}
@@ -147,8 +144,6 @@ theorem measure_mul_iInf_condRisk_restrict_le {ρR : Measure G} [IsMulRightInvar
 Haar measure and `Sₖ` measurable sets with `h c⁻¹ ∈ Fₖ` for `h ∈ Sₖ`, `c ∈ C`, filling out `Fₖ`:
 `ρ_R(Sₖ) / ρ_R(Fₖ) → 1`. Then for every measurable rule `δ`, the integrated minimal conditional
 risk for `ρ` restricted to `C` is at most the maximum risk of `δ`. -/
-@[to_additive lintegral_iInf_addCondRisk_restrict_le_iSup_risk
-/-- **The window bound** (Hunt–Stein for estimation), additive version. -/]
 theorem lintegral_iInf_condRisk_restrict_le_iSup_risk {μ : Measure Ω} {τ : Measure Y}
     [SFinite τ] [SFinite ρ] (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f)
     (hχ : Measurable χ) (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1))
@@ -195,8 +190,6 @@ theorem lintegral_iInf_condRisk_restrict_le_iSup_risk {μ : Measure Ω} {τ : Me
 /-- **Minimaxity of an equivariant rule.** If the integrated minimal conditional risks on windows
 `C m` (each satisfying the strong Følner condition with the sets `F`) approach the risk of an
 equivariant rule `d`, then `d` is minimax: `R(θ, d) ≤ sup_θ' R(θ', δ)` for every measurable `δ`. -/
-@[to_additive risk_le_iSup_risk_of_addWindows
-/-- **Minimaxity of an equivariant rule**, additive version. -/]
 theorem risk_le_iSup_risk_of_windows {μ : Measure Ω} {τ : Measure Y} [SFinite τ] [SFinite ρ]
     (h : HasOrbitIntegral ρ χ μ τ e.sec e.basePart) (hf : Measurable f) (hχ : Measurable χ)
     (hℓ : IsInvariantLoss G ℓ) (hℓ₁ : Measurable (ℓ 1)) {ρR : Measure G} [IsMulRightInvariant ρR]

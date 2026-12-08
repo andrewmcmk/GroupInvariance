@@ -12,8 +12,8 @@ public import Statlib.Invariance.LocationScale_Examples
 # Examples of invariant decision problems
 
 * **Normal mean, squared error.** Estimating `μ` from `X ∼ N(μ, v)` under `(a - μ)²` is invariant
-  under translation, so the risk of every translation-equivariant estimator (for example `X`
-  itself) is constant in `μ`.
+  under the translation group `Multiplicative ℝ`, so the risk of every translation-equivariant
+  estimator (for example `X` itself) is constant in `μ`.
 * **Location–scale, standardized squared error.** Estimating `μ` from an i.i.d. sample of
   `N(μ, σ²)` under `(a - μ)² / σ²` is invariant under the location–scale group, which acts on the
   action space `ℝ` by `a ↦ b a + c`. The sample mean is equivariant, so its risk is constant in
@@ -34,17 +34,19 @@ open TransformationFamiliesExamples
 
 /-! ### Normal mean under squared error -/
 
-/-- Estimating a normal mean under squared error is a translation-invariant decision problem. -/
-theorem isAddInvariantDecisionProblem_normalMean (v : ℝ≥0) :
-    IsAddInvariantDecisionProblem ℝ (fun μ : ℝ ↦ gaussianReal μ v) squaredErrorLoss :=
-  ⟨isAddEquivariantFamily_gaussianReal v, isAddInvariantLoss_squaredErrorLoss⟩
+/-- Estimating a normal mean under squared error is an invariant decision problem for the
+translation group `Multiplicative ℝ`. -/
+theorem isInvariantDecisionProblem_normalMean (v : ℝ≥0) :
+    IsInvariantDecisionProblem (Multiplicative ℝ) (fun μ : ℝ ↦ gaussianReal μ v)
+      squaredErrorLoss :=
+  ⟨isEquivariantFamily_gaussianReal v, isInvariantLoss_squaredErrorLoss⟩
 
 /-- The risk of the estimator `X` of a normal mean does not depend on `μ`. -/
 example (v : ℝ≥0) (μ μ' : ℝ) :
     risk squaredErrorLoss (fun μ : ℝ ↦ gaussianReal μ v) id μ =
       risk squaredErrorLoss (fun μ : ℝ ↦ gaussianReal μ v) id μ' :=
-  (isAddInvariantDecisionProblem_normalMean v).risk_eq_of_isPretransitive
-    isAddEquivariantMap_id μ μ'
+  (isInvariantDecisionProblem_normalMean v).risk_eq_of_isPretransitive
+    isEquivariantMap_id μ μ'
 
 /-! ### Location–scale model under standardized squared error -/
 
@@ -108,11 +110,11 @@ theorem eq_of_gaussianPDF_le {v : ℝ≥0} (hv : v ≠ 0) {μ x : ℝ}
 
 /-- **The MLE of a normal mean is equivariant**, by the general theorem: the likelihood transforms
 by Eaton's rule with multiplier `1`, and `μ = x` is its unique maximizer. -/
-example {v : ℝ≥0} (hv : v ≠ 0) : IsAddEquivariantMap ℝ (id : ℝ → ℝ) :=
-  isAddEquivariantMap_of_isMLE (p := fun μ x ↦ gaussianPDF μ v x) (χ := fun _ ↦ 1)
+example {v : ℝ≥0} (hv : v ≠ 0) : IsEquivariantMap (Multiplicative ℝ) (id : ℝ → ℝ) :=
+  isEquivariantMap_of_isMLE (p := fun μ x ↦ gaussianPDF μ v x) (χ := fun _ ↦ 1)
     (fun _ ↦ one_ne_zero) (fun _ ↦ ENNReal.one_ne_top)
-    (fun g μ x ↦ by rw [mul_one, vadd_eq_add, vadd_eq_add, gaussianPDF, gaussianPDF, add_comm g x,
-      gaussianPDFReal_add, add_sub_cancel_left])
+    (fun g μ x ↦ by rw [mul_one, ← toAdd_vadd, ← toAdd_vadd, vadd_eq_add, vadd_eq_add, gaussianPDF,
+      gaussianPDF, add_comm g.toAdd x, gaussianPDFReal_add, add_sub_cancel_left])
     fun x ↦ ⟨fun μ ↦ gaussianPDF_le_self v μ x, fun _ hμ ↦ eq_of_gaussianPDF_le hv (hμ x)⟩
 
 end ProbabilityTheory.EquivariantEstimationExamples

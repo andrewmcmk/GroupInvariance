@@ -24,7 +24,7 @@ be compared by a single number, and a *minimum risk equivariant* (MRE) rule is o
 ## Main definitions
 
 * `IsInvariantLoss G ℓ`: `ℓ (g • θ) (g • a) = ℓ θ a`; for example `squaredErrorLoss`, the loss
-  `(a - θ)²` on the real line, which is translation invariant.
+  `(a - θ)²` on the real line, which is invariant under the translation group `Multiplicative ℝ`.
 * `IsInvariantDecisionProblem G P ℓ`: an equivariant family together with an invariant loss.
 * `risk ℓ P d θ`: the risk `∫⁻ x, ℓ θ (d x) ∂P θ` of a (non-randomized) rule `d`, and
   `kernelRisk ℓ P κ θ` for a randomized rule `κ : Kernel Ω 𝓨`.
@@ -67,34 +67,29 @@ variable (G : Type*) {Θ Ω 𝓨 : Type*} [Group G] [MulAction G Θ] [Measurable
   [MulAction G Ω]
 
 /-- A loss `ℓ : Θ → 𝓨 → ℝ≥0∞` is *invariant* if `ℓ (g • θ) (g • a) = ℓ θ a`. -/
-@[to_additive IsAddInvariantLoss
-/-- A loss is *invariant* if `ℓ (g +ᵥ θ) (g +ᵥ a) = ℓ θ a`. -/]
 def IsInvariantLoss [MulAction G 𝓨] (ℓ : Θ → 𝓨 → ℝ≥0∞) : Prop :=
   ∀ (g : G) (θ : Θ) (a : 𝓨), ℓ (g • θ) (g • a) = ℓ θ a
 
 /-- *Squared error loss* `ℓ θ a = (a - θ)²` for estimating a real parameter. -/
 def squaredErrorLoss (θ a : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((a - θ) ^ 2)
 
-theorem isAddInvariantLoss_squaredErrorLoss : IsAddInvariantLoss ℝ squaredErrorLoss :=
-  fun g θ a ↦ by simp [squaredErrorLoss, vadd_eq_add]
+/-- Squared error loss is invariant under the translation group `Multiplicative ℝ`. -/
+theorem isInvariantLoss_squaredErrorLoss :
+    IsInvariantLoss (Multiplicative ℝ) squaredErrorLoss :=
+  fun g θ a ↦ by simp [squaredErrorLoss, ← toAdd_vadd]
+
+/-- Squared error loss with the parameter in the translation group, `(θ, a) ↦ (a - toAdd θ)²`, is
+invariant: this is the loss of a location problem whose parameter space is the group itself. -/
+theorem isInvariantLoss_squaredErrorLoss_comp_toAdd :
+    IsInvariantLoss (Multiplicative ℝ) (squaredErrorLoss ∘ Multiplicative.toAdd) :=
+  fun g θ a ↦ by simp [squaredErrorLoss, ← toAdd_vadd]
 
 @[fun_prop]
 theorem measurable_squaredErrorLoss (θ : ℝ) : Measurable (squaredErrorLoss θ) := by
   unfold squaredErrorLoss
   fun_prop
 
-/-- An *invariant decision problem* for an additive group: an additive group transformation family
-with an invariant loss. -/
-structure IsAddInvariantDecisionProblem (G : Type*) {Θ Ω 𝓨 : Type*} [AddGroup G] [AddAction G Θ]
-    [MeasurableSpace Ω] [AddAction G Ω] [AddAction G 𝓨] (P : Θ → Measure Ω)
-    (ℓ : Θ → 𝓨 → ℝ≥0∞) : Prop where
-  /-- The model is an additive group transformation family. -/
-  family : IsAddEquivariantFamily G P
-  /-- The loss is invariant. -/
-  loss : IsAddInvariantLoss G ℓ
-
 /-- An *invariant decision problem*: a group transformation family with an invariant loss. -/
-@[to_additive existing IsAddInvariantDecisionProblem]
 structure IsInvariantDecisionProblem [MulAction G 𝓨] (P : Θ → Measure Ω) (ℓ : Θ → 𝓨 → ℝ≥0∞) :
     Prop where
   /-- The model is a group transformation family. -/
@@ -112,8 +107,6 @@ noncomputable def kernelRisk [MeasurableSpace 𝓨] (ℓ : Θ → 𝓨 → ℝ�
   ∫⁻ a, ℓ θ a ∂(κ ∘ₘ P θ)
 
 /-- A randomized decision rule is *equivariant* if `κ (g • x) = (κ x).map (g • ·)`. -/
-@[to_additive IsAddEquivariantKernel
-/-- A randomized decision rule is *equivariant* if `κ (g +ᵥ x) = (κ x).map (g +ᵥ ·)`. -/]
 def IsEquivariantKernel [MeasurableSpace 𝓨] [MulAction G 𝓨] (κ : Kernel Ω 𝓨) : Prop :=
   ∀ (g : G) (x : Ω), κ (g • x) = (κ x).map (fun a ↦ g • a)
 
@@ -121,14 +114,12 @@ variable {G}
 
 omit [MeasurableSpace Ω] in
 /-- For an invariant loss on the group, `ℓ 1 (g • b) = ℓ g⁻¹ b`. -/
-@[to_additive]
 theorem IsInvariantLoss.apply_one_smul [MulAction G 𝓨] {ℓ : G → 𝓨 → ℝ≥0∞}
     (hℓ : IsInvariantLoss G ℓ) (g : G) (b : 𝓨) : ℓ 1 (g • b) = ℓ g⁻¹ b := by
   rw [← hℓ g⁻¹, smul_eq_mul, mul_one, inv_smul_smul]
 
 omit [MeasurableSpace Ω] in
 /-- For an invariant loss on the group, `ℓ θ a = ℓ 1 (θ⁻¹ • a)`. -/
-@[to_additive]
 theorem IsInvariantLoss.apply_eq_apply_one_inv_smul [MulAction G 𝓨] {ℓ : G → 𝓨 → ℝ≥0∞}
     (hℓ : IsInvariantLoss G ℓ) (θ : G) (a : 𝓨) : ℓ θ a = ℓ 1 (θ⁻¹ • a) := by
   rw [hℓ.apply_one_smul, inv_inv]
@@ -144,7 +135,6 @@ namespace IsInvariantDecisionProblem
 variable [MulAction G 𝓨] [MeasurableConstSMul G Ω] {P : Θ → Measure Ω} {ℓ : Θ → 𝓨 → ℝ≥0∞}
 
 /-- **The risk of an equivariant rule is constant on parameter orbits.** -/
-@[to_additive /-- **The risk of an equivariant rule is constant on parameter orbits.** -/]
 theorem risk_smul (hD : IsInvariantDecisionProblem G P ℓ) {d : Ω → 𝓨}
     (hd : IsEquivariantMap G d) (g : G) (θ : Θ) : risk ℓ P d (g • θ) = risk ℓ P d θ := by
   simp only [risk, hD.family g θ, (measurableEmbedding_const_smul g).lintegral_map, hd g,
@@ -152,7 +142,6 @@ theorem risk_smul (hD : IsInvariantDecisionProblem G P ℓ) {d : Ω → 𝓨}
 
 /-- **The risk of an equivariant rule is constant** when the group acts transitively on the
 parameter space. -/
-@[to_additive /-- **The risk of an equivariant rule is constant** under a transitive action. -/]
 theorem risk_eq_of_isPretransitive [MulAction.IsPretransitive G Θ]
     (hD : IsInvariantDecisionProblem G P ℓ) {d : Ω → 𝓨} (hd : IsEquivariantMap G d)
     (θ θ' : Θ) : risk ℓ P d θ = risk ℓ P d θ' := by
@@ -160,8 +149,6 @@ theorem risk_eq_of_isPretransitive [MulAction.IsPretransitive G Θ]
   exact hD.risk_smul hd g θ'
 
 /-- **The risk of a randomized equivariant rule is constant on parameter orbits.** -/
-@[to_additive
-/-- **The risk of a randomized equivariant rule is constant on parameter orbits.** -/]
 theorem kernelRisk_smul [MeasurableSpace 𝓨] [MeasurableConstSMul G 𝓨]
     (hD : IsInvariantDecisionProblem G P ℓ) {κ : Kernel Ω 𝓨} (hκ : IsEquivariantKernel G κ)
     (g : G) (θ : Θ) : kernelRisk ℓ P κ (g • θ) = kernelRisk ℓ P κ θ := by
@@ -180,22 +167,9 @@ section MRE
 
 variable [MulAction G 𝓨] [MeasurableSpace 𝓨]
 
-/-- A *minimum risk equivariant* (MRE) rule for an additive group. -/
-structure IsAddMRE (G : Type*) {Θ Ω 𝓨 : Type*} [AddGroup G] [MeasurableSpace Ω] [AddAction G Ω]
-    [AddAction G 𝓨] [MeasurableSpace 𝓨] (ℓ : Θ → 𝓨 → ℝ≥0∞) (P : Θ → Measure Ω) (d : Ω → 𝓨) :
-    Prop where
-  /-- An MRE rule is measurable. -/
-  measurable : Measurable d
-  /-- An MRE rule is equivariant. -/
-  equivariant : IsAddEquivariantMap G d
-  /-- An MRE rule has minimal risk among measurable equivariant rules. -/
-  risk_le : ∀ d' : Ω → 𝓨, Measurable d' → IsAddEquivariantMap G d' → ∀ θ,
-    risk ℓ P d θ ≤ risk ℓ P d' θ
-
 variable (G) in
 /-- A *minimum risk equivariant* (MRE) rule: a measurable equivariant rule whose risk is no larger,
 at every parameter, than that of any other measurable equivariant rule. -/
-@[to_additive existing IsAddMRE]
 structure IsMRE (ℓ : Θ → 𝓨 → ℝ≥0∞) (P : Θ → Measure Ω) (d : Ω → 𝓨) : Prop where
   /-- An MRE rule is measurable. -/
   measurable : Measurable d
@@ -216,7 +190,6 @@ variable [MulAction G 𝓨] {P : Θ → Measure Ω} {ℓ : Θ → 𝓨 → ℝ�
 /-- **Lifting to the group.** For a base point `θ₀`, the problem with parameter space `G` (acting on
 itself by left multiplication), family `g ↦ P (g • θ₀)` and loss `(g, a) ↦ ℓ (g • θ₀) a` is again
 an invariant decision problem. -/
-@[to_additive /-- **Lifting to the group**, additive version. -/]
 theorem IsInvariantDecisionProblem.comp_smul_const (hD : IsInvariantDecisionProblem G P ℓ)
     (θ₀ : Θ) :
     IsInvariantDecisionProblem G (fun g : G ↦ P (g • θ₀)) (fun g a ↦ ℓ (g • θ₀) a) where
@@ -225,8 +198,6 @@ theorem IsInvariantDecisionProblem.comp_smul_const (hD : IsInvariantDecisionProb
 
 /-- If the group acts transitively on the parameter space, a rule is MRE for the original problem
 exactly when it is MRE for the problem lifted to the group. -/
-@[to_additive isAddMRE_comp_vadd_const_iff
-/-- A rule is MRE exactly when it is MRE for the problem lifted to the group. -/]
 theorem isMRE_comp_smul_const_iff [MeasurableSpace 𝓨] [MulAction.IsPretransitive G Θ] (θ₀ : Θ)
     {d : Ω → 𝓨} :
     IsMRE G (fun g a ↦ ℓ (g • θ₀) a) (fun g : G ↦ P (g • θ₀)) d ↔ IsMRE G ℓ P d :=
@@ -250,8 +221,6 @@ omit [MeasurableSpace Ω] in
 multiplier `χ` with `χ g ≠ 0` and `χ g ≠ ∞` (Eaton's density rule: `p (g • θ) (g • x) * χ g =
 p θ x`). If `θ̂ x` is the unique maximizer of the likelihood `θ ↦ p θ x` for every `x`, then
 `θ̂ (g • x) = g • θ̂ x`. -/
-@[to_additive isAddEquivariantMap_of_isMLE
-/-- **The maximum likelihood estimator is equivariant**, additive version. -/]
 theorem isEquivariantMap_of_isMLE {p : Θ → Ω → ℝ≥0∞} {χ : G → ℝ≥0∞}
     (hχ₀ : ∀ g, χ g ≠ 0) (hχ : ∀ g, χ g ≠ ∞)
     (hp : ∀ (g : G) (θ : Θ) (x : Ω), p (g • θ) (g • x) * χ g = p θ x) {θhat : Ω → Θ}

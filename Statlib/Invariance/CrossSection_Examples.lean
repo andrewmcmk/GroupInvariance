@@ -11,8 +11,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 /-!
 # Examples of cross-sections
 
-**Location.** `ℝ` acts freely on `ℝⁿ⁺¹` by translation, with global cross-section the vectors
-whose first coordinate is `0`: every `x` is uniquely `x₀ + (0, x₁ - x₀, …, xₙ - x₀)`. Hence:
+**Location.** The translation group `Multiplicative ℝ` acts freely on `ℝⁿ⁺¹`
+(`ofAdd c • x = c +ᵥ x`), with global cross-section the vectors whose first coordinate is `0`:
+every `x` is uniquely `x₀ + (0, x₁ - x₀, …, xₙ - x₀)`. Hence:
 * the residuals `x - x₀ 𝟙` form a maximal invariant;
 * (Lehmann–Casella, Section 3.1) every translation-equivariant estimator `d` satisfies
   `d x = x₀ + d (x - x₀ 𝟙)`, and conversely, for any function `a` of the residuals,
@@ -22,7 +23,7 @@ whose first coordinate is `0`: every `x` is uniquely `x₀ + (0, x₁ - x₀, �
 
 @[expose] public noncomputable section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory Multiplicative
 
 namespace ProbabilityTheory.CrossSectionExamples
 
@@ -55,44 +56,56 @@ def firstResidualsEquiv : ℝ × (Fin n → ℝ) ≃ᵐ (Fin (n + 1) → ℝ) wh
   measurable_toFun := measurable_ofFirstAndResiduals
   measurable_invFun := measurable_toFirstAndResiduals
 
-/-- **The location cross-section.** Translation of `ℝⁿ⁺¹` is free, with global cross-section
-`{x : x₀ = 0}`. -/
-def translationCrossSection : AddCrossSectionEquiv ℝ (Fin n → ℝ) (Fin (n + 1) → ℝ) where
-  equiv := firstResidualsEquiv
-  equiv_add g h y := by
+/-- **The location cross-section.** The translation group `Multiplicative ℝ` acts freely on
+`ℝⁿ⁺¹`, with global cross-section `{x : x₀ = 0}`. -/
+def translationCrossSection :
+    CrossSectionEquiv (Multiplicative ℝ) (Fin n → ℝ) (Fin (n + 1) → ℝ) where
+  equiv := (MeasurableEquiv.multiplicative.symm.prodCongr (MeasurableEquiv.refl _)).trans
+    firstResidualsEquiv
+  equiv_mul g h y := by
     funext i
-    simp only [firstResidualsEquiv, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk, ofFirstAndResiduals,
-      Pi.vadd_apply, vadd_eq_add]
-    ring
+    change toAdd (g * h) + (Fin.cons (0 : ℝ) y : Fin (n + 1) → ℝ) i =
+      toAdd g + (toAdd h + (Fin.cons (0 : ℝ) y : Fin (n + 1) → ℝ) i)
+    rw [toAdd_mul, add_assoc]
+
+theorem translationCrossSection_equiv_apply (p : Multiplicative ℝ × (Fin n → ℝ)) :
+    translationCrossSection.equiv p = ofFirstAndResiduals (p.1.toAdd, p.2) := rfl
+
+theorem translationCrossSection_equiv_symm_apply (x : Fin (n + 1) → ℝ) :
+    translationCrossSection.equiv.symm x = (ofAdd (x 0), fun i ↦ x i.succ - x 0) := rfl
 
 @[simp] theorem translationCrossSection_groupPart (x : Fin (n + 1) → ℝ) :
-    translationCrossSection.groupPart x = x 0 := rfl
+    translationCrossSection.groupPart x = ofAdd (x 0) := rfl
+
+@[simp] theorem translationCrossSection_basePart (x : Fin (n + 1) → ℝ) :
+    translationCrossSection.basePart x = fun i ↦ x i.succ - x 0 := rfl
 
 /-- The point of the cross-section in the orbit of `x` is the vector of residuals `x - x₀ 𝟙`. -/
 theorem translationCrossSection_sec_basePart (x : Fin (n + 1) → ℝ) :
     translationCrossSection.sec (translationCrossSection.basePart x) = fun i ↦ x i - x 0 := by
   funext i
   refine Fin.cases ?_ (fun j ↦ ?_) i <;>
-    simp [AddCrossSectionEquiv.sec, AddCrossSectionEquiv.basePart, translationCrossSection,
-      firstResidualsEquiv, ofFirstAndResiduals, toFirstAndResiduals]
+    simp [CrossSectionEquiv.sec, translationCrossSection_equiv_apply, ofFirstAndResiduals]
 
 /-- The base coordinate `(x₁ - x₀, …, xₙ - x₀)` is a maximal invariant for translation. -/
-example : IsAddMaximalInvariant ℝ (translationCrossSection (n := n)).basePart :=
-  translationCrossSection.isAddMaximalInvariant_basePart
+example : IsMaximalInvariant (Multiplicative ℝ) (translationCrossSection (n := n)).basePart :=
+  translationCrossSection.isMaximalInvariant_basePart
 
 /-- **Lehmann–Casella, Section 3.1.** A translation-equivariant estimator `d` of a location
 parameter satisfies `d x = x₀ + d (x - x₀ 𝟙)`: it is determined by its values on the residuals. -/
-theorem eq_add_apply_sub_of_isAddEquivariantMap {d : (Fin (n + 1) → ℝ) → ℝ}
-    (hd : IsAddEquivariantMap ℝ d) (x : Fin (n + 1) → ℝ) : d x = x 0 + d (fun i ↦ x i - x 0) := by
-  have h := translationCrossSection.eq_groupPart_vadd hd x
-  rwa [translationCrossSection_groupPart, translationCrossSection_sec_basePart, vadd_eq_add] at h
+theorem eq_add_apply_sub_of_isEquivariantMap {d : (Fin (n + 1) → ℝ) → ℝ}
+    (hd : IsEquivariantMap (Multiplicative ℝ) d) (x : Fin (n + 1) → ℝ) :
+    d x = x 0 + d (fun i ↦ x i - x 0) := by
+  have h := translationCrossSection.eq_groupPart_smul hd x
+  rwa [translationCrossSection_groupPart, translationCrossSection_sec_basePart, ofAdd_smul,
+    vadd_eq_add] at h
 
 /-- Conversely, `x ↦ x₀ + a (x - x₀ 𝟙)` is translation equivariant for every function `a` of the
 residuals. -/
 example (a : (Fin n → ℝ) → ℝ) :
-    IsAddEquivariantMap ℝ
+    IsEquivariantMap (Multiplicative ℝ)
       (fun x : Fin (n + 1) → ℝ ↦
-        translationCrossSection.groupPart x +ᵥ a (translationCrossSection.basePart x)) :=
-  translationCrossSection.isAddEquivariantMap_groupPart_vadd a
+        translationCrossSection.groupPart x • a (translationCrossSection.basePart x)) :=
+  translationCrossSection.isEquivariantMap_groupPart_smul a
 
 end ProbabilityTheory.CrossSectionExamples

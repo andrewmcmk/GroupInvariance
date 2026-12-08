@@ -11,15 +11,16 @@ public import Statlib.Invariance.CrossSection_Examples
 /-!
 # Examples: Bruhat functions and conditional laws within orbits
 
-**Translations of `ℝⁿ⁺¹`.** The real line acts on `ℝⁿ⁺¹` by `c +ᵥ x = x + c 𝟙`. The function
-`x ↦ 1[0 ≤ x₀ ≤ 1]` is a Bruhat function for Lebesgue measure (`isAddBruhatFunction_Icc`): along
-each orbit, exactly a unit length of translates has first coordinate in `[0, 1]`. Lebesgue
-measure is translation invariant, so for **every** integrable density `f` (no invariance
-assumed), the conditional distribution of `X ∼ f` given its orbit (equivalently, given the
-residuals `xᵢ - x₀`) is `addOrbitLaw volume f x`: the law of `x + G 𝟙`, where `G` has density
-proportional to `g ↦ f (x + g 𝟙)` (`condDistrib_ae_eq_translation`). This is the
-"conditional distribution of the location given the configuration" behind the Pitman estimator,
-whose value is the mean of `x₀ + G` (`AddCrossSectionEquiv.pitman_eq_posterior_mean`).
+**Translations of `ℝⁿ⁺¹`.** The translation group `Multiplicative ℝ` acts on `ℝⁿ⁺¹` by
+`ofAdd c • x = x + c 𝟙`. The function `x ↦ 1[0 ≤ x₀ ≤ 1]` is a Bruhat function for its Haar
+measure `translationHaar` (`isBruhatFunction_Icc`): along each orbit, exactly a unit length of
+translates has first coordinate in `[0, 1]`. Lebesgue measure is translation invariant, so for
+**every** integrable density `f` (no invariance assumed), the conditional distribution of `X ∼ f`
+given its orbit (equivalently, given the residuals `xᵢ - x₀`) is `orbitLaw translationHaar f x`:
+the law of `x + G 𝟙`, where `G` has density proportional to `g ↦ f (x + g 𝟙)`
+(`condDistrib_ae_eq_translation`). This is the "conditional distribution of the location given
+the configuration" behind the Pitman estimator, whose value is the mean of `x₀ + G`
+(`CrossSectionEquiv.pitman_eq_posterior_mean`).
 
 **Compact groups.** For an invariant density the conditional law within an orbit is the uniform
 distribution on the orbit (`orbitLaw_haarProb_eq_orbitKernel`), so the general theory reduces to
@@ -28,7 +29,7 @@ the compact orbit decomposition.
 
 @[expose] public noncomputable section
 
-open MeasureTheory MeasureTheory.Measure Set
+open MeasureTheory MeasureTheory.Measure Set Multiplicative
 open scoped ENNReal Pointwise
 
 namespace ProbabilityTheory.BruhatFunctionExamples
@@ -42,44 +43,45 @@ section Translation
 variable {n : ℕ}
 
 /-- `x ↦ 1[0 ≤ x₀ ≤ 1]` is a Bruhat function for Lebesgue measure on the translation group. -/
-theorem isAddBruhatFunction_Icc :
-    IsAddBruhatFunction (volume : Measure ℝ)
+theorem isBruhatFunction_Icc :
+    IsBruhatFunction translationHaar
       (fun x : Fin (n + 1) → ℝ ↦ (Icc (-1 : ℝ) 0).indicator 1 (-x 0)) := by
-  have h := (translationCrossSection (n := n)).isAddBruhatFunction (ρ := (volume : Measure ℝ))
-    (k := fun g ↦ (Icc (-1 : ℝ) 0).indicator 1 (-g))
-    ((measurable_one.indicator measurableSet_Icc).comp measurable_neg) (by
-      simp only [neg_neg]
+  have h := (translationCrossSection (n := n)).isBruhatFunction (ρ := translationHaar)
+    (k := fun g ↦ (Icc (-1 : ℝ) 0).indicator 1 (-g.toAdd))
+    ((measurable_one.indicator measurableSet_Icc).comp measurable_toAdd.neg) (by
+      simp only [lintegral_translationHaar, toAdd_inv, toAdd_ofAdd, neg_neg]
       rw [lintegral_indicator_one measurableSet_Icc, Real.volume_Icc]
       norm_num)
   simpa using h
 
 /-- Lebesgue measure on `ℝⁿ⁺¹` is translation invariant. -/
-theorem isAddRelInvariant_volume :
-    IsAddRelInvariant (G := ℝ) (volume : Measure (Fin (n + 1) → ℝ)) (fun _ ↦ 1) := by
+theorem isRelInvariant_volume :
+    IsRelInvariant (G := Multiplicative ℝ) (volume : Measure (Fin (n + 1) → ℝ)) (fun _ ↦ 1) := by
   intro c s
-  have : c +ᵥ s = (fun x ↦ (fun _ ↦ -c) + x) ⁻¹' s := by
+  have : c • s = (fun x ↦ (fun _ ↦ -c.toAdd) + x) ⁻¹' s := by
     ext x
-    simp only [Set.mem_vadd_set_iff_neg_vadd_mem, mem_preimage]
+    simp only [Set.mem_smul_set_iff_inv_smul_mem, mem_preimage]
     rfl
   rw [this, measure_preimage_add, one_mul]
 
-theorem isAddRightRelInvariant_volume :
-    IsAddRightRelInvariant ((volume : Measure ℝ).withDensity fun _ ↦ 1) := by
-  rw [show (fun _ : ℝ ↦ (1 : ℝ≥0∞)) = 1 from rfl, withDensity_one]
-  exact isAddRightRelInvariant_of_isAddRightInvariant volume
+theorem isRightRelInvariant_translationHaar :
+    IsRightRelInvariant (translationHaar.withDensity fun _ ↦ 1) := by
+  rw [show (fun _ : Multiplicative ℝ ↦ (1 : ℝ≥0∞)) = 1 from rfl, withDensity_one]
+  exact isRightRelInvariant_of_isMulRightInvariant translationHaar
 
 /-- **The conditional distribution of a translation family given its orbit.** For any density
 `f` on `ℝⁿ⁺¹` with finite integral, the conditional distribution of `X ∼ f` given the orbit
 `X + ℝ 𝟙` is the law of `x + G 𝟙` with `G` of density proportional to `f (x + g 𝟙)`. -/
 theorem condDistrib_ae_eq_translation {f : (Fin (n + 1) → ℝ) → ℝ≥0∞}
     (hf : Measurable f) [IsFiniteMeasure (volume.withDensity f)] :
-    condDistrib id (Quotient.mk'' : _ → AddAction.orbitRel.Quotient ℝ (Fin (n + 1) → ℝ))
+    condDistrib id
+        (Quotient.mk'' : _ → MulAction.orbitRel.Quotient (Multiplicative ℝ) (Fin (n + 1) → ℝ))
         (volume.withDensity f)
       =ᵐ[(volume.withDensity f).map Quotient.mk'']
-        addOrbitSpaceLaw ((volume : Measure ℝ).withDensity fun _ ↦ 1)
-          isAddRightRelInvariant_volume hf :=
-  isAddBruhatFunction_Icc.condDistrib_ae_eq_addOrbitSpaceLaw isAddRelInvariant_volume
-    measurable_const isAddRightRelInvariant_volume hf
+        orbitSpaceLaw (translationHaar.withDensity fun _ ↦ 1)
+          isRightRelInvariant_translationHaar hf :=
+  isBruhatFunction_Icc.condDistrib_ae_eq_orbitSpaceLaw isRelInvariant_volume
+    measurable_const isRightRelInvariant_translationHaar hf
 
 end Translation
 

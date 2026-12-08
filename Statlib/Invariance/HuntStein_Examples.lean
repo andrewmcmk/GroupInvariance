@@ -14,16 +14,16 @@ public import Statlib.Invariance.Amenability_Examples
 **Testing the shape of a location family.** Observe `X = ξ 𝟙 + ε ∈ ℝⁿ` where the location `ξ ∈ ℝ`
 is an unknown nuisance parameter and the noise `ε` has one of the shapes `Q i`, `i ∈ ι` (for
 example normal against Cauchy noise). The parameter is the pair `(i, ξ)`, and translating the data
-by `c 𝟙` translates `ξ` by `c` (`isAddEquivariantFamily_shapeLocFamily`). For a hypothesis
-`i ∈ H` against an alternative `i ∈ K` about the shape alone, both are invariant. Since the
-uniform distributions on growing intervals are asymptotically invariant
-(`AmenabilityExamples.isAddAsympRightInvariant_cond_Icc`), the Hunt–Stein theorem applies: **every
-test can be replaced by an almost translation invariant test with no larger size and no smaller
-minimum power** (`exists_isAddAlmostInvariant_shapeLocFamily`). Since Lebesgue measure on `ℝ` is
-translation invariant, the replacement can even be taken exactly invariant
-(`exists_isAddInvariantStatistic_shapeLocFamily`). So a maximin test can be sought among
-translation invariant tests, which depend on the data only through the maximal invariant
-`(x₂ - x₁, …, xₙ - x₁)`. This is the setting of Lehmann and Romano, §6.3 and §8.5.
+by `c 𝟙` (the action of `ofAdd c` in the translation group `Multiplicative ℝ`) translates `ξ` by
+`c` (`isEquivariantFamily_shapeLocFamily`). For a hypothesis `i ∈ H` against an alternative
+`i ∈ K` about the shape alone, both are invariant. Since the uniform distributions on growing
+intervals are asymptotically invariant (`AmenabilityExamples.isAsympRightInvariant_cond_Icc`), the
+Hunt–Stein theorem applies: **every test can be replaced by an almost translation invariant test
+with no larger size and no smaller minimum power** (`exists_isAlmostInvariant_shapeLocFamily`).
+Since the translation group has the invariant measure `translationHaar`, the replacement can even
+be taken exactly invariant (`exists_isInvariantStatistic_shapeLocFamily`). So a maximin test can
+be sought among translation invariant tests, which depend on the data only through the maximal
+invariant `(x₂ - x₁, …, xₙ - x₁)`. This is the setting of Lehmann and Romano, §6.3 and §8.5.
 
 **Testing the shape of a location–scale family.** With both the location and the scale unknown,
 `X = a 𝟙 + b ε`, the same holds for the location–scale group, which is amenable through the Følner
@@ -53,23 +53,23 @@ variable {n : ℕ} {ι : Type*}
 /-- Parameters of a location model with unknown shape: a shape index `i` and a location `ξ`. -/
 def ShapeLocation (ι : Type*) := ι × ℝ
 
-/-- Translations act on the location only. -/
-instance : AddAction ℝ (ShapeLocation ι) where
-  vadd c p := (p.1, c + p.2)
-  zero_vadd p := Prod.ext rfl (zero_add p.2)
-  add_vadd c d p := Prod.ext rfl (add_assoc c d p.2)
+/-- The translation group acts on the location only. -/
+instance : MulAction (Multiplicative ℝ) (ShapeLocation ι) where
+  smul g p := (p.1, g.toAdd + p.2)
+  one_smul p := Prod.ext rfl (zero_add p.2)
+  mul_smul g h p := Prod.ext rfl (add_assoc g.toAdd h.toAdd p.2)
 
-theorem ShapeLocation.vadd_def (c : ℝ) (p : ShapeLocation ι) :
-    c +ᵥ p = ((p.1, c + p.2) : ι × ℝ) := rfl
+theorem ShapeLocation.smul_def (g : Multiplicative ℝ) (p : ShapeLocation ι) :
+    g • p = ((p.1, g.toAdd + p.2) : ι × ℝ) := rfl
 
 /-- The location family with shapes `Q i`: `(i, ξ) ↦` the law of `ε + ξ 𝟙` for `ε ∼ Q i`. -/
 def shapeLocFamily (Q : ι → Measure (Fin n → ℝ)) (p : ShapeLocation ι) : Measure (Fin n → ℝ) :=
-  (Q p.1).map (p.2 +ᵥ ·)
+  (Q p.1).map (Multiplicative.ofAdd p.2 • ·)
 
 /-- Translating the data translates the location parameter. -/
-theorem isAddEquivariantFamily_shapeLocFamily (Q : ι → Measure (Fin n → ℝ)) :
-    IsAddEquivariantFamily ℝ (shapeLocFamily Q) := fun c p ↦
-  isAddEquivariantFamily_addGroupFamily (Q p.1) c p.2
+theorem isEquivariantFamily_shapeLocFamily (Q : ι → Measure (Fin n → ℝ)) :
+    IsEquivariantFamily (Multiplicative ℝ) (shapeLocFamily Q) := fun g p ↦
+  isEquivariantFamily_groupFamily (Q p.1) g (.ofAdd p.2)
 
 instance (Q : ι → Measure (Fin n → ℝ)) [∀ i, IsProbabilityMeasure (Q i)] (p : ShapeLocation ι) :
     IsProbabilityMeasure (shapeLocFamily Q p) :=
@@ -78,48 +78,49 @@ instance (Q : ι → Measure (Fin n → ℝ)) [∀ i, IsProbabilityMeasure (Q i)
 /-- If every shape has a density, so does every member of the location family. -/
 theorem shapeLocFamily_absolutelyContinuous {Q : ι → Measure (Fin n → ℝ)}
     (hQ : ∀ i, Q i ≪ volume) (p : ShapeLocation ι) : shapeLocFamily Q p ≪ volume :=
-  ((hQ p.1).map (measurable_const_vadd _)).trans
+  ((hQ p.1).map (measurable_const_smul _)).trans
     (measurePreserving_add_left volume fun _ ↦ p.2).quasiMeasurePreserving.absolutelyContinuous
 
 /-- **Hunt–Stein for testing the shape of a location family.** For a hypothesis `H` and an
 alternative `K` about the shape, with the location unknown, every test `φ` can be replaced by an
 almost translation invariant test `ψ` with no larger size and no smaller minimum power. -/
-theorem exists_isAddAlmostInvariant_shapeLocFamily (Q : ι → Measure (Fin n → ℝ))
+theorem exists_isAlmostInvariant_shapeLocFamily (Q : ι → Measure (Fin n → ℝ))
     [∀ i, IsProbabilityMeasure (Q i)] (hQ : ∀ i, Q i ≪ volume) (H K : Set ι)
     {φ : (Fin n → ℝ) → ℝ≥0∞} (hφ : Measurable φ) (hφ1 : ∀ x, φ x ≤ 1) :
     ∃ ψ : (Fin n → ℝ) → ℝ≥0∞, Measurable ψ ∧ (∀ x, ψ x ≤ 1) ∧
-      IsAddAlmostInvariant ℝ (shapeLocFamily Q) ψ ∧
+      IsAlmostInvariant (Multiplicative ℝ) (shapeLocFamily Q) ψ ∧
       (⨆ p ∈ {p : ShapeLocation ι | p.1 ∈ H}, ∫⁻ x, ψ x ∂shapeLocFamily Q p) ≤
         (⨆ p ∈ {p : ShapeLocation ι | p.1 ∈ H}, ∫⁻ x, φ x ∂shapeLocFamily Q p) ∧
       (⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, φ x ∂shapeLocFamily Q p) ≤
         ⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, ψ x ∂shapeLocFamily Q p :=
-  exists_isAddAlmostInvariant_of_vadd_mem (isAddEquivariantFamily_shapeLocFamily Q) volume
-    (shapeLocFamily_absolutelyContinuous hQ) AmenabilityExamples.isAddAsympRightInvariant_cond_Icc
+  exists_isAlmostInvariant_of_smul_mem (isEquivariantFamily_shapeLocFamily Q) volume
+    (shapeLocFamily_absolutelyContinuous hQ) AmenabilityExamples.isAsympRightInvariant_cond_Icc
     hφ hφ1 (fun _ _ hp ↦ hp) (fun _ _ hp ↦ hp)
 
-/-- **An exactly translation invariant replacement.** Since Lebesgue measure on `ℝ` is translation
-invariant, the almost invariant test can be taken exactly invariant: `ψ (x + c 𝟙) = ψ x` for
-every `x` and `c`. So `ψ` is a function of the maximal invariant `(x₂ - x₁, …, xₙ - x₁)`. -/
-theorem exists_isAddInvariantStatistic_shapeLocFamily (Q : ι → Measure (Fin n → ℝ))
+/-- **An exactly translation invariant replacement.** Since the translation group has the
+invariant measure `translationHaar`, the almost invariant test can be taken exactly invariant:
+`ψ (x + c 𝟙) = ψ x` for every `x` and `c`. So `ψ` is a function of the maximal invariant
+`(x₂ - x₁, …, xₙ - x₁)`. -/
+theorem exists_isInvariantStatistic_shapeLocFamily (Q : ι → Measure (Fin n → ℝ))
     [∀ i, IsProbabilityMeasure (Q i)] (hQ : ∀ i, Q i ≪ volume) (H K : Set ι)
     {φ : (Fin n → ℝ) → ℝ≥0∞} (hφ : Measurable φ) (hφ1 : ∀ x, φ x ≤ 1) :
     ∃ ψ : (Fin n → ℝ) → ℝ≥0∞, Measurable ψ ∧ (∀ x, ψ x ≤ 1) ∧
-      IsAddInvariantStatistic ℝ ψ ∧
+      IsInvariantStatistic (Multiplicative ℝ) ψ ∧
       (⨆ p ∈ {p : ShapeLocation ι | p.1 ∈ H}, ∫⁻ x, ψ x ∂shapeLocFamily Q p) ≤
         (⨆ p ∈ {p : ShapeLocation ι | p.1 ∈ H}, ∫⁻ x, φ x ∂shapeLocFamily Q p) ∧
       (⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, φ x ∂shapeLocFamily Q p) ≤
         ⨅ p ∈ {p : ShapeLocation ι | p.1 ∈ K}, ∫⁻ x, ψ x ∂shapeLocFamily Q p :=
-  exists_isAddInvariantStatistic_of_vadd_mem volume (isAddEquivariantFamily_shapeLocFamily Q)
+  exists_isInvariantStatistic_of_smul_mem translationHaar (isEquivariantFamily_shapeLocFamily Q)
     volume (shapeLocFamily_absolutelyContinuous hQ)
-    AmenabilityExamples.isAddAsympRightInvariant_cond_Icc hφ hφ1 (fun _ _ hp ↦ hp)
+    AmenabilityExamples.isAsympRightInvariant_cond_Icc hφ hφ1 (fun _ _ hp ↦ hp)
     (fun _ _ hp ↦ hp)
 
 /-- An almost invariant test is unchanged by a common shift of all observations, for almost every
 sample under every member of the family. -/
 example {Q : ι → Measure (Fin n → ℝ)} {ψ : (Fin n → ℝ) → ℝ≥0∞}
-    (hψ : IsAddAlmostInvariant ℝ (shapeLocFamily Q) ψ) (c : ℝ) (p : ShapeLocation ι) :
-    ∀ᵐ x ∂shapeLocFamily Q p, ψ (fun j ↦ c + x j) = ψ x :=
-  hψ c p
+    (hψ : IsAlmostInvariant (Multiplicative ℝ) (shapeLocFamily Q) ψ) (c : ℝ)
+    (p : ShapeLocation ι) : ∀ᵐ x ∂shapeLocFamily Q p, ψ (fun j ↦ c + x j) = ψ x :=
+  hψ (.ofAdd c) p
 
 end ShapeLocation
 

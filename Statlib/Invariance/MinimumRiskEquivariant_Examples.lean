@@ -19,8 +19,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 ## A location parameter
 
 One observation `X` with density `f (x - θ)`, `θ ∈ ℝ`, and an invariant loss `ℓ θ a = L (a - θ)`.
-Here `ℝ` acts on itself freely with the trivial cross-section `{0}`, Lebesgue measure integrates
-along the single orbit, and the conditional risk of the action `b` is `∫ L (b + g) f g dg`, the risk
+Here the translation group `Multiplicative ℝ` acts on `ℝ` freely with the trivial cross-section
+`{0}`, Lebesgue measure integrates along the single orbit (with group measure `translationHaar`),
+and the conditional risk of the action `b` is `∫ L (b + g) f g dg`, the risk
 of the estimator `X + b` under `θ = 0`. Hence (Lehmann–Casella, Section 3.1):
 
 **If `a` minimizes `b ↦ ∫ L (b + g) f g dg`, then `X + a` is minimum risk equivariant.**
@@ -58,48 +59,52 @@ open scoped ENNReal
 
 namespace ProbabilityTheory.MinimumRiskEquivariantExamples
 
-/-- The trivial cross-section of `ℝ` acting on itself by translation: `(g, ()) ↦ g`. -/
-def realCrossSection : AddCrossSectionEquiv ℝ Unit ℝ where
-  equiv := MeasurableEquiv.prodPUnit
-  equiv_add _ _ _ := rfl
+open Multiplicative
+
+/-- The trivial cross-section of the translation group acting on `ℝ`: `(g, ()) ↦ toAdd g`. -/
+def realCrossSection : CrossSectionEquiv (Multiplicative ℝ) Unit ℝ where
+  equiv := MeasurableEquiv.prodPUnit.trans MeasurableEquiv.multiplicative.symm
+  equiv_mul _ _ _ := rfl
 
 @[simp] theorem realCrossSection_sec (y : Unit) : realCrossSection.sec y = 0 := rfl
 
-@[simp] theorem realCrossSection_groupPart (x : ℝ) : realCrossSection.groupPart x = x := rfl
+@[simp] theorem realCrossSection_groupPart (x : ℝ) : realCrossSection.groupPart x = ofAdd x := rfl
 
 /-- A loss of the form `L (a - θ)` is translation invariant. -/
-theorem isAddInvariantLoss_sub (L : ℝ → ℝ≥0∞) :
-    IsAddInvariantLoss ℝ (fun θ a : ℝ ↦ L (a - θ)) := fun g θ a ↦ by
-  simp only [vadd_eq_add, add_sub_add_left_eq_sub]
+theorem isInvariantLoss_sub (L : ℝ → ℝ≥0∞) :
+    IsInvariantLoss (Multiplicative ℝ) (fun (θ : Multiplicative ℝ) (a : ℝ) ↦ L (a - θ.toAdd)) :=
+  fun g θ a ↦ by simp only [smul_eq_mul, toAdd_mul, ← toAdd_vadd, vadd_eq_add,
+    add_sub_add_left_eq_sub]
 
 /-- The conditional risk of the action `b` is `∫ L (b + g) f g dg`. -/
-theorem addCondRisk_eq (L : ℝ → ℝ≥0∞) (f : ℝ → ℝ≥0∞) (b : ℝ) :
-    addCondRisk realCrossSection volume (fun _ ↦ 1) f (fun θ a : ℝ ↦ L (a - θ)) () b =
-      ∫⁻ g, L (b + g) * f g := by
-  simp [addCondRisk, vadd_eq_add, sub_neg_eq_add]
+theorem condRisk_eq (L : ℝ → ℝ≥0∞) (f : ℝ → ℝ≥0∞) (b : ℝ) :
+    condRisk realCrossSection translationHaar (fun _ ↦ 1) f
+      (fun (θ : Multiplicative ℝ) (a : ℝ) ↦ L (a - θ.toAdd)) () b = ∫⁻ g, L (b + g) * f g := by
+  simp [condRisk, lintegral_translationHaar, sub_neg_eq_add]
 
 /-- **MRE estimation of a location parameter from one observation** (Lehmann–Casella, Section
 3.1). If `a` minimizes `b ↦ ∫ L (b + g) f g dg`, then `X + a` is minimum risk equivariant for the
 location family with density `f (x - θ)` and loss `L (a - θ)`. -/
-theorem isAddMRE_add_const {L : ℝ → ℝ≥0∞} (hL : Measurable L) {f : ℝ → ℝ≥0∞} (hf : Measurable f)
+theorem isMRE_add_const {L : ℝ → ℝ≥0∞} (hL : Measurable L) {f : ℝ → ℝ≥0∞} (hf : Measurable f)
     {a : ℝ} (ha : ∀ b, ∫⁻ g, L (a + g) * f g ≤ ∫⁻ g, L (b + g) * f g) :
-    IsAddMRE ℝ (fun θ a : ℝ ↦ L (a - θ)) (addGroupFamily ((volume : Measure ℝ).withDensity f))
-      (fun x ↦ x + a) := by
-  refine isAddMRE_of_ae_addCondRisk_le (e := realCrossSection)
-    RelativeInvarianceExamples.hasAddOrbitIntegral_volume_real hf
-    (isAddInvariantLoss_sub L) (by simpa using hL) (by fun_prop) (fun g x ↦ ?_)
+    IsMRE (Multiplicative ℝ) (fun (θ : Multiplicative ℝ) (a : ℝ) ↦ L (a - θ.toAdd))
+      (groupFamily ((volume : Measure ℝ).withDensity f)) (fun x ↦ x + a) := by
+  refine isMRE_of_ae_condRisk_le (e := realCrossSection)
+    RelativeInvarianceExamples.hasOrbitIntegral_volume_real hf
+    (isInvariantLoss_sub L) (by simpa using hL) (by fun_prop) (fun g x ↦ ?_)
     (Filter.Eventually.of_forall fun y b ↦ ?_)
-  · simp only [vadd_eq_add]; ring
+  · simp only [← toAdd_vadd, vadd_eq_add]; ring
   · obtain rfl : y = () := rfl
-    simpa [addCondRisk_eq] using ha b
+    simpa [condRisk_eq] using ha b
 
 /-- The generalized posterior risk for the Lebesgue prior is the conditional risk recentred at the
 observation (here `Δ = 1` and `χ = 1`). -/
 example {L : ℝ → ℝ≥0∞} {f : ℝ → ℝ≥0∞} (x b : ℝ) :
-    addGenPosteriorRisk (volume : Measure ℝ) (fun _ ↦ 1) f (fun θ a : ℝ ↦ L (a - θ)) x b =
-      addModularCharacterFun x * (1 * addCondRisk realCrossSection volume (fun _ ↦ 1) f
-        (fun θ a : ℝ ↦ L (a - θ)) () (-x +ᵥ b)) := by
-  simpa using addGenPosteriorRisk_eq (e := realCrossSection) (isAddInvariantLoss_sub L)
+    genPosteriorRisk translationHaar (fun _ ↦ 1) f
+        (fun (θ : Multiplicative ℝ) (a : ℝ) ↦ L (a - θ.toAdd)) x b =
+      modularCharacterFun (ofAdd x) * (1 * condRisk realCrossSection translationHaar (fun _ ↦ 1) f
+        (fun (θ : Multiplicative ℝ) (a : ℝ) ↦ L (a - θ.toAdd)) () ((ofAdd x)⁻¹ • b)) := by
+  simpa using genPosteriorRisk_eq (e := realCrossSection) (isInvariantLoss_sub L)
     (fun _ _ ↦ (one_mul 1).symm) (fun _ ↦ ENNReal.one_ne_top) x b
 
 end ProbabilityTheory.MinimumRiskEquivariantExamples

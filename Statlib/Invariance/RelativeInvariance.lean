@@ -8,6 +8,7 @@ module
 public import Statlib.Invariance.TransformationFamilies
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Relatively invariant measures and Haar measure
@@ -32,6 +33,7 @@ The second part sets up the Haar measure facts used later:
 
 * `IsRelInvariant μ χ`: `μ (g • s) = χ g * μ s` for all `g` and `s`.
 * `haarProb G`: the Haar probability measure of a compact group.
+* `translationHaar`: Lebesgue measure on the translation group `Multiplicative ℝ`.
 * `HasOrbitIntegral ρ χ μ τ s T`: `∫⁻ f dμ = ∫⁻ y, ∫⁻ g, f (g • s y) * χ g ∂ρ ∂τ`.
 
 ## Main statements
@@ -44,13 +46,19 @@ The second part sets up the Haar measure facts used later:
 * `modularCharacterFun_eq_one_of_isMulRightInvariant`: a group with a right invariant Haar measure
   is unimodular; in particular abelian groups (`modularCharacterFun_eq_one_of_commGroup`) and
   compact groups (`isMulRightInvariant_haarProb`, `modularCharacterFun_eq_one_of_compactSpace`).
+* `lintegral_translationHaar`, `integral_translationHaar`, `setLIntegral_translationHaar`:
+  integrals against `translationHaar` are Lebesgue integrals over `ℝ`; `translationHaar` is a
+  left and right invariant Haar measure.
 * `HasOrbitIntegral.map_withDensity`: the law of the base point under a density.
 
 ## Implementation notes
 
 The multiplier is an unbundled function `G → ℝ≥0∞` rather than a monoid homomorphism: the
-homomorphism property is a consequence (`IsRelInvariant.map_mul`), and an unbundled function
-keeps the definitions compatible with `to_additive`.
+homomorphism property is a consequence (`IsRelInvariant.map_mul`), so it need not be assumed.
+
+All groups are multiplicative. Translations of the real line are the group `Multiplicative ℝ`,
+acting through `Multiplicative.mulAction` (`ofAdd c • x = c +ᵥ x`); its Haar measure is
+`translationHaar`, the image of Lebesgue measure under `Multiplicative.ofAdd`.
 
 Mathlib's modular function `modularCharacterFun` satisfies `map (· * g) μ = Δ g • μ` for a left
 Haar measure `μ`, that is `μ (A * g⁻¹) = Δ g * μ A`. This is the *inverse* of the modular
@@ -78,25 +86,18 @@ variable {G X : Type*} [Group G] [MulAction G X] [MeasurableSpace X]
 
 /-- A measure `μ` on a `G`-space is *relatively invariant* with *multiplier* `χ` if
 `μ (g • s) = χ g * μ s` for every `g : G` and every set `s`. -/
-@[to_additive IsAddRelInvariant
-/-- A measure `μ` on an additive `G`-space is *relatively invariant* with *multiplier* `χ` if
-`μ (g +ᵥ s) = χ g * μ s` for every `g : G` and every set `s`. -/]
 def IsRelInvariant (μ : Measure X) (χ : G → ℝ≥0∞) : Prop :=
   ∀ (g : G) (s : Set X), μ (g • s) = χ g * μ s
 
 variable {μ : Measure X} {χ : G → ℝ≥0∞}
 
 /-- Relative invariance with multiplier `1` is invariance. -/
-@[to_additive isAddRelInvariant_one_iff
-/-- Relative invariance with multiplier `1` is invariance. -/]
 theorem isRelInvariant_one_iff [MeasurableConstSMul G X] :
     IsRelInvariant μ (1 : G → ℝ≥0∞) ↔ SMulInvariantMeasure G X μ := by
   refine Iff.trans ?_ ((smulInvariantMeasure_tfae G μ).out 1 5).symm
   simp [IsRelInvariant]
 
 /-- The image of a relatively invariant measure under `x ↦ g • x` is a multiple of it. -/
-@[to_additive /-- The image of a relatively invariant measure under `x ↦ g +ᵥ x` is a multiple of
-it. -/]
 theorem IsRelInvariant.map_smul [MeasurableConstSMul G X] (hμ : IsRelInvariant μ χ) (g : G) :
     μ.map (fun x ↦ g • x) = χ g⁻¹ • μ := by
   ext s hs
@@ -104,8 +105,6 @@ theorem IsRelInvariant.map_smul [MeasurableConstSMul G X] (hμ : IsRelInvariant 
 
 /-- Change of variables for a relatively invariant measure:
 `∫⁻ f (g • x) ∂μ = χ g⁻¹ * ∫⁻ f ∂μ`. -/
-@[to_additive /-- Change of variables for a relatively invariant measure:
-`∫⁻ f (g +ᵥ x) ∂μ = χ (-g) * ∫⁻ f ∂μ`. -/]
 theorem IsRelInvariant.lintegral_comp_smul [MeasurableConstSMul G X] (hμ : IsRelInvariant μ χ)
     (g : G) {f : X → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, f (g • x) ∂μ = χ g⁻¹ * ∫⁻ x, f x ∂μ := by
@@ -114,8 +113,6 @@ theorem IsRelInvariant.lintegral_comp_smul [MeasurableConstSMul G X] (hμ : IsRe
 
 /-- Conversely, a measure whose images under `x ↦ g • x` are the multiples `χ g⁻¹ • μ` is
 relatively invariant with multiplier `χ`. -/
-@[to_additive isAddRelInvariant_of_map_vadd
-/-- A measure whose translates are the multiples `χ (-g) • μ` is relatively invariant. -/]
 theorem isRelInvariant_of_map_smul [MeasurableConstSMul G X]
     (h : ∀ g : G, μ.map (fun x ↦ g • x) = χ g⁻¹ • μ) : IsRelInvariant μ χ := fun g s ↦ by
   have h' := congrArg (fun ν : Measure X ↦ ν s) (h g⁻¹)
@@ -124,7 +121,6 @@ theorem isRelInvariant_of_map_smul [MeasurableConstSMul G X]
 
 /-- **Densities of transformed measures.** If `μ` is relatively invariant with multiplier `χ`,
 then the image of `μ.withDensity f` under `x ↦ g • x` has density `z ↦ χ g⁻¹ * f (g⁻¹ • z)`. -/
-@[to_additive /-- Densities of translated measures. -/]
 theorem IsRelInvariant.map_smul_withDensity [MeasurableConstSMul G X] (hμ : IsRelInvariant μ χ)
     {f : X → ℝ≥0∞} (hf : Measurable f) (g : G) :
     (μ.withDensity f).map (fun x ↦ g • x) = μ.withDensity fun z ↦ χ g⁻¹ * f (g⁻¹ • z) := by
@@ -140,8 +136,6 @@ theorem IsRelInvariant.map_smul_withDensity [MeasurableConstSMul G X] (hμ : IsR
 
 /-- For a non-degenerate relatively invariant measure, `χ g * χ g⁻¹ = 1`. In particular every
 `χ g` is positive and finite. -/
-@[to_additive IsAddRelInvariant.mul_neg_eq_one
-/-- For a non-degenerate relatively invariant measure, `χ g * χ (-g) = 1`. -/]
 theorem IsRelInvariant.mul_inv_eq_one (hμ : IsRelInvariant μ χ) {s : Set X} (hs₀ : μ s ≠ 0)
     (hs : μ s ≠ ∞) (g : G) : χ g * χ g⁻¹ = 1 := by
   have h : χ g * χ g⁻¹ * μ s = 1 * μ s := by
@@ -149,8 +143,6 @@ theorem IsRelInvariant.mul_inv_eq_one (hμ : IsRelInvariant μ χ) {s : Set X} (
   exact (ENNReal.mul_left_inj hs₀ hs).1 h
 
 /-- The multiplier of a non-degenerate relatively invariant measure is multiplicative. -/
-@[to_additive /-- The multiplier of a non-degenerate relatively invariant measure satisfies
-`χ (g + h) = χ g * χ h`. -/]
 theorem IsRelInvariant.map_mul (hμ : IsRelInvariant μ χ) {s : Set X} (hs₀ : μ s ≠ 0)
     (hs : μ s ≠ ∞) (g h : G) : χ (g * h) = χ g * χ h := by
   have h' : χ (g * h) * μ s = χ g * χ h * μ s := by
@@ -161,8 +153,6 @@ theorem IsRelInvariant.map_mul (hμ : IsRelInvariant μ χ) {s : Set X} (hs₀ :
 `p θ` be densities with respect to `μ` that transform by the multiplier:
 `p (g • θ) (g • x) * χ g = p θ x`. Then `θ ↦ μ.withDensity (p θ)` is a group transformation
 family. -/
-@[to_additive IsAddRelInvariant.isAddEquivariantFamily_withDensity
-/-- **Eaton's density rule**, additive version. -/]
 theorem IsRelInvariant.isEquivariantFamily_withDensity [MeasurableConstSMul G X] {Θ : Type*}
     [MulAction G Θ] (hμ : IsRelInvariant μ χ) (hχ : ∀ g : G, χ g * χ g⁻¹ = 1)
     {p : Θ → X → ℝ≥0∞} (hp : ∀ θ, Measurable (p θ))
@@ -182,9 +172,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 
 /-- If some Haar measure is right invariant, the group is unimodular: the modular function is
 identically `1`. -/
-@[to_additive addModularCharacterFun_eq_one_of_isAddRightInvariant
-/-- If some additive Haar measure is right invariant, the additive modular function is
-identically `1`. -/]
 theorem modularCharacterFun_eq_one_of_isMulRightInvariant [MeasurableSpace G] [BorelSpace G]
     (μ : Measure G) [IsHaarMeasure μ] [IsMulRightInvariant μ] (g : G) :
     modularCharacterFun g = 1 := by
@@ -192,8 +179,6 @@ theorem modularCharacterFun_eq_one_of_isMulRightInvariant [MeasurableSpace G] [B
   simp only [map_mul_right_eq_self, haarScalarFactor_self]
 
 /-- Abelian groups are unimodular. -/
-@[to_additive addModularCharacterFun_eq_one_of_addCommGroup
-/-- Abelian additive groups are unimodular. -/]
 theorem modularCharacterFun_eq_one_of_commGroup {G : Type*} [CommGroup G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] (g : G) : modularCharacterFun g = 1 := by
   borelize G
@@ -201,8 +186,64 @@ theorem modularCharacterFun_eq_one_of_commGroup {G : Type*} [CommGroup G] [Topol
 
 end Unimodular
 
+/-! ### Lebesgue measure on the translation group -/
+
+section TranslationHaar
+
+open Multiplicative
+
+/-- Lebesgue measure on the translation group `Multiplicative ℝ` of the real line: the image of
+Lebesgue measure under `Multiplicative.ofAdd`. It is a left and right invariant Haar measure. -/
+noncomputable def translationHaar : Measure (Multiplicative ℝ) := volume.map ofAdd
+
+theorem translationHaar_eq_map : translationHaar = volume.map MeasurableEquiv.multiplicative := rfl
+
+/-- Integrals against `translationHaar` are Lebesgue integrals over `ℝ`. -/
+theorem lintegral_translationHaar (F : Multiplicative ℝ → ℝ≥0∞) :
+    ∫⁻ g, F g ∂translationHaar = ∫⁻ c, F (ofAdd c) :=
+  lintegral_map_equiv F MeasurableEquiv.multiplicative
+
+/-- Integrals against `translationHaar` are Lebesgue integrals over `ℝ`. -/
+theorem integral_translationHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (F : Multiplicative ℝ → E) : ∫ g, F g ∂translationHaar = ∫ c, F (ofAdd c) :=
+  MeasurableEquiv.multiplicative.measurableEmbedding.integral_map F
+
+theorem translationHaar_preimage_toAdd (s : Set ℝ) : translationHaar (toAdd ⁻¹' s) = volume s :=
+  MeasurableEquiv.multiplicative.map_apply _
+
+theorem restrict_translationHaar_preimage_toAdd (s : Set ℝ) :
+    translationHaar.restrict (toAdd ⁻¹' s) = (volume.restrict s).map ofAdd :=
+  (MeasurableEquiv.multiplicative.restrict_map volume (toAdd ⁻¹' s)).trans (by rfl)
+
+/-- Integrals over `toAdd ⁻¹' s` against `translationHaar` are Lebesgue integrals over `s`. -/
+theorem setLIntegral_translationHaar (F : Multiplicative ℝ → ℝ≥0∞) (s : Set ℝ) :
+    ∫⁻ g in toAdd ⁻¹' s, F g ∂translationHaar = ∫⁻ c in s, F (ofAdd c) := by
+  rw [restrict_translationHaar_preimage_toAdd]
+  exact lintegral_map_equiv F MeasurableEquiv.multiplicative
+
+/-- The image of `translationHaar` under `toAdd` is Lebesgue measure. -/
+theorem map_toAdd_translationHaar : translationHaar.map toAdd = volume := by
+  rw [translationHaar, map_map measurable_toAdd measurable_ofAdd]
+  exact map_id
+
+instance isHaarMeasure_translationHaar : IsHaarMeasure translationHaar where
+  map_mul_left_eq_self g := by
+    rw [translationHaar, map_map (measurable_const_mul g) measurable_ofAdd]
+    have h : (fun x ↦ g * x) ∘ ofAdd = ofAdd ∘ fun c : ℝ ↦ toAdd g + c := rfl
+    rw [h, ← map_map measurable_ofAdd (measurable_const_add _), map_add_left_eq_self]
+  lt_top_of_isCompact K hK := by
+    rw [← hK.measure_closure, translationHaar,
+      map_apply measurable_ofAdd isClosed_closure.measurableSet]
+    rw [show ofAdd ⁻¹' closure K = toAdd '' closure K from (toAdd.image_eq_preimage_symm _).symm]
+    exact (hK.closure.image continuous_toAdd).measure_lt_top
+  open_pos := (continuous_ofAdd.isOpenPosMeasure_map ofAdd.surjective).open_pos
+
+instance sigmaFinite_translationHaar : SigmaFinite translationHaar :=
+  MeasurableEquiv.multiplicative.sigmaFinite_map
+
+end TranslationHaar
+
 /-- The image of a probability measure under inversion is a probability measure. -/
-@[to_additive /-- The image of a probability measure under negation is a probability measure. -/]
 instance inv.instIsProbabilityMeasure {G : Type*} [Inv G] [MeasurableSpace G] (μ : Measure G)
     [IsProbabilityMeasure μ] : IsProbabilityMeasure μ.inv :=
   inferInstanceAs (IsProbabilityMeasure (μ.map Inv.inv))
@@ -215,31 +256,24 @@ variable (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Comp
   [MeasurableSpace G] [BorelSpace G]
 
 /-- The Haar probability measure of a compact group: the normalized Haar measure. -/
-@[to_additive /-- The Haar probability measure of a compact additive group. -/]
 noncomputable def haarProb : Measure G := haarMeasure ⊤
 
-@[to_additive]
 instance isHaarMeasure_haarProb : IsHaarMeasure (haarProb G) := isHaarMeasure_haarMeasure _
 
-@[to_additive]
 instance isProbabilityMeasure_haarProb : IsProbabilityMeasure (haarProb G) :=
   ⟨by simpa [haarProb] using haarMeasure_self (K₀ := (⊤ : TopologicalSpace.PositiveCompacts G))⟩
 
 /-- The Haar probability measure of a compact group is right invariant: compact groups are
 unimodular. -/
-@[to_additive /-- The Haar probability measure of a compact additive group is right invariant. -/]
 instance isMulRightInvariant_haarProb : IsMulRightInvariant (haarProb G) :=
   ⟨fun _ ↦ isHaarMeasure_eq_of_isProbabilityMeasure _ _⟩
 
 /-- Compact groups are unimodular: the modular function is identically `1`. -/
-@[to_additive addModularCharacterFun_eq_one_of_compactSpace
-/-- Compact additive groups are unimodular. -/]
 theorem modularCharacterFun_eq_one_of_compactSpace (g : G) : modularCharacterFun g = 1 :=
   modularCharacterFun_eq_one_of_isMulRightInvariant (haarProb G) g
 
 /-- The Haar probability measure is the unique left invariant probability measure that is
 finite on compacts and positive on open sets: any Haar probability measure equals `haarProb`. -/
-@[to_additive /-- Any additive Haar probability measure equals `addHaarProb`. -/]
 theorem eq_haarProb (μ : Measure G) [IsHaarMeasure μ] [IsProbabilityMeasure μ] :
     μ = haarProb G :=
   isHaarMeasure_eq_of_isProbabilityMeasure _ _
@@ -249,24 +283,6 @@ end Compact
 /-! ### Integration along orbits -/
 
 section OrbitIntegral
-
-/-- The measure `μ` on `Ω` *integrates along the orbits* of the additive action of `G` through
-the section `s : Y → Ω`, with group measure `ρ`, weight `χ` and base measure `τ`, if
-`∫⁻ f dμ = ∫⁻ y, ∫⁻ g, f (g +ᵥ s y) * χ g ∂ρ ∂τ` for every measurable `f ≥ 0`. -/
-structure HasAddOrbitIntegral {G Ω Y : Type*} [AddGroup G] [AddAction G Ω] [MeasurableSpace G]
-    [MeasurableSpace Ω] [MeasurableSpace Y] (ρ : Measure G) (χ : G → ℝ≥0∞) (μ : Measure Ω)
-    (τ : Measure Y) (s : Y → Ω) (T : Ω → Y) : Prop where
-  /-- The section is measurable. -/
-  measurable_section : Measurable s
-  /-- The base map is measurable. -/
-  measurable_base : Measurable T
-  /-- The base map is invariant. -/
-  base_vadd : ∀ (g : G) (x : Ω), T (g +ᵥ x) = T x
-  /-- The section is a right inverse of the base map. -/
-  base_section : ∀ y, T (s y) = y
-  /-- The orbit integral formula. -/
-  lintegral_eq : ∀ f : Ω → ℝ≥0∞, Measurable f →
-    ∫⁻ x, f x ∂μ = ∫⁻ y, ∫⁻ g, f (g +ᵥ s y) * χ g ∂ρ ∂τ
 
 variable {G Ω Y : Type*} [Group G] [MulAction G Ω] [MeasurableSpace G] [MeasurableSpace Ω]
   [MeasurableSpace Y]
@@ -279,7 +295,6 @@ invariant base map with `T ∘ s = id`, a maximal invariant in all examples.
 There is no surjectivity requirement: the formula already ignores null sets, so for instance
 the scaling action on `ℝⁿ` integrates along orbits through the unit sphere although the origin
 is a fixed point. -/
-@[to_additive existing HasAddOrbitIntegral]
 structure HasOrbitIntegral (ρ : Measure G) (χ : G → ℝ≥0∞) (μ : Measure Ω) (τ : Measure Y)
     (s : Y → Ω) (T : Ω → Y) : Prop where
   /-- The section is measurable. -/
@@ -301,7 +316,6 @@ variable {ρ : Measure G} {χ : G → ℝ≥0∞} {μ : Measure Ω} {τ : Measur
 
 /-- **The law of the base point.** If `μ` integrates along orbits, then under the density `p`
 the base point `T x` has density `y ↦ ∫⁻ g, p (g • s y) * χ g ∂ρ` with respect to `τ`. -/
-@[to_additive /-- **The law of the base point**, additive version. -/]
 theorem map_withDensity (h : HasOrbitIntegral ρ χ μ τ s T) {p : Ω → ℝ≥0∞} (hp : Measurable p) :
     (μ.withDensity p).map T = τ.withDensity fun y ↦ ∫⁻ g, p (g • s y) * χ g ∂ρ := by
   ext A hA
@@ -315,8 +329,6 @@ theorem map_withDensity (h : HasOrbitIntegral ρ χ μ τ s T) {p : Ω → ℝ�
 /-- **A measure that integrates along orbits is relatively invariant.** If the group measure `ρ`
 is left invariant and the weight `χ` is multiplicative (and finite), then `μ` is relatively
 invariant with multiplier `χ`. -/
-@[to_additive HasAddOrbitIntegral.isAddRelInvariant
-/-- A measure that integrates along the orbits of an additive action is relatively invariant. -/]
 theorem isRelInvariant [MeasurableMul G] [IsMulLeftInvariant ρ] [MeasurableConstSMul G Ω]
     (h : HasOrbitIntegral ρ χ μ τ s T) (hχ : ∀ g k, χ (g * k) = χ g * χ k)
     (hχtop : ∀ g, χ g ≠ ∞) : IsRelInvariant μ χ := by
